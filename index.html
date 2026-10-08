@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Esat Taha Polat · Developer</title>
-<meta name="description" content="Esat Taha Polat — C# / .NET ve web geliştirici. Telefonu yayın için Stream Deck'e dönüştüren StreamDeckk'in geliştiricisi.">
+<meta name="description" content="Esat Taha Polat — C# / .NET, Rust ve web geliştirici. StreamDeckk ve Nöbetçi projelerinin geliştiricisi.">
 <meta name="author" content="Esat Taha Polat">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tahap0l.github.io/">
 <meta property="og:title" content="Esat Taha Polat · Developer">
-<meta property="og:description" content="C# / .NET & web developer. Creator of StreamDeckk — turn your phone into a Stream Deck.">
+<meta property="og:description" content="C# / .NET, Rust & web developer. Creator of StreamDeckk and Nöbetçi.">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#09070f">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23a78bfa'/><stop offset='1' stop-color='%236d28d9'/></linearGradient></defs><rect width='100' height='100' rx='26' fill='url(%23g)'/><text x='50' y='67' font-size='54' text-anchor='middle' fill='white' font-family='monospace' font-weight='700'>T</text></svg>">
@@ -158,6 +158,20 @@ h2{font-size:clamp(1.9rem,4vw,2.8rem);letter-spacing:-.035em;line-height:1.1;mar
 .dl h3{font-size:1.25rem;letter-spacing:-.02em}
 .dl p{color:var(--muted);font-size:.92rem}
 
+/* Nöbetçi */
+.nb-card{display:grid;grid-template-columns:170px minmax(0,1fr);gap:28px;align-items:center;overflow:hidden}
+.nb-emblem{width:148px;height:148px;margin:auto;display:grid;place-items:center;border-radius:28px;background:radial-gradient(circle at 50% 35%,rgba(52,211,153,.2),rgba(20,16,34,.45) 72%);border:1px solid rgba(52,211,153,.28);box-shadow:inset 0 0 36px rgba(52,211,153,.08)}
+.nb-emblem img{width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 10px 20px rgba(0,0,0,.3))}
+.nb-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.nb-meta .chip{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.25);color:#a7f3d0}
+.nb-card h3{font-size:1.3rem;letter-spacing:-.025em;margin-bottom:8px}
+.nb-card p{color:var(--muted);max-width:760px}
+.nb-features{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;margin:20px 0;color:var(--muted);font-size:.9rem}
+.nb-features li{display:flex;gap:9px;align-items:flex-start}
+.nb-features li::before{content:"✓";color:var(--ok);font-weight:800}
+.nb-actions{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:620px){.nb-card{grid-template-columns:1fr;gap:18px}.nb-emblem{width:112px;height:112px;border-radius:24px}.nb-emblem img{width:84px;height:84px}.nb-features{grid-template-columns:1fr}}
+
 /* live */
 .live{display:grid;grid-template-columns:1fr 1.25fr;gap:20px}
 @media (max-width:860px){.live{grid-template-columns:1fr}}
@@ -227,6 +241,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
     <a href="#top" class="logo">tahap0l<span>_</span></a>
     <div class="nav-links">
       <a href="#streamdeckk">StreamDeckk</a>
+      <a href="#nobetci">Nöbetçi</a>
       <a href="#live" data-i="nav.live">Canlı</a>
       <a href="#skills" data-i="nav.skills">Yetenekler</a>
       <a href="#about" data-i="nav.about">Hakkımda</a>
@@ -242,12 +257,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
 <header class="hero" id="top">
   <div class="wrap">
     <div>
-      <span class="pill"><span class="dot"></span><span data-i="hero.pill">StreamDeckk v2 yayında</span></span>
+      <span class="pill"><span class="dot"></span><span data-i="hero.pill">StreamDeckk &amp; Nöbetçi yayında</span></span>
       <h1>Esat Taha<br>Polat</h1>
       <div class="role" aria-live="polite"><span id="role"></span><span class="caret"></span></div>
-      <p class="lead" data-i="hero.lead">C# / .NET ve JavaScript ile insanların gerçekten kullandığı araçlar geliştiriyorum. Kodu yazıp bırakmıyorum: test ediyorum, CI kuruyorum ve kurulum dosyasıyla birlikte teslim ediyorum.</p>
+      <p class="lead" data-i="hero.lead">C# / .NET, Rust ve JavaScript ile gerçek ihtiyaçlara yönelik araçlar geliştiriyorum. StreamDeckk ve Nöbetçi’yi testleri, CI süreçleri ve kurulum dosyalarıyla birlikte yayımlıyorum.</p>
       <div class="cta">
-        <a class="btn primary" href="#streamdeckk"><span data-i="hero.cta1">StreamDeckk'i incele</span> →</a>
+        <a class="btn primary" href="#nobetci"><span data-i="hero.cta2">Nöbetçi’yi incele</span> →</a>
+        <a class="btn ghost" href="#streamdeckk"><span data-i="hero.cta1">StreamDeckk’i incele</span> →</a>
         <a class="btn ghost" href="https://github.com/tahap0l" target="_blank" rel="noopener">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           GitHub
@@ -380,10 +396,46 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
   </div>
 </section>
 
+<section id="nobetci">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="eyebrow">02 · <span data-i="nb.eb">Nöbetçi</span></div>
+      <h2 data-i="nb.title">Claude Code izinlerini görünür ve bilinçli yönet.</h2>
+      <p data-i="nb.lead">Nöbetçi, Claude Code oturumlarını tek bir yerde izler; her izin isteğini risk seviyesi ve gerekçeleriyle gösterir. YÜKSEK ve KRİTİK isteklerde onay için basılı tutma gerekir.</p>
+    </div>
+    <div class="card nb-card reveal">
+      <a class="nb-emblem" href="https://github.com/tahap0l/nobetci" target="_blank" rel="noopener" aria-label="Nöbetçi GitHub deposu">
+        <img src="https://raw.githubusercontent.com/tahap0l/nobetci/main/src-tauri/icons/128x128@2x.png" alt="Nöbetçi baykuş simgesi" width="112" height="112" loading="lazy">
+      </a>
+      <div>
+        <div class="nb-meta">
+          <span class="chip">v0.2.0</span>
+          <span class="chip" data-i="nb.windows">Windows 10/11</span>
+          <span class="chip" data-i="nb.macos">macOS 11+ · Beta</span>
+          <span class="chip">MIT</span>
+        </div>
+        <h3 data-i="nb.cardTitle">Claude Code için ikinci bir çift göz.</h3>
+        <p data-i="nb.cardLead">İzin kartları komutu, dosya yolunu veya araç çağrısını ve riskli bölümleri açıkça gösterir. Kurallar ve proje güveni özelleştirilebilir; yüksek riskli onaylar otomatik verilemez.</p>
+        <ul class="nb-features">
+          <li data-i="nb.f1">Düşükten kritiğe risk değerlendirmesi</li>
+          <li data-i="nb.f2">Basılı tutarak fiziksel onay</li>
+          <li data-i="nb.f3">Kurallar ve proje bazlı güven</li>
+          <li data-i="nb.f4">Telemetri yok, sırlar kaydedilmez</li>
+        </ul>
+        <div class="nb-actions">
+          <a class="btn primary" href="https://github.com/tahap0l/nobetci/releases/latest" target="_blank" rel="noopener">⬇ <span data-i="nb.download">Sürümü indir</span></a>
+          <a class="btn ghost" href="https://github.com/tahap0l/nobetci" target="_blank" rel="noopener"><span data-i="nb.source">Kaynak kod</span> ↗</a>
+          <a class="btn ghost" href="https://github.com/tahap0l/nobetci/blob/main/docs/install.md" target="_blank" rel="noopener"><span data-i="nb.guide">Kurulum rehberi</span> ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="live">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div class="eyebrow">02 · <span data-i="live.eb">Canlı</span></div>
+      <div class="eyebrow">03 · <span data-i="live.eb">Canlı</span></div>
       <h2 data-i="live.title">GitHub'dan canlı.</h2>
       <p data-i="live.lead">Bu bölüm sayfa açıldığında GitHub API'den güncel veriyi çeker.</p>
     </div>
@@ -411,7 +463,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
 <section id="skills">
   <div class="wrap">
     <div class="sec-head reveal">
-      <div class="eyebrow">03 · <span data-i="sk.eb">Araç kutusu</span></div>
+      <div class="eyebrow">04 · <span data-i="sk.eb">Araç kutusu</span></div>
       <h2 data-i="sk.title">Yetenekler</h2>
     </div>
     <div class="skills">
@@ -430,17 +482,17 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
 <section id="about">
   <div class="wrap about">
     <div class="reveal">
-      <div class="eyebrow">04 · <span data-i="ab.eb">Hakkımda</span></div>
+      <div class="eyebrow">05 · <span data-i="ab.eb">Hakkımda</span></div>
       <h2 data-i="ab.title">Bir sorun görünce araç yaparım.</h2>
-      <p data-i="ab.p1">StreamDeckk de böyle doğdu: yayın için pahalı bir donanım almak yerine zaten cebimde olan telefonu kullanmak istedim. İlk sürümün ardından Windows tarafını C# / .NET 8 ile baştan yazdım ve 2.0'ı çıkardım.</p>
-      <p data-i="ab.p2">En çok sevdiğim kısım, bir şeyin gerçekten çalıştığından emin olmak: testler, CI ve son kullanıcının hiç uğraşmadan kurabileceği bir paket.</p>
+      <p data-i="ab.p1">StreamDeckk, pahalı bir yayın kumandası yerine cebimdeki telefonu kullanma fikriyle doğdu. Nöbetçi ise Claude Code izinlerini daha görünür ve dikkatli yönetme ihtiyacından çıktı.</p>
+      <p data-i="ab.p2">İki projede de sevdiğim kısım aynı: işe yarayan fikri testlerle, CI ile ve insanların kolayca kurabileceği bir paketle tamamlamak.</p>
     </div>
     <div class="term reveal" aria-hidden="true">
       <div class="bar"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i><span style="margin-left:8px">taha.cs</span></div>
 <pre><span class="k">var</span> taha = <span class="k">new</span> <span class="p">Developer</span>
 {
     Stack    = [<span class="s">"C#"</span>, <span class="s">".NET 8"</span>, <span class="s">"JS"</span>, <span class="s">"PWA"</span>],
-    Building = <span class="s">"StreamDeckk"</span>,
+    Building = [<span class="s">"StreamDeckk"</span>, <span class="s">"Nöbetçi"</span>],
     Learning = [<span class="s">"Mobile"</span>, <span class="s">"AI"</span>, <span class="s">"Data"</span>],
     Motto    = <span class="s">"ship it, test it, polish it"</span>,
 };
@@ -453,7 +505,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
 <section id="contact" class="contact">
   <div class="wrap">
     <div class="card reveal">
-      <div class="eyebrow">05 · <span data-i="ct.eb">İletişim</span></div>
+      <div class="eyebrow">06 · <span data-i="ct.eb">İletişim</span></div>
       <h2 data-i="ct.title">Birlikte bir şey yapalım.</h2>
       <p data-i="ct.p">Bir fikrin, bir hatan ya da bir iş birliği teklifin mi var? GitHub üzerinden ulaşabilirsin; StreamDeckk için issue açman da çok işime yarar.</p>
       <div class="cta">
@@ -479,9 +531,17 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
   var T = {
     en: {
       "nav.live": "Live", "nav.skills": "Skills", "nav.about": "About", "nav.contact": "Contact",
-      "hero.pill": "StreamDeckk v2 is out",
-      "hero.lead": "I build tools people actually use with C# / .NET and JavaScript. I don't just write the code — I test it, set up CI and ship it with an installer.",
-      "hero.cta1": "Explore StreamDeckk",
+      "hero.pill": "StreamDeckk & Nöbetçi are live",
+      "hero.lead": "I build practical tools with C# / .NET, Rust and JavaScript. StreamDeckk and Nöbetçi ship with tests, CI and ready-to-use installers.",
+      "hero.cta1": "Explore StreamDeckk", "hero.cta2": "Explore Nöbetçi",
+      "nb.eb": "Nöbetçi", "nb.title": "See every Claude Code permission before it runs.",
+      "nb.lead": "Nöbetçi brings Claude Code sessions together and explains each permission request with its risk level and findings. HIGH and CRITICAL requests require a deliberate press and hold.",
+      "nb.windows": "Windows 10/11", "nb.macos": "macOS 11+ · Beta",
+      "nb.cardTitle": "A second pair of eyes for Claude Code.",
+      "nb.cardLead": "Approval cards show the command, file path or tool call with risky parts highlighted. Rules and project trust are configurable; high-risk requests can never be auto-approved.",
+      "nb.f1": "Risk scoring from LOW to CRITICAL", "nb.f2": "Physical press-and-hold approval",
+      "nb.f3": "Rules and project trust", "nb.f4": "No telemetry; secrets stay out of logs",
+      "nb.download": "Get the latest release", "nb.source": "Source code", "nb.guide": "Installation guide",
       "fact.1": "Desktop", "fact.2": "Mobile UI", "fact.3": "Real Windows", "fact.4": "Latest release",
       "demo.conn": "Wi‑Fi connected",
       "demo.hint": "👆 Press the keys — sounds are synthesized in your browser with the app's own formulas",
@@ -512,16 +572,16 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;
       "sk.eb": "Toolbox", "sk.title": "Skills", "sk.1": "Languages", "sk.2": "Desktop & Backend", "sk.4": "Testing & DevOps",
       "sk.learn": "🌱 Currently learning:", "sk.l1": "Mobile development", "sk.l2": "AI", "sk.l3": "Data analysis",
       "ab.eb": "About", "ab.title": "I see a problem, I build a tool.",
-      "ab.p1": "That's how StreamDeckk started: instead of buying expensive streaming hardware, I wanted to use the phone already in my pocket. After the first version, I rewrote the Windows side from scratch in C# / .NET 8 and shipped 2.0.",
-      "ab.p2": "My favorite part is making sure something really works: tests, CI and a package the end user can install without any hassle.",
+      "ab.p1": "StreamDeckk began with the idea of using the phone already in my pocket instead of buying an expensive streaming controller. Nöbetçi grew from wanting Claude Code permissions to be easier to see and review.",
+      "ab.p2": "Both projects share the same favorite part: finishing a useful idea with tests, CI and a package people can install easily.",
       "ct.eb": "Contact", "ct.title": "Let's build something.",
       "ct.p": "Got an idea, a bug or a collaboration in mind? Reach me on GitHub — opening an issue on StreamDeckk helps a lot too.",
       "ct.issue": "Open an issue", "ft": "Plain HTML, CSS & JavaScript · GitHub Pages"
     }
   };
   var roles = {
-    tr: ["Masaüstü & Web Geliştirici", "C# / .NET 8 · JavaScript", "StreamDeckk'in geliştiricisi", "Test eden, paketleyen, yayınlayan"],
-    en: ["Desktop & Web Developer", "C# / .NET 8 · JavaScript", "Creator of StreamDeckk", "I test it, package it, ship it"]
+    tr: ["Masaüstü & Web Geliştirici", "C# / .NET 8 · Rust · JavaScript", "StreamDeckk ve Nöbetçi", "Test eden, paketleyen, yayınlayan"],
+    en: ["Desktop & Web Developer", "C# / .NET 8 · Rust · JavaScript", "Creator of StreamDeckk & Nöbetçi", "I test it, package it, ship it"]
   };
   var L = {
     tr: { sent: "gönderildi", play: "çalıyor", typed: "yazıldı", stop: "tüm sesler durdu", vol: "ses seviyesi", page: "sayfa", on: "AÇIK", off: "KAPALI", ago: function (n, u) { return n + " " + ({ m: "dk", h: "sa", d: "gün" })[u] + " önce"; } },
