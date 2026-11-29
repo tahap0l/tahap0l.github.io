@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101012">
+<title>DANTE WEAR — Design Archive</title>
+<meta name="description" content="Dante Wear koleksiyon arşivi: 80 konsept, lookbook ve deneme ürünleri.">
+<meta property="og:title" content="DANTE WEAR — Design Archive">
+<meta property="og:description" content="80 konsept · 320 ürün önizlemesi · lookbook">
+<meta property="og:image" content="img/full/A011.webp">
+<link rel="icon" href="img/thumb/A015.webp">
+<style>
+:root{color-scheme:dark;--bg:#101012;--panel:#18181b;--line:#2c2c31;--text:#ebe8e3;--muted:#9d9a9e;--accent:#c5b6a0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+
+header{padding:calc(18px + env(safe-area-inset-top)) 20px 18px;text-align:center;border-bottom:1px solid var(--line);background:#141416}
+header img{width:120px;height:64px;object-fit:contain;margin:0 auto 8px;border-radius:6px}
+header h1{font:500 26px/1.1 Georgia,serif;letter-spacing:.3em;margin:0;padding-left:.3em}
+header p{margin:6px 0 0;color:var(--muted);font-size:11px;letter-spacing:.2em}
+
+.bar{position:sticky;top:0;z-index:10;background:#101012ee;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:10px 14px}
+.bar-inner{max-width:1400px;margin:auto;display:flex;flex-direction:column;gap:9px}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;padding:10px 8px;border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer;font-weight:550;font-size:14px}
+.tabs button.on{background:#e4dfd6;color:#151517;border-color:#e4dfd6}
+.search{width:100%;padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);outline:none}
+.search:focus{border-color:var(--accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.chip.on{color:var(--text);border-color:var(--accent);background:#25221f}
+
+main{max-width:1400px;margin:auto;padding:16px 14px calc(30px + env(safe-area-inset-bottom))}
+.count{color:var(--muted);font-size:13px;margin:0 2px 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0;width:100%;transition:border-color .15s}
+.card:hover{border-color:#4a4740}
+.card-head{padding:11px 13px 9px}
+.code{font-size:10.5px;color:var(--accent);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{font-size:16px;font-weight:600;margin-top:1px}
+.cells{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:0 6px 6px}
+.cells figure{margin:0;background:#0e0e10;border-radius:6px;overflow:hidden}
+.cells img{width:100%;aspect-ratio:10/7;object-fit:contain}
+.cells figcaption{font-size:10.5px;color:var(--muted);padding:3px 6px 4px}
+.thumb{background:#0c0c0d;aspect-ratio:4/3.4}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 10px}
+footer{max-width:1400px;margin:10px auto 0;padding:16px 14px calc(24px + env(safe-area-inset-bottom));color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+
+/* viewer */
+.viewer{position:fixed;inset:0;z-index:50;background:#08080a;display:none;flex-direction:column}
+.viewer.open{display:flex}
+.v-head{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);background:#121214}
+.v-title{flex:1;min-width:0}
+.v-title .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-btn{flex:none;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px;display:grid;place-items:center}
+.v-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.v-img{background:#0b0b0c;min-height:40vh;display:flex;justify-content:center}
+.v-img img{width:100%;max-width:1100px;height:auto;cursor:zoom-in}
+.v-img.zoom{display:block;overflow:auto}
+.v-img.zoom img{width:220%;max-width:none;cursor:zoom-out}
+.v-info{max-width:1100px;margin:auto;padding:14px}
+.v-cells{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+.v-cells figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.v-cells img{width:100%;aspect-ratio:10/7;object-fit:contain;background:#0e0e10}
+.v-cells figcaption{font-size:12px;padding:6px 9px;color:var(--muted)}
+.hint{color:var(--muted);font-size:12px}
+.v-nav{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#121214}
+.v-nav button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.v-nav button:disabled{opacity:.35}
+
+@media(max-width:640px){
+  header h1{font-size:21px}
+  .grid{grid-template-columns:1fr 1fr;gap:9px}
+  .card{border-radius:10px}
+  .card-head{padding:8px 9px 6px}
+  .name{font-size:13.5px;line-height:1.25}
+  .code{font-size:9.5px;letter-spacing:.1em}
+  .cells{padding:0 4px 4px;gap:3px}
+  .cells figcaption{display:none}
+  .v-cells{grid-template-columns:repeat(2,1fr)}
+}
+@media(min-width:900px){.v-cells{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <img src="img/thumb/A011.webp" alt="Dante Wear logo">
+  <h1>DANTE WEAR</h1>
+  <p>DESIGN ARCHIVE / 01</p>
+</header>
+
+<div class="bar"><div class="bar-inner">
+  <div class="tabs">
+    <button data-tab="concept" class="on">80 Konsept</button>
+    <button data-tab="asset">Lookbook &amp; Görseller</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="İsim, kod veya kategori ara…" autocomplete="off">
+  <div class="chips" id="chips"></div>
+</div></div>
+
+<main>
+  <div class="count" id="count">Yükleniyor…</div>
+  <section class="grid" id="grid"></section>
+</main>
+
+<footer>Görseller konsept / mockup niteliğindedir. Hoodie: 340–360 GSM premium 3 iplik compact penye · Tişört: 220–240 GSM premium compact penye.</footer>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vName">
+  <div class="v-head">
+    <div class="v-title"><div class="code" id="vCode"></div><div class="name" id="vName"></div></div>
+    <button class="v-btn" id="vClose" aria-label="Kapat">✕</button>
+  </div>
+  <div class="v-body" id="vBody"></div>
+  <div class="v-nav">
+    <button id="vPrev">← Önceki</button>
+    <button id="vNext">Sonraki →</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/ı/g,'i');
+
+let DATA, tab = 'concept', cat = '', list = [], idx = -1;
+
+function pool(){ return tab === 'concept' ? DATA.concepts : DATA.assets; }
+
+function renderChips(){
+  const cats = [...new Set(pool().map(x => x.category))];
+  $('chips').innerHTML = [['', 'Tümü'], ...cats.map(c => [c, c])]
+    .map(([v, l]) => `<button class="chip ${v === cat ? 'on' : ''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('');
+}
+
+function card(a, i){
+  const body = a.cells
+    ? `<div class="cells">${a.cells.map(c => `<figure><img loading="lazy" src="${c.thumb}" alt="${esc(a.title + ' ' + c.type)}"><figcaption>${esc(c.type)}</figcaption></figure>`).join('')}</div>`
+    : `<div class="thumb"><img loading="lazy" src="${a.thumb}" alt="${esc(a.title)}"></div>`;
+  return `<button class="card" data-i="${i}"><div class="card-head"><div class="code">${esc(a.id)} · ${esc(a.category)}</div><div class="name">${esc(a.title)}</div></div>${body}</button>`;
+}
+
+function render(){
+  const q = norm($('q').value);
+  list = pool().filter(a => (!cat || a.category === cat) &&
+    (!q || norm([a.id, a.title, a.category, ...(a.products || []), ...(a.cells || []).map(c => c.type)].join(' ')).includes(q)));
+  $('grid').innerHTML = list.length ? list.map(card).join('') : '<div class="empty">Sonuç yok.</div>';
+  $('count').textContent = list.length + (tab === 'concept' ? ' konsept' : ' görsel');
+}
+
+const findAsset = id => DATA.assets.find(a => a.id === id);
+
+function openItem(i){
+  idx = i;
+  const a = list[i];
+  const src = a.cells ? findAsset(a.board) : a;
+  $('vCode').textContent = a.id + ' · ' + a.category;
+  $('vName').textContent = a.title;
+  $('vBody').innerHTML =
+    (a.cells ? `<div class="v-info"><div class="v-cells">${a.cells.map(c => `<figure><img src="${c.thumb}" alt="${esc(c.type)}"><figcaption>${esc(c.type)}</figcaption></figure>`).join('')}</div><div class="hint">Kaynak pano: ${esc(src.title)}</div></div>` : '') +
+    `<div class="v-img" id="vImg"><img src="${src.image}" alt="${esc(src.title)}"></div>` +
+    `<div class="v-info hint">Büyütmek için görsele dokun.${a.products && a.products.length ? ' · ' + esc(a.products.join(', ')) : ''}</div>`;
+  $('vImg').onclick = () => $('vImg').classList.toggle('zoom');
+  $('vBody').scrollTop = 0;
+  $('vPrev').disabled = i <= 0;
+  $('vNext').disabled = i >= list.length - 1;
+  if (!$('viewer').classList.contains('open')){
+    $('viewer').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    history.pushState({v:1}, '');
+  }
+}
+function closeViewer(fromPop){
+  if (!$('viewer').classList.contains('open')) return;
+  $('viewer').classList.remove('open');
+  document.body.style.overflow = '';
+  if (!fromPop) history.back();
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab){ tab = b.dataset.tab; cat = ''; $('q').value = '';
+    document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+    renderChips(); render(); }
+  else if (b.dataset.cat !== undefined){ cat = b.dataset.cat; renderChips(); render(); }
+  else if (b.dataset.i !== undefined) openItem(+b.dataset.i);
+});
+$('q').addEventListener('input', render);
+$('vClose').onclick = () => closeViewer();
+$('vPrev').onclick = () => idx > 0 && openItem(idx - 1);
+$('vNext').onclick = () => idx < list.length - 1 && openItem(idx + 1);
+window.addEventListener('popstate', () => closeViewer(true));
+document.addEventListener('keydown', e => {
+  if (!$('viewer').classList.contains('open')) return;
+  if (e.key === 'Escape') closeViewer();
+  if (e.key === 'ArrowLeft') $('vPrev').click();
+  if (e.key === 'ArrowRight') $('vNext').click();
+});
+// swipe between items
+let sx = 0, sy = 0;
+$('vBody').addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+$('vBody').addEventListener('touchend', e => {
+  if ($('vImg') && $('vImg').classList.contains('zoom')) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? $('vNext') : $('vPrev')).click();
+}, {passive:true});
+
+fetch('data.json').then(r => r.json()).then(d => { DATA = d; renderChips(); render(); })
+  .catch(() => { $('count').textContent = 'Veriler yüklenemedi.'; });
+</script>
+</body>
+</html>
