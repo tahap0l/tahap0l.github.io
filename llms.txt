@@ -1,0 +1,13 @@
+# tahap0l
+
+> tahap0l (the 0 is a zero) is an AI and web developer who makes two free, open-source applications: Nobi and Ders Özetim. This site introduces both, in Turkish (/) and English (/en/).
+
+## Projects
+
+- [Nobi](https://tahap0l.github.io/nobi/): a desktop app for Windows, macOS and Linux that reviews the permission requests of AI coding agents (Claude Code, Codex, Cursor and others). It rates each request LOW, MEDIUM, HIGH or CRITICAL, lists the reasons, and requires a deliberate press-and-hold for the dangerous ones. No account, no telemetry. MIT licence. Built with Rust, Tauri 2 and TypeScript. [Source](https://github.com/tahap0l/nobi), [live demo](https://tahap0l.github.io/nobi/demo/).
+- [Ders Özetim](https://tahap0l.github.io/DersOzet/): a Turkish study app for students preparing for the YKS and YDS exams. Weekly plan, more than 1,800 questions, 54 interactive experiments (12 of them 3D models), topic summaries, focus timer and study rooms. Runs in the browser, works offline, can be tried without an account, shows no ads. AGPL-3.0 licence. [Open the app](https://tahap0l.github.io/DersOzet/app/), [source](https://github.com/tahap0l/DersOzet).
+
+## Contact
+
+- [Instagram: @tahap0l](https://www.instagram.com/tahap0l/)
+- [GitHub: tahap0l](https://github.com/tahap0l)
