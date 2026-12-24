@@ -80,6 +80,7 @@ const Weather = (() => {
   }
 
   /* ---------------- her kare ---------------- */
+  let dry = 0;
   function update(dt, play) {
     mirror();
     flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); }
@@ -91,16 +92,17 @@ const Weather = (() => {
     if (!mesh) { if (k <= 0 && !storm) return; make(); }
     /* şimşek çizgisi */
     if (boltT > 0 || bolts.n) { bolts.begin(); if (boltT > 0) { boltT -= dt; const v = Math.max(0, boltT / 0.42) * (0.55 + 0.45 * Math.random()); for (const s of segs) { const a = s[0], b = s[1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1; bolts.add((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, dx / l, dy / l, dz / l, l * 1.04, s[2], COLB[0] * v, COLB[1] * v, COLB[2] * v); } } bolts.end(); }
-    const c = Gfx.camera, under = Gfx.shared.uUnder.value.w > 0; mesh.visible = k > 0 && !under; Sfx.rain(play && !under ? k : k * 0.35, Gfx.inner && Gfx.inner.on); if (!mesh.visible) { lastCam.copy(c.position); return; }
+    const c = Gfx.camera, under = Gfx.shared.uUnder.value.w > 0; mesh.visible = k > 0 && !under; const cov = k > 0 && typeof Trackside !== 'undefined' && Trackside.roof(c.position.x, c.position.y, c.position.z); dry = damp(dry, cov ? 1 : 0, 7, dt); Sfx.rain((play && !under ? k : k * 0.35) * (1 - 0.6 * dry), Gfx.inner && Gfx.inner.on || cov); if (!mesh.visible) { lastCam.copy(c.position); return; }
     cv.copy(c.position).sub(lastCam).divideScalar(Math.max(dt, 0.004)); lastCam.copy(c.position); if (cv.length() > 420) cv.set(0, 0, 0);
     const wx = storm ? 6.5 : 2.2, wz = storm ? -4 : 1.4, vy = -15; U.uOff.value.x = (U.uOff.value.x + wx * dt) % 4600; U.uOff.value.y = (U.uOff.value.y + vy * dt) % 3000; U.uOff.value.z = (U.uOff.value.z + wz * dt) % 4600;
-    U.uVel.value.set(wx - cv.x * 0.55, vy - cv.y * 0.55, wz - cv.z * 0.55); U.uCam.value.copy(c.position); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42;
+    U.uVel.value.set(wx - cv.x * 0.55, vy - cv.y * 0.55, wz - cv.z * 0.55); U.uCam.value.copy(c.position); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42 * (1 - dry); if (dry > 0.97) mesh.visible = false;
     const day = 1 - Sky.st.night, b = Sky.fogC; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); const h = Gfx.head; U.uHp.value.set(h.x, h.y, h.z, h.k > 0 ? 1.6 : 0); U.uHd.value.set(h.dx, h.dy, h.dz);
     mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1) * (Gfx.lite ? 0.45 : 1));
     /* yerdeki sıçramalar */
-    const P = Player, gy = City.floorAt(c.position.x, c.position.z, c.position.y); if (c.position.y - gy < 16) { splashT += dt * 90 * k * (Gfx.lite ? 0.5 : 1); while (splashT > 1) { splashT--; const a = Math.random() * TAU, d = 2 + Math.pow(Math.random(), 0.7) * 17, x = c.position.x + Math.cos(a) * d + cv.x * 0.12, z = c.position.z + Math.sin(a) * d + cv.z * 0.12, y = City.floorAt(x, z, c.position.y); Gfx.smoke.emit(x, y + 0.03, z, 0, 0.5, 0, 0.16, 0.03, 0.17, 0.75, 0.8, 0.88, 0.3, 0, 0); } } void P;
+    const P = Player, gy = City.floorAt(c.position.x, c.position.z, c.position.y); if (c.position.y - gy < 16 && dry < 0.5) { splashT += dt * 90 * k * (Gfx.lite ? 0.5 : 1); while (splashT > 1) { splashT--; const a = Math.random() * TAU, d = 2 + Math.pow(Math.random(), 0.7) * 17, x = c.position.x + Math.cos(a) * d + cv.x * 0.12, z = c.position.z + Math.sin(a) * d + cv.z * 0.12, y = City.floorAt(x, z, c.position.y); Gfx.smoke.emit(x, y + 0.03, z, 0, 0.5, 0, 0.16, 0.03, 0.17, 0.75, 0.8, 0.88, 0.3, 0, 0); } } void P;
   }
+  function still() { mirror(); flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); } const goal = Gfx.preset.rain || 0; k += (goal - k) * 0.06; if (k < 0.004) k = 0; if (!mesh) { if (k <= 0) return; make(); } mesh.visible = k > 0 && !(Gfx.shared.uUnder.value.w > 0); if (!mesh.visible) return; const c = Gfx.camera, b = Sky.fogC, day = 1 - Sky.st.night; lastCam.copy(c.position); U.uCam.value.copy(c.position); U.uVel.value.set(2.2, -15, 1.4); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1)); }
   function label(what) { const L = what === 'time' ? TIMES : KINDS, q = L.find(x => x[0] === (Save.opt[what] || '')); return (q || L[0])[1]; }
 
-  return { TIMES, KINDS, bake, change, pick, cycle, update, strike, label, get rain() { return k; } };
+  return { TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
 })();

@@ -19,7 +19,7 @@ const Hud = (() => {
   const IDS = ['flightUi', 'hudMission', 'hudMissionTag', 'hudMissionText', 'hudMissionCount', 'hudThreatPips', 'hudScore', 'chipCombo', 'chipComboTxt', 'chipLow', 'chipBase',
     'hudBanner', 'hudBannerTitle', 'hudBannerSub', 'hudBoss', 'hudBossT', 'hudBossFill', 'hudFocus', 'hudFocusName', 'hudFocusFill',
     'hudHullFill', 'hudHullN', 'hudFuelFill', 'hudHull', 'hudFuel', 'slotGun', 'slotRocket', 'slotMissile', 'slotBomb', 'slotRocketN', 'slotMissileN', 'slotBombN',
-    'slotRocketLoad', 'slotMissileLoad', 'slotBombLoad', 'popups', 'hudVignette', 'hudHint', 'formBar', 'slotGunN', 'slotGunLoad', 'slotGunT', 'slotRocketT', 'slotMissileT', 'slotBombT', 'hudFuelT', 'hudCam'];
+    'slotRocketLoad', 'slotMissileLoad', 'slotBombLoad', 'popups', 'hudVignette', 'hudHint', 'formBar', 'slotGunN', 'slotGunLoad', 'slotGunT', 'slotRocketT', 'slotMissileT', 'slotBombT', 'hudFuelT', 'hudCam', 'tRocket', 'tMissile', 'tBomb', 'tBoost', 'tUp', 'tEvent'];
 
   function init() {
     cv = $('hud'); ctx = cv.getContext('2d');
@@ -215,7 +215,17 @@ const Hud = (() => {
   /* biçim şeridi: değişince birkaç saniye tüm makineler görünür, sonra yalnızca kullanılan kalır */
   let formT = 0, camT = 0;
   const CAMS = ['DIŞ KAMERA', 'İÇ KAMERA', 'BURUN KAMERASI'];
-  function formChange() { formT = 4; domT = 0; const f = Player.F || Forms.LIST[0], k = el.formBar.children; for (let i = 0; i < k.length; i++) { k[i].classList.toggle('sel', i === Player.form); k[i].classList.toggle('no', i > 0 && !Forms.impl[i]); } const n = (Player.form && Forms.impl[Player.form].names) || ['TOP', 'ROKET', 'FÜZE', 'BOMBA'], kb = (Player.form && Forms.impl[Player.form].fuelName) || 'Art yakıcı'; set('slotGunT', n[0]); set('slotRocketT', n[1]); set('slotMissileT', n[2]); set('slotBombT', n[3]); set('hudFuelT', kb); void f; }
+  function formChange() { formT = 4; domT = 0; const f = Player.F || Forms.LIST[0], k = el.formBar.children; for (let i = 0; i < k.length; i++) { k[i].classList.toggle('sel', i === Player.form); k[i].classList.toggle('no', i > 0 && !Forms.impl[i]); } const n = (Player.form && Forms.impl[Player.form].names) || ['TOP', 'ROKET', 'FÜZE', 'BOMBA'], kb = (Player.form && Forms.impl[Player.form].fuelName) || 'Art yakıcı'; set('slotGunT', n[0]); set('slotRocketT', n[1]); set('slotMissileT', n[2]); set('slotBombT', n[3]); set('hudFuelT', kb); touchNames(f, n, kb); }
+  /* dokunmatik düğmeler kullanılan makinenin silah ve kumanda adlarını taşır */
+  const UPN = { car: 'EL FRENİ', sub: 'DAL / ÇIK', mech: 'ZIPLA' };
+  function touchNames(f, n, kb) {
+    document.body.dataset.m = f.id; const t = (id, s) => { set(id, s); cls(id, 'long', s.length > 6); };
+    t('tRocket', n[1] || ''); t('tMissile', n[2] || ''); t('tBomb', n[3] || ''); t('tUp', UPN[f.id] || 'YÜKSEL'); t('tBoost', f.id === 'jet' ? 'HIZ' : kb.toLocaleUpperCase('tr'));
+  }
+  function touchState() {
+    const g = (id, s) => { show(id, !last[s + '.gone']); cls(id, 'off', !!last[s + '.off'] || !!last[s + '.empty']); };
+    g('tRocket', 'slotRocket'); g('tMissile', 'slotMissile'); g('tBomb', 'slotBomb'); const e = Events.prompt; show('tEvent', !!e); if (e) set('tEvent', e);
+  }
   function camName(i) { camT = 1.6; set('hudCam', CAMS[i]); show('hudCam', true); }
   function hint(seconds) { hintT = seconds; }
 
@@ -318,7 +328,7 @@ const Hud = (() => {
     slot('Missile', P.msMax, P.ms, P.msT, Save.stat('missile'), sl && sl[1]);
     slot('Bomb', P.bmMax, P.bm, P.bmT, Save.stat('bomb'), F ? (sl && sl[2]) || 'yok' : null);
     if (formT > 0) formT -= 0.08; cls('formBar', 'open', formT > 0); if (camT > 0) { camT -= 0.08; if (camT <= 0) show('hudCam', false); }
-    cls('slotGun', 'fire', P.gunFlash > 0); document.body.classList.toggle('ev-calm', Events.on && Events.calm());
+    cls('slotGun', 'fire', P.gunFlash > 0); document.body.classList.toggle('ev-calm', Events.on && Events.calm()); if (Input.touch) touchState();
 
     const boss = World.boss || (typeof Colossus !== 'undefined' && Colossus.S.on && Colossus.S.e && Colossus.S.e.alive ? Colossus.S.e : null); if (boss) set('hudBossT', boss.kind === 'colossus' ? 'ÇELİK DEV' : 'ZEPLİN');
     show('hudBoss', !!boss);
@@ -428,7 +438,7 @@ const Hud = (() => {
           const l = Math.hypot(ux, uy) || 1;
           ux /= l; uy /= l;
           if (l < 0.001) { ux = 0; uy = 1; }
-          const rx = W / 2 - 46, ry = H / 2 - 70, k = 1 / Math.max(Math.abs(ux) / rx, Math.abs(uy) / ry);
+          const tc = Input.touch, rx = tc && W >= 700 ? W / 2 - 222 : W / 2 - 46, ry = tc ? (W < 700 ? H / 2 - 262 : H / 2 - 84) : H / 2 - 70, k = 1 / Math.max(Math.abs(ux) / rx, Math.abs(uy) / ry);
           const ax = cx + ux * k, ay = cy + uy * k;
           const A = arrowSprite();
           turn(ax, ay, Math.atan2(uy, ux));
@@ -536,7 +546,7 @@ const Hud = (() => {
       }
     }
 
-    if (Events.race && !Race.R.plain) { const s = small ? 92 : 150; if (!Input.touch) Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
+    if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2, 96 + s / 2, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
     Events.hud(HK, small);
     flushText();
   }
@@ -616,10 +626,11 @@ const Hud = (() => {
 
   /* Makinelerin kendi göstergeleri için çizim takımı */
   const HK = { get W() { return W; }, get H() { return H; }, get g() { return ctx; }, get time() { return time; }, txt, line, stamp, sprite, outline, turn, base, view, get sx() { return SX; }, get sy() { return SY; }, COL, F_TXT, F_NUM, F_BIG, F_WARN, rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
-    clock(s, x, y, c, font, w) { let t = 0; for (const h of s) t += h === ':' || h === ',' ? w * 0.52 : w; let u = x - t / 2; for (const h of s) { const k = h === ':' || h === ',' ? w * 0.52 : w; txt(h, u + k / 2, y, c, font); u += k; } },
+    clock(s, x, y, c, font, w) { let t = 0; for (const h of s) t += h === ':' || h === ',' ? w * 0.52 : w; let u = x - t / 2; for (const h of s) { const k = h === ':' || h === ',' ? w * 0.52 : w; txt(h, u + k / 2 + (h === ':' ? w * 0.27 : h === ',' ? w * 0.17 : 0), y, c, font); u += k; } },
     /* dijital kadran: hız, vites/birim ve devir şeridi (sağ altta, silahların üstünde) */
     dial(sp, unit, k, tag, red) {
-      const touch = Input.touch, x = touch ? W / 2 : W - 26, y = touch ? H - 96 : H - 126, n = 26, w = 7, s = touch ? 0.8 : 1; const x0 = x - (touch ? n * w * s / 2 : n * w);
+      /* dokunmatikte kadran, soldaki küçük düğmelerin altına; dik ekranda sağ alttaki düğmelerin üstüne geçer */
+      const touch = Input.touch, tall = touch && W < 700, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 : W - 26 - n * w * s, y = touch ? (tall ? H - 206 : 148 + 66 * s) : H - 126;
       ctx.fillStyle = 'rgba(8,10,12,.5)'; ctx.fillRect(x0 - 10, y - 66 * s, n * w * s + 20, 78 * s + 8);
       for (let i = 0; i < n; i++) { const u = i / n, on = u < k, h = (5 + 9 * u) * s; ctx.fillStyle = on ? (u > (red || 0.86) ? COL.red : u > 0.68 ? COL.yellow : COL.line) : 'rgba(244,241,232,.2)'; ctx.fillRect(x0 + i * w * s, y + 9 - h, (w - 2) * s, h); }
       txt(String(sp), x0 + n * w * s * 0.42, y - 32 * s, COL.line, s < 1 ? F_SPD2 : F_SPD); txt(unit, x0 + n * w * s * 0.42, y - 9 * s, COL.sky, F_TXT); if (tag !== undefined) txt(tag, x0 + n * w * s * 0.86, y - 30 * s, COL.yellow, F_SPD2);

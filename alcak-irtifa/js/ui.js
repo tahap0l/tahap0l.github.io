@@ -167,7 +167,7 @@ const UI = (() => {
   function syncSettings() {
     const o = Save.opt;
     $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert;
-    $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute;
+    $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute; $('optMusic').value = String(Math.round(o.music * 100)); $('optRadio').value = o.radio;
   }
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
 
@@ -205,6 +205,7 @@ const UI = (() => {
   function showEventEnd(r) { hideAll(); Events.showEnd(r); $('evEnd').hidden = false; focusOn('btnEvRetry'); }
 
   function init() {
+    Photo.init(); MapView.init(); $('btnPauseMap').addEventListener('click', () => { Sfx.ui(); Game.map(); }); $('btnPausePhoto').addEventListener('click', () => { Sfx.ui(); Game.photo(); });
     Events.init(); $('btnEvents').addEventListener('click', () => { Sfx.init(); Sfx.ui(); showEvents(); }); $('btnPauseEvents').addEventListener('click', () => { Sfx.ui(); showEvents(); }); $('btnEventsClose').addEventListener('click', () => { closePanel(); Game.eventsClosed(); });
     $('btnEvAgain').addEventListener('click', () => Game.event(Events.E.def.id)); $('btnEvQuit').addEventListener('click', () => Game.leaveEvent()); $('btnEvRetry').addEventListener('click', () => Game.event(Events.E.def.id)); $('btnEvOther').addEventListener('click', () => { Sfx.ui(); showEvents(); }); $('btnEvFree').addEventListener('click', () => Game.leaveEvent()); $('btnEvHangar').addEventListener('click', () => Game.toMenu());
     $('sectorList').addEventListener('click', (e) => { const b = e.target.closest('.sec'); if (b) pickSector(Number(b.dataset.i), b); });
@@ -234,6 +235,10 @@ const UI = (() => {
     $('optExpert').addEventListener('change', (e) => { Save.opt.expert = e.target.checked; Save.saveOpt(); });
     $('optVol').addEventListener('input', (e) => { Save.opt.vol = clamp(Number(e.target.value) / 100, 0, 1); Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });
     $('optVol').addEventListener('change', () => Sfx.ui());
+    $('optRadio').innerHTML = Music.STATIONS.map(q => '<option value="' + q[0] + '">' + q[1] + '</option>').join('');
+    $('optMusic').addEventListener('input', (e) => { Save.opt.music = clamp(Number(e.target.value) / 100, 0, 1); Save.saveOpt(); Sfx.init(); });
+    $('optRadio').addEventListener('change', (e) => { Save.opt.radio = e.target.value; Save.saveOpt(); Sfx.init(); });
+    { const wake = () => { Sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
     $('optMute').addEventListener('change', (e) => { Save.opt.mute = e.target.checked; Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });
     $('btnFullscreen').addEventListener('click', () => {
       /* Sayfa bir çerçevenin içindeyse tarayıcı tam ekranı reddedebilir: düğmenin üstünde söyle (hangar notu panelin arkasında kalır) */

@@ -78,6 +78,8 @@ const Trackside = (() => {
   /* ---------------- kaya galerisi: dağ yamacında yarı açık tünel ---------------- */
   let GI = null; function span() { if (GI) return GI; const p = T().main; let a = -1, b = -1; for (let i = 0; i < p.n; i++) if (p.x[i] > 4120 && p.z[i] > -395 && p.z[i] < -165) { if (a < 0) a = i; b = i; } return (GI = [a, b]); }
   const inGallery = (i) => { const g = span(); return i >= g[0] && i <= g[1]; };
+  /* nokta galerinin çatısının altında mı (yağmur ve yankı için) */
+  function roof(x, y, z) { if (x < 4050 || z < -460 || z > -100) return false; const p = T().main, g = span(); if (!p || g[0] < 0) return false; let b = -1, bd = 1e9; for (let i = g[0]; i <= g[1]; i++) { const dx = p.x[i] - x, dz = p.z[i] - z, d = dx * dx + dz * dz; if (d < bd) { bd = d; b = i; } } const d = (x - p.x[b]) * -p.tz[b] + (z - p.z[b]) * p.tx[b], a = (x - p.x[b]) * p.tx[b] + (z - p.z[b]) * p.tz[b]; return Math.abs(a) < 6 && d > -RAIL - 1.6 && d < RAIL + 8 && y > p.y[b] - 1 && y < p.y[b] + 6.4; }
   function gallery(K, L) {
     const [a, b] = span(); if (a < 0) return; const w = K.gb('galeri', 'w'), pb = K.gb('galeri', 'props'), dl = -RAIL - 0.9, dr = RAIL + 1.2, H = 6.1, TH = 0.8, C1 = [0.92, 0.9, 0.86], one = [1, 1, 1];
     for (let i = a; i < b; i++) {
@@ -129,5 +131,5 @@ const Trackside = (() => {
     const fg = new THREE.PlaneGeometry(2.6, 1.6, 14, 4); fg.translate(1.3, 0, 0); { const c = new Float32Array(fg.attributes.position.count * 3).fill(1); fg.setAttribute('color', new THREE.BufferAttribute(c, 3)); } const fm = new THREE.InstancedMesh(fg, mats.flag, pos.length); pos.forEach((q, i) => { poles.add(new THREE.CylinderGeometry(0.05, 0.07, 7, 8), mat4(q[0], q[1] + 3.5, q[2]), lin('#c9ccca')); fm.setMatrixAt(i, mat4(q[0], q[1] + 6.1, q[2], 0, 0.6, 0)); fm.setColorAt(i, _c.set(q[3])); }); fm.frustumCulled = false; fm.castShadow = false; statics.add(fm); const pm = new THREE.Mesh(poles.build(false), mats.paint); pm.castShadow = true; statics.add(pm);
   }
   function update(dt) { if (flagU) flagU.value += dt; }
-  return { build, update, inGallery, span, P, yawAt, get items() { return items; }, get statics() { return statics; } };
+  return { build, update, inGallery, roof, span, P, yawAt, get items() { return items; }, get statics() { return statics; } };
 })();

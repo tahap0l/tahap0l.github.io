@@ -185,9 +185,17 @@ body.touch .chips { position: absolute; right: calc(100% + 12px); top: 2px; marg
 #tMissile { right: 100px; bottom: 82px; width: 60px; height: 60px; }
 #tBomb { right: 30px; bottom: 114px; width: 60px; height: 60px; }
 #tBoost { left: 176px; bottom: 16px; width: 62px; height: 62px; background: rgba(127,212,232,.85); }
-#tForm { right: 168px; bottom: 82px; width: 60px; height: 60px; background: var(--levha); color: var(--tabela); border-color: var(--tabela); font-size: 12px; }
-#tPause, #tCam, #tBase { top: 96px; width: 42px; height: 42px; border-radius: var(--r); background: rgba(12,13,15,.7); color: var(--cizgi); border: 1.5px solid rgba(244,241,232,.5); }
-#tPause { left: 16px; } #tCam { left: 66px; } #tBase { left: 116px; color: var(--gok); border-color: var(--gok); }
+.tbtn[hidden] { display: none; } .tbtn.off { opacity: .35; } .tbtn.long { font-size: 11px; letter-spacing: .02em; }
+#tUp, #tDown { display: none; background: rgba(244,241,232,.82); }
+#tUp { right: 168px; bottom: 82px; width: 60px; height: 60px; } #tDown { right: 180px; bottom: 14px; width: 60px; height: 60px; }
+body[data-m="car"] #tUp, body[data-m="sub"] #tUp, body[data-m="mech"] #tUp, body[data-m="dragon"] #tUp, body[data-m="ufo"] #tUp, body[data-m="dragon"] #tDown, body[data-m="ufo"] #tDown { display: flex; }
+#tEvent { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); pointer-events: auto; padding: 11px 20px; border: 2px solid #111; border-radius: var(--r); background: var(--tabela); color: #111; font: 900 19px/1 var(--f-display); letter-spacing: .06em; }
+#tEvent[hidden] { display: none; }
+body.in-event #tForm, body.in-event #tBase, body.ev-calm #tFire, body.ev-calm #tRocket, body.ev-calm #tMissile, body.ev-calm #tBomb { display: none; }
+body.touch.ev-calm[data-m="car"] #tUp { right: 16px; bottom: 18px; width: 86px; height: 86px; } body.touch.ev-calm[data-m="car"] #tBoost { left: auto; right: 114px; bottom: 16px; width: 72px; height: 72px; }
+body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18px; width: 86px; height: 86px; }
+#tPause, #tCam, #tBase, #tForm { top: 96px; width: 42px; height: 42px; border-radius: var(--r); background: rgba(12,13,15,.7); color: var(--cizgi); border: 1.5px solid rgba(244,241,232,.5); }
+#tPause { left: 16px; } #tCam { left: 66px; } #tBase { left: 116px; color: var(--gok); border-color: var(--gok); } #tForm { left: 166px; width: 62px; color: var(--tabela); border-color: var(--tabela); font-size: 12px; }
 
 /* ---------- hangar ---------- */
 .overlay { position: absolute; inset: 0; }
@@ -332,6 +340,25 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 .note { min-height: 20px; font-weight: 600; color: var(--tabela); flex: none; }
 
 /* ---------- pencereler ---------- */
+/* ---------- fotoğraf modu ve harita ---------- */
+#photo { cursor: grab; touch-action: none; } #photo:active { cursor: grabbing; }
+.ph-bar { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; width: max-content; max-width: calc(100% - 24px); padding: 9px 12px; background: var(--levha); border: 2px solid var(--tabela); border-radius: var(--r); cursor: default; }
+.ph-title { font: 900 22px/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); margin: 0 6px 0 2px; }
+.ph-bar .btn { padding: 7px 11px; font-size: 13px; text-transform: none; letter-spacing: .02em; } .ph-bar .btn-dir { padding: 8px 22px; }
+.ph-s { display: grid; gap: 2px; font-size: 11.5px; font-weight: 600; color: var(--soluk); } .ph-s input { width: 104px; accent-color: var(--tabela); }
+.ph-help { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 13px; color: var(--cizgi); text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); pointer-events: none; }
+.ph-help kbd { margin: 0 1px 0 7px; } .ph-help kbd + kbd { margin-left: 1px; }
+#phNote { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font-weight: 600; text-shadow: 0 1px 3px #000, 0 0 10px rgba(0,0,0,.7); pointer-events: none; }
+#phFrame { position: absolute; box-shadow: 0 0 0 4000px rgba(8,9,11,.72); outline: 1px solid rgba(244,241,232,.5); }
+#phFocus { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border: 2px solid var(--tabela); opacity: 0; pointer-events: none; } #phFocus.go { animation: odak .9s ease-out; }
+@keyframes odak { 0% { opacity: 1; transform: scale(1.5); } 25% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; } }
+#phFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #phFlash.go { animation: flas .34s ease-out; } @keyframes flas { 0% { opacity: .85; } 100% { opacity: 0; } }
+@media (max-height: 520px), (max-width: 900px) { .ph-help, .ph-title { display: none; } .ph-bar { bottom: 8px; padding: 6px 8px; gap: 5px; width: auto; right: 8px; left: 8px; transform: none; max-width: none; } .ph-bar .btn { padding: 6px 9px; font-size: 12.5px; } .ph-bar .btn-dir { padding: 7px 16px; } .ph-s input { width: 78px; } .map-key { display: none; } .map-card { bottom: 10px; padding: 7px 10px; font-size: 13.5px; } }
+#photo.bare .ph-bar, #photo.bare .ph-help, #photo.bare #phNote { display: none; }
+#map { background: #12303c; } #mapCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.map-top { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 14px; padding: 8px 12px; background: var(--levha); border: 2px solid var(--tabela); border-radius: var(--r); } .map-top b { font: 900 24px/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); } .map-top .btn { padding: 5px 12px; }
+.map-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; } .map-key i { width: 10px; height: 10px; display: inline-block; } .k-ev { background: var(--tabela); transform: rotate(45deg); } .k-en { background: #ff5a3c; border-radius: 50%; } .k-me { background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
+.map-card { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100% - 24px); padding: 10px 14px; background: var(--levha); border: 1.5px solid rgba(244,241,232,.35); border-radius: var(--r); } .map-card b { color: var(--tabela); font-weight: 700; margin-right: 4px; } .map-card .btn-dir { white-space: nowrap; }
 .scrim { background: rgba(12,13,15,.72); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .card { width: min(560px, 100%); background: var(--asfalt); border: 2px solid var(--tabela); border-radius: var(--r); padding: 22px 24px 20px; display: grid; gap: 14px; max-height: 100%; overflow-y: auto; }
 .card h2 { font: 900 clamp(30px, 5vh, 44px)/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); }
@@ -415,7 +442,7 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 }
 @media (max-width: 699px) and (orientation: portrait) {
   #hudBanner { top: 212px; }
-  #hudBoss { top: 84px; width: 150px; }
+  #hudBoss { top: 146px; width: 150px; } body.in-event #hudBoss { top: 118px; }
 }
 @media (max-height: 700px) and (min-width: 901px) {
   .brand-tag, .brand .keys { display: none; }
@@ -480,6 +507,9 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
     <button id="tRocket" class="tbtn" type="button">ROKET</button>
     <button id="tMissile" class="tbtn" type="button">FÜZE</button>
     <button id="tBomb" class="tbtn" type="button">BOMBA</button>
+    <button id="tUp" class="tbtn" type="button">YÜKSEL</button>
+    <button id="tDown" class="tbtn" type="button">ALÇAL</button>
+    <button id="tEvent" type="button" hidden></button>
     <button id="tPause" class="tbtn" type="button" aria-label="Duraklat">II</button>
     <button id="tForm" class="tbtn" type="button" aria-label="Makine değiştir">DEĞİŞ</button>
     <button id="tCam" class="tbtn" type="button" aria-label="Kamera">KAM</button>
@@ -573,12 +603,39 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
     </section>
   </div>
 
+  <div id="photo" class="overlay" hidden>
+    <div id="phFrame" hidden></div>
+    <div id="phFocus" aria-hidden="true"></div>
+    <div class="ph-bar">
+      <b class="ph-title">FOTOĞRAF</b>
+      <button id="phFil" class="btn" type="button">Renk</button>
+      <button id="phCrop" class="btn" type="button">Kadraj</button>
+      <button id="phTime" class="btn" type="button">Saat</button>
+      <button id="phWea" class="btn" type="button">Hava</button>
+      <label id="phBlurL" class="ph-s"><span>Bulanıklık</span><input id="phBlur" type="range" min="0" max="100" value="35"></label>
+      <label class="ph-s"><span>Yakınlık</span><input id="phFov" type="range" min="12" max="104" value="52"></label>
+      <button id="phShot" class="btn-dir" type="button">Çek</button>
+      <button id="phExit" class="btn" type="button">Çık</button>
+    </div>
+    <div class="ph-help"><kbd>W A S D</kbd> gez <kbd>Q</kbd><kbd>E</kbd> alçal, yüksel <kbd>Shift</kbd> hızlan · sürükle: bak · tıkla: odakla <kbd>V</kbd> araca odakla · tekerlek: yakınlaş <kbd>Z</kbd><kbd>X</kbd> eğ <kbd>Boşluk</kbd> çek <kbd>H</kbd> yazıları gizle <kbd>O</kbd> çık</div>
+    <div id="phNote" role="status"></div>
+    <div id="phFlash" aria-hidden="true"></div>
+  </div>
+
+  <div id="map" class="overlay" hidden>
+    <canvas id="mapCv"></canvas>
+    <div class="map-top"><b>HARİTA</b><span class="map-key"><i class="k-ev"></i>Etkinlik</span><span class="map-key"><i class="k-en"></i>Düşman</span><span class="map-key"><i class="k-me"></i>Sen</span><button id="mapClose" class="btn" type="button">Kapat</button></div>
+    <div class="map-card"><div id="mapInfo"></div><button id="mapGo" class="btn-dir" type="button" hidden>Buraya git</button></div>
+  </div>
+
   <div id="pause" class="overlay scrim" hidden>
     <div class="card">
       <h2>DURAKLATILDI</h2>
       <p class="dim" id="pauseInfo"></p>
       <div class="row">
         <button id="btnResume" class="btn-dir" type="button">Devam et</button>
+        <button id="btnPauseMap" class="btn" type="button">Harita</button>
+        <button id="btnPausePhoto" class="btn" type="button">Fotoğraf</button>
         <button id="btnPauseControls" class="btn" type="button">Kontroller</button>
         <button id="btnPausePads" class="btn" type="button">Direksiyon</button>
         <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
@@ -683,6 +740,8 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
         <label class="opt" for="optMouse"><span>Fareyle uçuş<small>Uçak imlecin gösterdiği yere döner. Kapalıyken W A S D ile uçulur</small></span><input id="optMouse" type="checkbox"></label>
         <label class="opt" for="optExpert"><span>Serbest yatış (uzman)<small>Kendiliğinden düzelme kapanır; tam tono ve ters uçuş yapılabilir</small></span><input id="optExpert" type="checkbox"></label>
         <label class="opt" for="optVol"><span>Ses düzeyi</span><input id="optVol" type="range" min="0" max="100" step="5" value="80"></label>
+        <label class="opt" for="optMusic"><span>Müzik düzeyi</span><input id="optMusic" type="range" min="0" max="100" step="5" value="50"></label>
+        <label class="opt" for="optRadio"><span>Müzik<small>Oyunda Y tuşu sıradakine geçer</small></span><select id="optRadio"></select></label>
         <label class="opt" for="optMute"><span>Sesi kapat</span><input id="optMute" type="checkbox"></label>
       </div>
       <div class="row">
@@ -712,48 +771,51 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12241031"></script>
-<script src="js/config.js?v=12241031"></script>
-<script src="js/save.js?v=12241031"></script>
-<script src="js/audio.js?v=12241031"></script>
-<script src="js/sky.js?v=12241031"></script>
-<script src="js/gfx.js?v=12241031"></script>
-<script src="js/mats.js?v=12241031"></script>
-<script src="js/textures.js?v=12241031"></script>
-<script src="js/effects.js?v=12241031"></script>
-<script src="js/sea.js?v=12241031"></script>
-<script src="js/deep.js?v=12241031"></script>
-<script src="js/scatter.js?v=12241031"></script>
-<script src="js/city.js?v=12241031"></script>
-<script src="js/terrain.js?v=12241031"></script>
-<script src="js/trackside.js?v=12241031"></script>
-<script src="js/models.js?v=12241031"></script>
-<script src="js/jet.js?v=12241031"></script>
-<script src="js/base.js?v=12241031"></script>
-<script src="js/world.js?v=12241031"></script>
-<script src="js/input.js?v=12241031"></script>
-<script src="js/pads.js?v=12241031"></script>
-<script src="js/veh.js?v=12241031"></script>
-<script src="js/dash.js?v=12241031"></script>
-<script src="js/trim.js?v=12241031"></script>
-<script src="js/forms.js?v=12241031"></script>
-<script src="js/cockpit.js?v=12241031"></script>
-<script src="js/car.js?v=12241031"></script>
-<script src="js/tank.js?v=12241031"></script>
-<script src="js/boat.js?v=12241031"></script>
-<script src="js/mech.js?v=12241031"></script>
-<script src="js/dragon.js?v=12241031"></script>
-<script src="js/ufo.js?v=12241031"></script>
-<script src="js/weather.js?v=12241031"></script>
-<script src="js/traffic.js?v=12241031"></script>
-<script src="js/colossus.js?v=12241031"></script>
-<script src="js/race.js?v=12241031"></script>
-<script src="js/events.js?v=12241031"></script>
-<script src="js/player.js?v=12241031"></script>
-<script src="js/garage.js?v=12241031"></script>
-<script src="js/panels.js?v=12241031"></script>
-<script src="js/hud.js?v=12241031"></script>
-<script src="js/ui.js?v=12241031"></script>
-<script src="js/main.js?v=12241031"></script>
+<script src="js/util.js?v=12241113"></script>
+<script src="js/config.js?v=12241113"></script>
+<script src="js/save.js?v=12241113"></script>
+<script src="js/audio.js?v=12241113"></script>
+<script src="js/sky.js?v=12241113"></script>
+<script src="js/gfx.js?v=12241113"></script>
+<script src="js/mats.js?v=12241113"></script>
+<script src="js/textures.js?v=12241113"></script>
+<script src="js/effects.js?v=12241113"></script>
+<script src="js/sea.js?v=12241113"></script>
+<script src="js/deep.js?v=12241113"></script>
+<script src="js/scatter.js?v=12241113"></script>
+<script src="js/city.js?v=12241113"></script>
+<script src="js/terrain.js?v=12241113"></script>
+<script src="js/trackside.js?v=12241113"></script>
+<script src="js/models.js?v=12241113"></script>
+<script src="js/jet.js?v=12241113"></script>
+<script src="js/base.js?v=12241113"></script>
+<script src="js/world.js?v=12241113"></script>
+<script src="js/input.js?v=12241113"></script>
+<script src="js/pads.js?v=12241113"></script>
+<script src="js/veh.js?v=12241113"></script>
+<script src="js/dash.js?v=12241113"></script>
+<script src="js/trim.js?v=12241113"></script>
+<script src="js/forms.js?v=12241113"></script>
+<script src="js/cockpit.js?v=12241113"></script>
+<script src="js/car.js?v=12241113"></script>
+<script src="js/tank.js?v=12241113"></script>
+<script src="js/boat.js?v=12241113"></script>
+<script src="js/mech.js?v=12241113"></script>
+<script src="js/dragon.js?v=12241113"></script>
+<script src="js/ufo.js?v=12241113"></script>
+<script src="js/weather.js?v=12241113"></script>
+<script src="js/traffic.js?v=12241113"></script>
+<script src="js/colossus.js?v=12241113"></script>
+<script src="js/race.js?v=12241113"></script>
+<script src="js/events.js?v=12241113"></script>
+<script src="js/music.js?v=12241113"></script>
+<script src="js/photo.js?v=12241113"></script>
+<script src="js/map.js?v=12241113"></script>
+<script src="js/player.js?v=12241113"></script>
+<script src="js/garage.js?v=12241113"></script>
+<script src="js/panels.js?v=12241113"></script>
+<script src="js/hud.js?v=12241113"></script>
+<script src="js/ui.js?v=12241113"></script>
+<script src="js/main.js?v=12241113"></script>
 </body>
 </html>

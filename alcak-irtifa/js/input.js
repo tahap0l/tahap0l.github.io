@@ -8,7 +8,7 @@ const Input = (() => {
     yl: ['KeyQ'], yr: ['KeyE'], boost: ['ShiftLeft', 'ShiftRight'], brake: ['KeyX'], fire: ['Space'],
     rocket: ['KeyR'], missile: ['KeyF'], bomb: ['KeyB'], mg: ['KeyB'], base: ['KeyG'], cam: ['KeyC'], pause: ['KeyP', 'Escape'], mute: ['KeyM'],
     hand: ['Space'], gearUp: ['KeyE'], gearDn: ['KeyQ'], horn: ['KeyH'], lights: ['KeyL'], time: ['KeyT'], weather: ['KeyN'], photo: ['KeyO'], flip: ['KeyK'],
-    event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], map: ['Tab']
+    event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], map: ['Tab'], radio: ['KeyY']
   };
   for (let i = 1; i <= 9; i++) ACT['f' + i] = ['Digit' + i, 'Numpad' + i];
   const BY = Object.create(null);
@@ -16,21 +16,23 @@ const Input = (() => {
   let enabled = false, mLeft = false, dev = 'mouse', spaceFire = true, grid = null, override = null, safety = false;
   /* imleç: x, y = -1..1 (sağ ve yukarı artı); live = kalkıştan sonra fare en az bir kez oynadı; out = pencere dışında geçen süre */
   const cur = { x: 0, y: 0, live: false, inside: true, out: 0 };
-  const tch = { jx: 0, jy: 0, fire: false, boost: false, rocket: false, seen: false };
+  const tch = { jx: 0, jy: 0, fire: false, boost: false, rocket: false, seen: false, h: Object.create(null), id: -1, px: 0, py: 0, dx: 0, dy: 0, vx: 0, vy: 0, ox: 0, oy: 0 };
 
   function typing(t) { return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'); }
-  function clear() { for (const c in codes) codes[c] = false; mLeft = false; tch.fire = false; tch.boost = false; tch.rocket = false; tch.jx = 0; tch.jy = 0; }
+  function clear() { for (const c in codes) codes[c] = false; mLeft = false; tch.fire = false; tch.boost = false; tch.rocket = false; tch.jx = 0; tch.jy = 0; for (const a in tch.h) tch.h[a] = false; tch.id = -1; tch.dx = tch.dy = tch.vx = tch.vy = tch.ox = tch.oy = 0; }
 
   function hold(id, key, act) {
-    const el = $(id);
+    const el = $(id); let px = 0, py = 0;
     if (!el) return;
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       if (key) tch[key] = true;
-      once[act] = true;
+      once[act] = true; tch.h[act] = true; px = e.clientX; py = e.clientY;
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* yakalama desteklenmiyorsa sorun değil */ }
     });
-    const up = () => { if (key) tch[key] = false; };
+    /* ateş düğmesi basılıyken parmak kaydırmak nişanı da çevirir */
+    el.addEventListener('pointermove', (e) => { if (!tch.h[act] || act !== 'fire') return; tch.dx += e.clientX - px; tch.dy += e.clientY - py; px = e.clientX; py = e.clientY; });
+    const up = () => { if (key) tch[key] = false; tch.h[act] = false; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   }
 
@@ -89,7 +91,11 @@ const Input = (() => {
       joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
     }
     hold('tFire', 'fire', 'fire'); hold('tBoost', 'boost', 'boost'); hold('tRocket', 'rocket', 'rocket');
-    hold('tMissile', null, 'missile'); hold('tBomb', null, 'bomb'); hold('tPause', null, 'pause'); hold('tCam', null, 'cam'); hold('tBase', null, 'base'); hold('tForm', null, 'fnext');
+    hold('tMissile', null, 'missile'); hold('tBomb', null, 'bomb'); hold('tPause', null, 'pause'); hold('tCam', null, 'cam'); hold('tBase', null, 'base'); hold('tForm', null, 'fnext'); hold('tUp', null, 'hand'); hold('tDown', null, 'brake'); hold('tEvent', null, 'event');
+    /* boş yerde parmak kaydırmak kamerayı ve nişanı çevirir */
+    stage.addEventListener('pointerdown', (e) => { if (!enabled || e.pointerType !== 'touch' || tch.id !== -1) return; tch.id = e.pointerId; tch.px = e.clientX; tch.py = e.clientY; });
+    window.addEventListener('pointermove', (e) => { if (e.pointerId !== tch.id || e.pointerType !== 'touch') return; tch.dx += e.clientX - tch.px; tch.dy += e.clientY - tch.py; tch.px = e.clientX; tch.py = e.clientY; });
+    const drop = (e) => { if (e.pointerId === tch.id) tch.id = -1; }; window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
     window.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') { dev = 'touch'; if (!tch.seen) { tch.seen = true; document.body.classList.add('touch'); } }
     }, true);
@@ -120,10 +126,16 @@ const Input = (() => {
       if (p && p.held[a]) return true;
       if (a === 'fire') return (spaceFire && key('fire')) || mLeft || tch.fire;
       if (key(a)) return true;
-      if (a === 'boost') return tch.boost;
-      if (a === 'rocket') return tch.rocket;
-      return false;
+      return !!tch.h[a];
     },
+    /* parmak hareketini dönüş hızına çevirir; kare başına bir kez */
+    tick(dt) {
+      const k = dt > 0 ? 0.0028 / dt : 0; tch.vx = clamp(tch.dx * k, -9, 9); tch.vy = clamp(tch.dy * k, -9, 9);
+      if (tch.id !== -1) { tch.ox = clamp(tch.ox + tch.dx / 210, -1, 1); tch.oy = clamp(tch.oy + tch.dy / 210, -1, 1); } else { tch.ox = damp(tch.ox, 0, 3, dt); tch.oy = damp(tch.oy, 0, 3, dt); }
+      tch.dx = tch.dy = 0;
+    },
+    /* Başı çevirme (araba, kokpit): kolun sağ çubuğu ya da basılı tutup kaydırma; bırakınca öne döner */
+    glance() { if (tch.seen) { LK.x = enabled ? tch.ox : 0; LK.y = enabled ? -tch.oy : 0; return LK; } if (padDev()) return this.look(); LK.x = LK.y = 0; return LK; },
     /* tek seferlik basış: okununca sıfırlanır */
     take(a) { if (once[a]) { once[a] = false; return !(safety && (a === 'rocket' || a === 'missile' || a === 'bomb')); } return false; },
     press(a) { once[a] = true; },
@@ -148,7 +160,7 @@ const Input = (() => {
       if (ks) { o.steer = ks; o.analog = false; o.wheel = false; }
       o.gas = Math.max(o.gas, kg); o.brake = Math.max(o.brake, kb);
       if (tch.seen) { if (Math.abs(tch.jx) > 0.05) { o.steer = clamp(tch.jx * 1.1, -1, 1); o.analog = true; } o.gas = Math.max(o.gas, clamp(-tch.jy * 1.5 - 0.15, 0, 1)); o.brake = Math.max(o.brake, clamp(tch.jy * 1.5 - 0.3, 0, 1)); }
-      o.hand = key('hand') || !!(p && p.held.hand);
+      o.hand = key('hand') || !!tch.h.hand || !!(p && p.held.hand);
       return o;
     },
     /* Yürüyen ve uçan makineler: sol çubuk ya da WASD; x sağa, y ileri */
@@ -158,7 +170,7 @@ const Input = (() => {
     },
     /* Kamerayı çevirme isteği: kolun sağ çubuğu ya da imlecin ekran kenarına yaklaşması */
     look() {
-      LK.x = LK.y = 0; if (!enabled) return LK;
+      LK.x = LK.y = 0; if (!enabled) return LK; if (tch.seen) { LK.x = tch.vx; LK.y = -tch.vy; return LK; }
       const p = pad(); if (p && padDev()) { LK.x = p.rx; LK.y = -p.ry; return LK; }
       if (dev === 'mouse' && cur.live && cur.inside && !tch.seen) { const e = (v, d) => { const a = Math.abs(v); return a < d ? 0 : Math.sign(v) * Math.pow((a - d) / (1 - d), 1.35); }; LK.x = e(cur.x, 0.16); LK.y = e(cur.y, 0.42); }
       return LK;

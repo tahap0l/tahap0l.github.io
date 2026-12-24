@@ -42,7 +42,7 @@ const Gfx = (() => {
     uSunDir: { value: sunDir }, uSunCol: { value: Sky.st.sun }, uBounce: { value: new THREE.Color() },
     uFogP: { value: new THREE.Vector4(1e-4, 0.0022, 0.5, 0) },
     uShP: { value: new THREE.Vector4(0, 0.001, 0, 0.004) }, uShQ: { value: new THREE.Vector2(1, 1) },
-    uHeadP: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeadD: { value: new THREE.Vector3(0, 0, -1) }, uHeadC: { value: new THREE.Color(1, 0.95, 0.85) },
+    uHeadP: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeadD: { value: new THREE.Vector3(0, 0, -1) }, uHeadC: { value: new THREE.Color(1, 0.95, 0.85) }, uCabP: { value: new THREE.Vector4(0, 0, 0, 0) }, uCabC: { value: new THREE.Color(0.5, 0.8, 1) },
     uNight: { value: 0 }, uWet: { value: 0 }, uTimeG: { value: 0 }, uUnder: { value: new THREE.Vector4(0, 0, 0, 0) },
     uCloudT: { value: null }, uCloudP: { value: new THREE.Vector4(1 / 5200, 0, 0, 0) },
     uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflY: { value: 0 }
@@ -229,8 +229,8 @@ const Gfx = (() => {
     if ( uHeadP.w > 0.0 ) {                                       // aracın farları: yere doğru basık, yanlara geniş iki huzme
       vec3 hl = - vViewPosition - uHeadP.xyz; float hd = length( hl ); hl /= max( hd, 0.01 );
       float hc = dot( hl, uHeadD ), hk = smoothstep( 0.80, 0.985, hc ) * 0.55 + smoothstep( 0.955, 0.998, hc ) * 1.6;
-      float hn = max( dot( geometryNormal, - hl ), 0.0 ) * 0.85 + 0.15 * step( 0.0, dot( geometryNormal, - hl ) );
-      vec3 hv = uHeadC * ( uHeadP.w * hk * hn * smoothstep( 190.0, 30.0, hd ) / ( 1.0 + hd * hd * 0.0016 ) );
+      float hn = max( dot( geometryNormal, - hl ), 0.0 ) * 0.8 + 0.2 * step( 0.0, dot( geometryNormal, - hl ) );
+      vec3 hv = uHeadC * ( uHeadP.w * hk * hn * smoothstep( 210.0, 40.0, hd ) / ( 1.0 + hd * hd * 0.0007 ) );
       reflectedLight.directDiffuse += material.diffuseColor * hv;
       #if defined( RE_IndirectSpecular )
         vec3 hh = normalize( geometryViewDir - hl ); reflectedLight.directSpecular += hv * material.specularColor * pow( max( dot( geometryNormal, hh ), 0.0 ), mix( 260.0, 8.0, material.roughness ) ) * mix( 9.0, 0.6, material.roughness );
@@ -542,6 +542,23 @@ const Gfx = (() => {
       for (float i = 0.0; i < uN; i += 1.0) { float sky = step(0.99999, texture2D(tDepth, p).r); vec2 e = (p - uSunP) * vec2(1.7, 1.0); s += min(texture2D(tSrc, p).rgb, vec3(14.0)) * sky * w * exp(-dot(e, e) * 9.0); w *= 0.965; p += d; }
       gl_FragColor = vec4(s / uN * uK, 1.0);
     }`;
+  /* Mercek bulanıklığı: odaktan uzaklaştıkça büyüyen ışık daireleri; öndeki keskin nesnenin rengi arkaya sızmaz */
+  const FS_DOF = `
+    varying vec2 vUv; uniform sampler2D tSrc, tDepth; uniform vec2 uNF, uTexel; uniform float uFoc, uAp, uMax;
+    float lin(float d) { return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - (d * 2.0 - 1.0) * (uNF.y - uNF.x)); }
+    float coc(float z) { return min(abs(uAp * (1.0 - uFoc / z)), 1.0) * uMax; }
+    void main() {
+      float zc = lin(texture2D(tDepth, vUv).r), c0 = coc(zc), w = 1.0, r = 1.2, a = 6.2831853 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))); vec3 s = min(texture2D(tSrc, vUv).rgb, vec3(7.0));
+      for (int i = 0; i < 190; i++) {
+        if (r > uMax) break; vec2 u = vUv + vec2(cos(a), sin(a)) * r * uTexel; float z = lin(texture2D(tDepth, u).r), c = coc(z); if (z > zc) c = min(c, c0 * 2.0);
+        s += mix(s / w, min(texture2D(tSrc, u).rgb, vec3(7.0)), smoothstep(r - 1.0, r + 1.0, c)); w += 1.0; a += 2.3999632; r += 1.15 / r;
+      }
+      gl_FragColor = vec4(s / w, 1.0);
+    }`;
+  /* Tek noktanın derinliği (fotoğraf modunda tıklanan yere odaklanmak için) */
+  const FS_PICK = `
+    uniform sampler2D tDepth; uniform vec2 uNF, uAt;
+    void main() { float d = texture2D(tDepth, uAt).r, z = min(2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - (d * 2.0 - 1.0) * (uNF.y - uNF.x)), 4000.0) / 4096.0; vec3 e = fract(z * vec3(1.0, 255.0, 65025.0)); gl_FragColor = vec4(e.x - e.y / 255.0, e.y - e.z / 255.0, e.z, 1.0); }`;
   /* Göz uyumu: karenin ortalama parlaklığı */
   const FS_LUM = `
     varying vec2 vUv; uniform sampler2D tSrc, tPrev; uniform float uDt, uFirst;
@@ -919,7 +936,7 @@ const Gfx = (() => {
   }
 
   /* ---------------- Kare ---------------- */
-  const fx = { blur: 0, bx: 0.5, by: 0.5, exposure: 1, tint: null };
+  const fx = { blur: 0, bx: 0.5, by: 0.5, exposure: 1, tint: null, dof: 0, focus: 20 };
   /* Dikiz aynaları: arkaya bakan küçük bir görüntü, birkaç karede bir çizilir. Aynalar görüntünün farklı parçalarını gösterir */
   let mirCam = null, mirRT = null, mirN = 0; const mir = { on: false, x: 0, y: 0, z: 0, q: new THREE.Quaternion(), hide: [], mats: [] };
   function mirrorMat() { const m = new THREE.MeshBasicMaterial({ color: 0xb9c0c4, fog: false, toneMapped: false }); if (mirRT) { m.map = mirRT.texture; m.color.set(0xd4d8da); } mir.mats.push(m); return m; }
@@ -982,8 +999,13 @@ const Gfx = (() => {
     if (inner && inner.on) {                                 // iç kamera: kabin, dış sahnenin üstüne kendi derinliğiyle çizilir
       renderer.setRenderTarget(rt); renderer.autoClear = false; renderer.clearDepth(); pass(P.mMask, rt); renderer.setRenderTarget(rt); renderer.render(inner.scene, inner.camera); renderer.autoClear = true;
     }
+    let scn = rt.texture;
+    if (fx.dof > 0.01 && rt.depthTexture && !(inner && inner.on)) {
+      if (!P.mDof) { P.dof = new THREE.WebGLRenderTarget(rt.width, rt.height, { type: THREE.HalfFloatType, depthBuffer: false }); P.rts.push(P.dof); P.mDof = fsMat(FS_DOF, tx({ tSrc: null, tDepth: null, uNF: new THREE.Vector2(), uTexel: new THREE.Vector2(1 / rt.width, 1 / rt.height), uFoc: 20, uAp: 1, uMax: 12 })); P.mats.push(P.mDof); }
+      const u = P.mDof.uniforms; u.tSrc.value = rt.texture; u.tDepth.value = rt.depthTexture; u.uNF.value.set(nf, ff); u.uFoc.value = Math.max(0.4, fx.focus); u.uAp.value = fx.dof * 1.6; u.uMax.value = Math.min(20.5, rt.height * 0.019 * (0.35 + 0.65 * fx.dof)); pass(P.mDof, P.dof); scn = P.dof.texture;
+    }
     const n = P.downs.length, ub = P.mBright.uniforms;
-    ub.tSrc.value = rt.texture; ub.uTexel.value.set(1 / rt.width, 1 / rt.height); ub.uThreshold.value = 1.1 / Math.max(0.5, exposureK()); pass(P.mBright, P.downs[0]);
+    ub.tSrc.value = scn; ub.uTexel.value.set(1 / rt.width, 1 / rt.height); ub.uThreshold.value = 1.1 / Math.max(0.5, exposureK()); pass(P.mBright, P.downs[0]);
     for (let i = 1; i < n; i++) { const u = P.mDown.uniforms; u.tSrc.value = P.downs[i - 1].texture; u.uTexel.value.set(1 / P.downs[i - 1].width, 1 / P.downs[i - 1].height); pass(P.mDown, P.downs[i]); }
     let src = P.downs[n - 1];
     for (let i = n - 2; i >= 0; i--) { const u = P.mUp.uniforms; u.tSrc.value = src.texture; u.tBase.value = P.downs[i].texture; u.uTexel.value.set(1 / src.width, 1 / src.height); pass(P.mUp, P.ups[i]); src = P.ups[i]; }
@@ -991,12 +1013,18 @@ const Gfx = (() => {
     const ul = P.mLum.uniforms; ul.tSrc.value = rt.texture; ul.tPrev.value = lumA.texture; ul.uDt.value = Math.min(0.1, rawDt); ul.uFirst.value = lumFirst ? 1 : 0; pass(P.mLum, lumB); lumFirst = false;
     { const t = lumA; lumA = lumB; lumB = t; }
     const u = P.mFinal.uniforms;
-    u.tScene.value = rt.texture; u.tBloom.value = src.texture; u.tAO.value = P.aoA ? P.aoA.texture : null; u.tRay.value = P.ray ? P.ray.texture : null; u.tLum.value = lumA.texture;
+    u.tScene.value = scn; u.tBloom.value = src.texture; u.tAO.value = P.aoA ? P.aoA.texture : null; u.tRay.value = P.ray ? P.ray.texture : null; u.tLum.value = lumA.texture;
     u.uBloom.value = (preset.bloom || 0.5) * 0.42 / n; u.uExposure.value = exposureK(); u.uKey.value = preset.key || 0.32; u.uSeed.value = (wall * 60) % 97;
     u.uSat.value = preset.sat || 1.22; u.uCon.value = preset.con || 1.2; if (preset.tint) u.uTint.value.setRGB(preset.tint[0], preset.tint[1], preset.tint[2]); else u.uTint.value.setRGB(1, 1, 1);
     if (fx.tint) { u.uTint.value.r *= fx.tint[0]; u.uTint.value.g *= fx.tint[1]; u.uTint.value.b *= fx.tint[2]; }
     u.uInner.value = inner && inner.on ? 1 : 0; u.uBlurK.value = q.blur ? fx.blur : 0; u.uBlurC.value.set(fx.bx, fx.by);
     pass(P.mFinal, null);
+  }
+  /* Ekrandaki noktanın (0..1, sol alttan) kameraya uzaklığı; derinlik tutulmayan kademelerde 0 */
+  let pickM = null, pickT = null; const pickB = new Uint8Array(4);
+  function depthAt(u, v) {
+    const d = post && post.rtScene.depthTexture; if (!d) return 0; if (!pickM) { pickM = fsMat(FS_PICK, tx({ tDepth: null, uNF: new THREE.Vector2(), uAt: new THREE.Vector2() })); pickT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); }
+    const q = pickM.uniforms; q.tDepth.value = d; q.uNF.value.set(camera.near, camera.far); q.uAt.value.set(u, v); pass(pickM, pickT); renderer.readRenderTargetPixels(pickT, 0, 0, 1, 1, pickB); renderer.setRenderTarget(null); return (pickB[0] / 255 + pickB[1] / 65025 + pickB[2] / 16581375) * 4096;
   }
   function exposureK() { return (preset.exposure || 1) * fx.exposure; }
 
@@ -1017,7 +1045,7 @@ const Gfx = (() => {
     get renderer() { return renderer; }, get scene() { return scene; }, get camera() { return camera; },
     get fire() { return fire; }, get smoke() { return smoke; }, get time() { return time; }, get wall() { return wall; },
     get preset() { return preset; }, get sunDir() { return sunDir; }, get quality() { return qName; }, get scale() { return scale; }, get depth() { return post && post.rtScene.depthTexture; },
-    get hasPost() { return !!post; }, get pixels() { return bufSize.x * bufSize.y; },
+    depthAt, get hasPost() { return !!post; }, get pixels() { return bufSize.x * bufSize.y; },
     maxAniso() { return aniso; }
   };
 })();

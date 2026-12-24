@@ -53,15 +53,28 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 | 1 … 9 | Makine değiştir |
 | G | Üsse otomatik iniş; yarışta yola dön |
 | T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
+| Tab | Harita: bir yere tıkla, makinenle oraya ışınlan |
+| O | Fotoğraf modu |
+| Y | Müzik istasyonunu değiştir |
 | P | Duraklat |
 
 Her makinenin tam listesi oyundaki **Kontroller** penceresinde.
+
+## Müzik, fotoğraf, harita
+
+Müzik de kodla çalınıyor: bağlama, davul, darbuka ve sentezleyici sesleri tarayıcıda üretilir. Şehirde sakin başlar, çatışma kızışınca sertleşir, ışıklar sönüp yarış başladığında tempo yükselir. Y tuşuyla istasyon seçilir.
+
+Fotoğraf modunda oyun donar, kamera serbest kalır. Bulanıklığı, yakınlığı, renkleri, saati ve havayı ayarlayıp görüntüyü PNG olarak kaydedebilirsin.
+
+| | |
+|---|---|
+| ![Fotoğraf modu](gorseller/foto.jpg) | ![Harita](gorseller/harita.jpg) |
 
 ## Direksiyon, oyun kolu, telefon
 
 - Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer. Bu bölüm henüz gerçek bir direksiyonla denenmedi.
 - Oyun kolu desteklenir, titreşim dahil.
-- Telefon ve tablette dokunmatik düğmeler çıkar.
+- Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner.
 
 ## Hız ayarı
 

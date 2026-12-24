@@ -44,7 +44,7 @@ const Events = (() => {
   function clear() {
     if (E.on) { Race.stop(); if (E.def && E.def.end) E.def.end(); } E.on = false; E.def = null; E.phase = ''; Input.safety = false; if (Player.inv > 100) Player.inv = 2; Input.hold = null; Input.override = null; if (rings) rings.visible = false; if (cols) cols.count = 0; const S = World.S; if (S && S.mission && S.mission.def === FAKE) S.mission = null; if (S) S.quiet = false; document.body.classList.remove('in-event', 'ev-race'); if (Sfx.rival) Sfx.rival(0);
   }
-  function go() { E.phase = 'run'; E.t = 0; E.run = 0; Input.hold = null; Sfx.beep(true); if (Race.R.on) { Race.R.run = true; if (E.def.kind === 'car' && !E.def.race.solo) { const g = E.gasT; if (g > 0 && g < 0.75 && Input.drive().gas > 0.5) { Car.v.addScaledVector(Car.F, 7); Player.fuel = Player.tank; Hud.banner('MÜKEMMEL KALKIŞ', '', 'good'); } else if (g > 2.6) Hud.banner('PATİNAJ', 'Gaza son ışıkta bas', 'warn'); } Car.S.gear = Math.max(1, Car.S.gear); } }
+  function go() { E.phase = 'run'; E.t = 0; E.run = 0; Input.hold = null; Sfx.beep(true); Music.drop(); if (Race.R.on) { Race.R.run = true; if (E.def.kind === 'car' && !E.def.race.solo) { const g = E.gasT; if (g > 0 && g < 0.75 && Input.drive().gas > 0.5) { Car.v.addScaledVector(Car.F, 7); Player.fuel = Player.tank; Hud.banner('MÜKEMMEL KALKIŞ', '', 'good'); } else if (g > 2.6) Hud.banner('PATİNAJ', 'Gaza son ışıkta bas', 'warn'); } Car.S.gear = Math.max(1, Car.S.gear); } }
   /* savaş ve uçuş etkinliği bitince zaman yavaşlayıp durur, kamera makinenin çevresinde döner */
   const pace = () => (E.on && E.phase === 'done' && !Race.R.on ? Math.max(0.012, 1 - E.t * 1.1) : 1);
   function tick(dt, rt) {
@@ -155,14 +155,14 @@ const Events = (() => {
   const count = () => { const d = E.def; if (!d) return ''; if (d.id === 'kurye') return E.ring + '/' + stops.length; if (d.id === 'halka') return E.ring + '/' + RW.length; if (d.waves) return Math.max(1, E.wave) + '/' + d.waves.length; return ''; };
   const lamp = (K, on) => K.sprite('isik' + (on ? 1 : 0), 46, 46, (g) => { g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fillStyle = on ? '#ff3a22' : '#2a1210'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#0b0c0d'; g.stroke(); if (on) { const r = g.createRadialGradient(-4, -5, 1, 0, 0, 18); r.addColorStop(0, 'rgba(255,240,220,.95)'); r.addColorStop(0.5, 'rgba(255,120,80,.4)'); r.addColorStop(1, 'rgba(255,40,20,0)'); g.fillStyle = r; g.beginPath(); g.arc(0, 0, 17, 0, TAU); g.fill(); } });
   function hud(K, small) {
-    if (!E.on) { if (E.near) { const n = E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name, y = K.H * 0.33; K.rect(K.W / 2 - 150, y - 17, 300, 34, 'rgba(8,10,12,.72)'); K.txt((Input.touch ? '' : 'ENTER · ') + n, K.W / 2, y + 1, K.COL.yellow, K.F_HEAD); } return; }
-    const W = K.W, H = K.H, d = E.def, Y = K.COL.yellow, L = K.COL.line; if (E.phase === 'intro') return;
-    if (E.phase === 'lights' || (E.phase === 'run' && d.race && E.run < 1.1)) { const y = H * 0.24, on = E.phase === 'lights'; K.rect(W / 2 - 128, y - 30, 256, 60, 'rgba(8,10,12,.82)'); for (let i = 0; i < 5; i++) K.stamp(lamp(K, on && i < E.lamp), W / 2 - 100 + i * 50, y); if (!on) K.txt('BAŞLA', W / 2, y + 58, Y, K.F_SPD2 ); }
+    if (!E.on) { if (E.near && !Input.touch) { const n = E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name, y = K.H * 0.33; K.rect(K.W / 2 - 150, y - 17, 300, 34, 'rgba(8,10,12,.72)'); K.txt('ENTER · ' + n, K.W / 2, y + 1, K.COL.yellow, K.F_HEAD); } return; }
+    const W = K.W, H = K.H, d = E.def, Y = K.COL.yellow, L = K.COL.line, ty = W < 600 ? 42 : 0; if (E.phase === 'intro') return;
+    if (E.phase === 'lights' || (E.phase === 'run' && d.race && E.run < 1.1)) { const y = H * (ty ? 0.31 : 0.24), on = E.phase === 'lights'; K.rect(W / 2 - 128, y - 30, 256, 60, 'rgba(8,10,12,.82)'); for (let i = 0; i < 5; i++) K.stamp(lamp(K, on && i < E.lamp), W / 2 - 100 + i * 50, y); if (!on) K.txt('BAŞLA', W / 2, y + 58, Y, K.F_SPD2 ); }
     if (E.phase === 'ready') { K.txt(String(Math.max(1, 3 - Math.floor(E.t / 0.8))), W / 2, H * 0.27, Y, K.F_SPD); }
     if (Race.R.on && !Race.R.plain) { if (E.phase !== 'done') Race.hud(K, small); return; }
-    const tm = d.limit ? Math.max(0, E.left) : E.run; K.rect(W / 2 - 74, 12, 148, 36, 'rgba(8,10,12,.62)'); K.clock(fmt(tm), W / 2, 31, d.limit && E.left < 10 ? K.COL.red : Y, K.F_BIG, 14.4);
+    const tm = d.limit ? Math.max(0, E.left) : E.run; K.rect(W / 2 - 74, 12 + ty, 148, 36, 'rgba(8,10,12,.62)'); K.clock(fmt(tm), W / 2, 31 + ty, d.limit && E.left < 10 ? K.COL.red : Y, K.F_BIG, 14.4);
     if (d.limit) { K.txt(fmtNum(E.score), W - 22, 40, Y, K.F_SPD2, 'right'); K.txt(d.unit.toLocaleUpperCase('tr'), W - 22, 66, L, K.F_TXT, 'right'); const a = d.at, nx = E.score < a[2] ? ['BRONZ', a[2]] : E.score < a[1] ? ['GÜMÜŞ', a[1]] : E.score < a[0] ? ['ALTIN', a[0]] : null; K.txt(nx ? nx[0] + ' ' + fmtNum(nx[1]) : 'ALTIN TAMAM', W - 22, 84, L, K.F_TXT, 'right'); }
-    else { const a = d.at, nx = E.run <= a[0] ? ['ALTIN', a[0]] : E.run <= a[1] ? ['GÜMÜŞ', a[1]] : E.run <= a[2] ? ['BRONZ', a[2]] : null; K.txt(nx ? nx[0] + ' İÇİN ' + sec(nx[1]) : 'MADALYA SÜRESİ GEÇTİ', W / 2, 60, L, K.F_TXT); }
+    else { const a = d.at, nx = E.run <= a[0] ? ['ALTIN', a[0]] : E.run <= a[1] ? ['GÜMÜŞ', a[1]] : E.run <= a[2] ? ['BRONZ', a[2]] : null; K.txt(nx ? nx[0] + ' İÇİN ' + sec(nx[1]) : 'MADALYA SÜRESİ GEÇTİ', W / 2, 60 + ty, L, K.F_TXT); }
     if (d.id === 'kayma' && E.chain > 40) { const y = H * 0.3; K.txt(fmtNum(Math.round(E.chain / 10) * 10) + (E.mult > 1 ? ' ×' + E.mult : ''), W / 2, y, Y, K.F_SPD2); const w = 160 * clamp(E.chainT, 0, 1); K.rect(W / 2 - 80, y + 22, 160, 4, 'rgba(0,0,0,.6)'); K.rect(W / 2 - 80, y + 22, w, 4, Y); if (Race.R.wrong > 1.2) K.txt('TERS YÖNDESİN', W / 2, y + 46, K.COL.red, K.F_WARN); }
   }
   /* haritadaki etkinlik noktaları (radar) */
@@ -187,5 +187,5 @@ const Events = (() => {
   /* silahın hiç kullanılmadığı etkinlik: silah levhaları gizlenir */
   const calm = () => E.on && ((E.def.form === 1 || !!E.def.race) && !(E.def.race && E.def.race.arms));
   const noArms = () => E.on && (E.phase !== 'run' || ((E.def.form === 1 || E.def.race) && !(E.def.race && E.def.race.arms))), noDamage = () => E.on && (!!E.def.race || E.def.form === 1 || E.def.id === 'kacirma' || E.phase !== 'run');
-  return { pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
+  return { pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
 })();

@@ -124,8 +124,9 @@ const Sfx = (() => {
   function att(dist) { const k = dist / 260; return 1 / (1 + k * k); }
   function gate(key, ms) { const n = performance.now(); if (n - last[key] < ms) return false; last[key] = n; return true; }
 
-  return {
-    init, resume, applyVolume, engine, motor, tyres, burst, tone, get ctx() { return ctx; }, get out() { return master; }, get verb() { return verb; },
+  let heat = 0;
+  const api = {
+    init, resume, applyVolume, engine, motor, tyres, get heat() { return heat; }, set heat(v) { heat = v; }, burst, tone, get ctx() { return ctx; }, get out() { return master; }, get verb() { return verb; },
     /* biçim değiştirme: yükselen metalik dönüşüm + kilitlenme vuruşu */
     morph(i) { tone({ f0: 90, f1: 760, dur: 0.42, type: 'sawtooth', gain: 0.07, attack: 0.05, wet: 1.4 }); tone({ f0: 1900, f1: 240, dur: 0.5, type: 'triangle', gain: 0.05, wet: 1.4 }); burst({ dur: 0.5, f0: 500, f1: 5200, type: 'bandpass', q: 2.4, gain: 0.15, attack: 0.09, wet: 1 }); for (let k = 0; k < 5; k++) burst({ dur: 0.045, f0: 2200 + 500 * k, type: 'bandpass', q: 7, gain: 0.2, delay: 0.1 + k * 0.075 }); tone({ f0: 74 + i * 3, f1: 36, dur: 0.4, type: 'sine', gain: 0.42, delay: 0.5 }); burst({ dur: 0.22, f0: 1500, f1: 200, type: 'lowpass', gain: 0.28, delay: 0.5, wet: 1 }); },
     shift(hard) { burst({ dur: hard ? 0.13 : 0.07, f0: hard ? 900 : 1500, f1: 260, type: 'bandpass', q: 1.2, gain: hard ? 0.22 : 0.07 }); },
@@ -226,4 +227,9 @@ const Sfx = (() => {
       burst({ dur: 0.08, f0: 2600, type: 'highpass', q: 0.5, gain: 0.1 * a });
     }
   };
+  /* Çatışma sesleri müziğin gerilimini yükseltir; uzaktakiler az */
+  const HOT = { gun: 0.011, flak: 0.012, cannon: 0.09, laser: 0.014, beam: 0.02, flame: 0.014, rocket: 0.06, missile: 0.07, torpedo: 0.07, punch: 0.06, playerHit: 0.15 };
+  for (const n in HOT) { const f = api[n]; api[n] = (a, b) => { heat = Math.min(1, heat + HOT[n]); return f(a, b); }; }
+  { const e = api.explosion, s = api.enemyShot; api.explosion = (size, d) => { heat = Math.min(1, heat + 0.07 * att(d)); return e(size, d); }; api.enemyShot = (d) => { heat = Math.min(1, heat + 0.035 * att(d)); return s(d); }; }
+  return api;
 })();

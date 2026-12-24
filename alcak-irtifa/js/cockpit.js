@@ -126,7 +126,7 @@ const Cockpit = (() => {
     if (scr.rad.due(time, 15)) scr.rad.radar(P); if (scr.adi.due(time + 0.02, 24)) scr.adi.adi(P); if (scr.sys.due(time + 0.04, 10)) scr.sys.jet(P); if (scr.dial.due(time + 0.03, 12)) dials(scr.dial, P); if (scr.warn.due(time + 0.01, 10)) lamps(scr.warn, P, time); if (scr.ded.due(time + 0.05, 6)) ded(scr.ded, P);
   }
   function camera(dt, P, bk) {
-    const cam = Gfx.camera, l = Input.pad ? Input.look() : { x: 0, y: 0 }, back = Input.held('back'); lx = damp(lx, back ? 2.4 : -l.x * 1.9, 6, dt); ly = damp(ly, l.y * 0.9, 6, dt);
+    const cam = Gfx.camera, l = Input.glance(), back = Input.held('back'); lx = damp(lx, back ? 2.4 : -l.x * 1.9, 6, dt); ly = damp(ly, l.y * 0.9, 6, dt);
     /* baş, ivmeye göre hafif savrulur; dönüşte ufka doğru eğilir */
     ha.set(P.vx, P.vy, P.vz).sub(pv).multiplyScalar(1 / Math.max(dt, 1e-3)); pv.set(P.vx, P.vy, P.vz); if (ha.lengthSq() > 90000) ha.set(0, 0, 0); _q.copy(P.quat).invert(); ha.applyQuaternion(_q); hs.lerp(ha, 1 - Math.exp(-dt * 9)); hv.x = damp(hv.x, clamp(-ha.x * 0.0007, -0.035, 0.035), 5, dt); hv.y = damp(hv.y, clamp(-ha.y * 0.0007, -0.05, 0.03), 5, dt); hv.z = damp(hv.z, clamp(-ha.z * 0.0009, -0.05, 0.07), 5, dt);
     gr.set(0, -9.81, 0).applyQuaternion(_q); if (bead) bead.swing(gr.x - hs.x * 0.5, gr.y - hs.y * 0.5, gr.z - hs.z * 0.5, dt); gk = damp(gk, clamp((hs.y - gr.y) / 9.81, -2, 9.9), 6, dt);

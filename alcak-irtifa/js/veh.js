@@ -83,6 +83,10 @@ const Veh = (() => {
           .replace('#include <roughnessmap_fragment>', `float inA = inN(vLi3 * 5.3) * 0.6 + inN(vLi3 * 23.0) * 0.4, inD = inN(vec3(vLi3.x * 26.0, vLi3.y * 3.0, vLi3.z * 26.0)); if (vGl < 0.01) diffuseColor.rgb *= (0.80 + 0.40 * inA) * (1.0 - 0.22 * smoothstep(0.55, 0.9, inD));
           float roughnessFactor = max(0.045, vRM.x);`).replace('float roughnessFactor = max(0.045, vRM.x);\n          float roughnessFactor', 'float roughnessFactor');
         sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'aiOcc *= 0.42;\n#include <lights_fragment_begin>');
+        /* gece gösterge ışığı: kadranların önünden kabine yayılır */
+        sh.uniforms.uCabP = Gfx.shared.uCabP; sh.uniforms.uCabC = Gfx.shared.uCabC;
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCabP; uniform vec3 uCabC;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          if (uCabP.w > 0.0) { vec3 cl = uCabP.xyz + vViewPosition; float c2 = dot(cl, cl), cn = max(dot(geometryNormal, cl) * inversesqrt(c2 + 1e-4), 0.0) * 0.8 + 0.2; reflectedLight.directDiffuse += (material.diffuseColor + 0.004) * uCabC * (uCabP.w * cn / (0.12 + c2)); }`);
       }
     } });
     mat.userData.L = L; return mat;

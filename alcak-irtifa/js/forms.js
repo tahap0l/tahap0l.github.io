@@ -106,6 +106,13 @@ const Forms = (() => {
     Sfx.morph(i); Gfx.flash(P.x, P.y + 2, P.z, 60, 0.5, 0xffc060); if (!o.quiet) Hud.banner(info.name, info.desc, 'info'); Hud.formChange && Hud.formChange();
     Pads.rumble(0.5, 0.8, 260); return true;
   }
+  /* Haritada seçilen yere: kara aracı en yakın yola, deniz aracı suya, uçanlar güvenli yüksekliğe */
+  function warp(x, z) {
+    const P = Player, i = P.form, F = impl[i], dom = LIST[i].dom; if (!P.alive || Events.on) return false; const yaw = Math.atan2(-P.fx, -P.fz); let y, h = null; if (dom === 'land') h = nearLand(x, z); else if (dom === 'sea') h = openWater(x, z, 9) ? null : nearWater(x, z); if (h) { x = h.x; z = h.z; }
+    if (dom === 'land') y = City.floorAt(x, z) + 1; else if (dom === 'sea') y = WATER_Y + 1; else y = Math.max(City.maxRoofAround(x, z, 90), City.groundY(x, z), 0) + 70; Gfx.flash(P.x, P.y + 2, P.z, 60, 0.4, 0x80e0ff); P.auto = false; P.approach = false; P.pos.set(x, y, z); P.x = x; P.y = y; P.z = z; st.hop = null; morph.t = 9;
+    if (F) { st.cool = 0; const s = { x, y, z, vx: 0, vy: 0, vz: 0, yaw: h && h.yaw !== undefined ? h.yaw : yaw, speed: 0, from: i }; if (dom === 'air') { s.vx = P.fx * 12; s.vz = P.fz * 12; s.speed = 12; } if (F.leave) F.leave(); outside(); rig.reset(s.yaw); F.enter(s); } else P.toJet({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, speed: P.speed, from: 0 });
+    st.blend = 1; P.inv = Math.max(P.inv, 2); P.invHit = false; Sfx.warp(); Gfx.flash(x, y + 2, z, 60, 0.5, 0x80e0ff); Input.flush(); World.wake(); return true;
+  }
   function next(d) { let i = Player.form; for (let k = 0; k < LIST.length; k++) { i = (i + d + LIST.length) % LIST.length; if (i === 0 || impl[i]) break; } go(i); }
   function keys() { if (Events.on) { let n = 0; for (let i = 1; i <= 9; i++) if (Input.take('f' + i)) n++; if (Input.take('fnext')) n++; if (Input.take('fprev')) n++; if (n && Events.E.phase === 'run') { Sfx.deny(); Hud.banner('MAKİNE KİLİTLİ', 'Etkinlikte biçim değişmez', 'warn'); } return; } for (let i = 0; i < 9; i++) if (Input.take('f' + (i + 1))) { if (i === Player.form) continue; if (i && !impl[i]) continue; go(i); } if (Input.take('fnext')) next(1); if (Input.take('fprev')) next(-1); }
 
@@ -141,10 +148,18 @@ const Forms = (() => {
   }
   function enterInside(F) { if (insideOf === F) return; outside(); insideOf = F; if (F.group.parent !== inScene) inScene.add(F.group); if (F.proxy) F.proxy.visible = true; if (F.inside) F.inside(true); Gfx.inner.on = true; }
   function outside() { if (!insideOf) return; const F = insideOf; insideOf = null; Gfx.scene.add(F.group); if (F.proxy) F.proxy.visible = false; if (F.inside) F.inside(false); Gfx.inner.on = false; }
+  /* Gece kabin ışığı: arabada mavi, tankta ve denizde kırmızı, robotta kehribar, kokpitte yeşil */
+  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05] };
+  function cabLight() {
+    const u = Gfx.shared.uCabP.value, n = Sky.st.night, c = insideOf && CAB[insideOf.info ? insideOf.info.id : 'jet']; if (!c || n < 0.04) { u.w = 0; return; }
+    const cam = Gfx.camera; cam.updateMatrixWorld(); _cv.set(c[3], c[4], c[5]).applyQuaternion(insideOf.turMesh ? cam.quaternion : insideOf.group.quaternion).add(cam.position).applyMatrix4(cam.matrixWorldInverse);
+    u.set(_cv.x, _cv.y, _cv.z, c[6] * Math.min(1, n * 1.3)); Gfx.shared.uCabC.value.setRGB(c[0], c[1], c[2]);
+  }
+  const _cv = new THREE.Vector3();
   function visuals(time, dt) {
     const F = impl[Player.form]; for (let i = 1; i < impl.length; i++) if (impl[i] && impl[i].group && impl[i] !== F) impl[i].group.visible = false;
     if (F) { F.group.visible = Player.alive; F.pose(time, dt); if (F.proxy && F.proxy.visible) { F.proxy.position.copy(F.group.position); F.proxy.quaternion.copy(F.group.quaternion); F.proxy.scale.copy(F.group.scale); } }
-    if (ready) { if (drawMorph(dt)) { /* küpler çiziliyor */ } Skid.flush(); }
+    if (ready) { if (drawMorph(dt)) { /* küpler çiziliyor */ } Skid.flush(); cabLight(); }
   }
   /* Hangar: makineyi verilen noktada ve yükseklikte durdurur */
   function settle(F, y, h) { const p = F.pos && F.pos.isVector3 ? F.pos : F.p, P = Player; p.set(h.x, y, h.z); P.pos.copy(p); P.x = p.x; P.y = p.y; P.z = p.z; }
@@ -217,5 +232,5 @@ const Forms = (() => {
     };
   })();
 
-  return { settle, startMorph, groupOf, LIST, impl, st, add, init, get, go, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
+  return { settle, startMorph, groupOf, LIST, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
 })();
