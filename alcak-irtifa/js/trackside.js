@@ -118,6 +118,7 @@ const Trackside = (() => {
 
   /* döndürülmesi gerekmeyen, her sektörde aynı kalan ağlar */
   function fixed() {
+    { const D = Terrain.DECK; for (const [xe, dir] of [[D.x0, 1], [D.x1, -1]]) for (const q of [-1, 1]) put(sign(['KARTAL KÖPRÜSÜ'], 5.6, 0.95, '#16181a', '#f1efe8'), xe + dir * 4.1, Terrain.deckY(xe) + 2.95, q * 9.47, q > 0 ? Math.PI : 0); }
     const mid = P(0, 0), y0 = yawAt(0), s = sign(['KARTAL ADASI'], 14.6, 1.7, '#ffc914', '#0d0e10'); put(s, mid[0], mid[1] + 6.55, mid[2], y0); s.translateZ(0.64); const s2 = s.clone(); put(s2, mid[0], mid[1] + 6.55, mid[2], y0 + Math.PI); s2.translateZ(0.64);
     for (const o of STAND) { const q = P(o, SD), fg = new GeoBuilder(false); for (let k = 0; k < 8; k++) { const y = 0.9 + k * 0.62; fg.quad(-24, y, -k * 1.1 - 0.45, 24, y, -k * 1.1 - 0.45, 24, y + 1.2, -k * 1.1 - 0.72, -24, y + 1.2, -k * 1.1 - 0.72, 0, 0.17, 0.98, 0, 0.875 - k / 8 + 0.004, 3, 1 - k / 8 - 0.004, 1, 1, 1); } const m = new THREE.Mesh(fg.build(false), mats.crowd); m.receiveShadow = true; put(m, q[0], q[1] - 0.2, q[2], yawAt(o) + Math.PI / 2); }
     /* reklam levhaları (hayalî adlar) */

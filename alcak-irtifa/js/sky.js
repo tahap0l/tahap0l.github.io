@@ -9,7 +9,7 @@ const Sky = (() => {
   let R = null, pass = null, ready = false;
   let noise3 = null, atmoRT = null, panoA = null, panoB = null, envRT = null, irrRT = null, envCam = null, irrCam = null;
   let mAtmo = null, mCloud = null, mDome = null, mEnv = null, mIrr = null, envScene = null, irrScene = null, dome = null;
-  let strips = 0, nextStrip = -1, fade = 1;
+  let strips = 0, nextStrip = -1, fade = 1, sized = false;
   const V = THREE.Vector3;
   const sunDir = new V(0.4, 0.7, 0.3).normalize();              // gündüz güneş, gece ay
   const st = {
@@ -97,16 +97,17 @@ const Sky = (() => {
     ${MAPDIR}
     const float B = 1300.0, H = 2100.0;
     float rm(float v, float a, float b) { return clamp((v - a) / (b - a), 0.0, 1.0); }
-    float dens(vec3 p, bool hi) {
-      float h = (p.y - B) / H; if (h < 0.0 || h > 1.0) return 0.0;
+    float gB = 0.0;                                                                 // son örnekteki kaba yoğunluk
+    float dens(vec3 p, bool hi, float t) {
+      gB = 0.0; float h = (p.y - B) / H; if (h < 0.0 || h > 1.0) return 0.0;
       vec3 q = p + vec3(uSeed * 5300.0, 0.0, uSeed * 9100.0);
       float w = texture(uN3, vec3(q.x * 0.000028, 0.31, q.z * 0.000028)).a, w2 = texture(uN3, vec3(q.x * 0.00011, 0.77, q.z * 0.00011)).a;
       float cov = clamp(uCover + (w - 0.5) * 0.95 + (w2 - 0.5) * 0.35, 0.0, 1.0);
       float top = mix(0.35, 1.0, clamp(cov * 1.25, 0.0, 1.0)), shape = smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(top * 0.55, top, h));
       float b = texture(uN3, q * vec3(0.00021, 0.00026, 0.00021)).r * shape;
       float d = rm(b, 1.0 - cov * 0.86, 1.0) ;
-      if (d <= 0.0) return 0.0;
-      if (hi) { vec3 e = texture(uN3, q * 0.00115).gba; float f = e.x * 0.7 + e.y * 0.3; f = mix(1.0 - f, f, clamp(h * 4.0, 0.0, 1.0)); d = rm(d, f * 0.42, 1.0); float e2 = texture(uN3, q * 0.0041).g; d = rm(d, e2 * 0.16, 1.0); }
+      if (d <= 0.0) return 0.0; gB = d;
+      if (hi) { vec3 e = texture(uN3, q * 0.00115).gba; float f = e.x * 0.7 + e.y * 0.3; f = mix(1.0 - f, f, clamp(h * 4.0, 0.0, 1.0)); d = rm(d, f * 0.42, 1.0); float k2 = 0.17 * (1.0 - smoothstep(4500.0, 15000.0, t)); if (k2 > 0.0) d = rm(d, texture(uN3, q * 0.0041).g * k2, 1.0); }
       return d * (0.65 + h);
     }
     float hg(float m, float g) { float k = 1.0 + g * g - 2.0 * g * m; return (1.0 - g * g) / (12.566 * k * sqrt(k)); }
@@ -120,14 +121,15 @@ const Sky = (() => {
         /* kümülüs */
         float ro = 6371e3, t0 = sqrt((ro + B) * (ro + B) - ro * ro * (1.0 - d.y * d.y)) - ro * d.y, t1 = sqrt((ro + B + H) * (ro + B + H) - ro * ro * (1.0 - d.y * d.y)) - ro * d.y;
         t1 = min(t1, t0 + 9000.0);
-        float n = uSteps, dt = (t1 - t0) / n, t = t0 + dt * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))), fd = exp(-t0 / 26000.0);
+        float n = uSteps, dc = (t1 - t0) / n, dt = min(dc, max(dc * 0.24, 13.0)), emp = 99.0, t = t0 + dc * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))), fd = exp(-t0 / 26000.0);
         float ph = mix(hg(mu, 0.62), hg(mu, -0.18), 0.42) + 0.022, tw = 0.0, wt = 0.0;
-        for (float i = 0.0; i < n; i += 1.0) {
-          vec3 p = d * t; p.y = length(vec3(p.x, p.y + ro, p.z)) - ro;
-          float den = dens(p, true);
+        for (float i = 0.0; i < n * 4.0; i += 1.0) {
+          if (t > t1) break; vec3 p = d * t; p.y = length(vec3(p.x, p.y + ro, p.z)) - ro;
+          if (emp > 7.0) { if (dens(p, false, t) > 0.0) { emp = 0.0; t = max(t - dc, t0 + mod(t - t0, dt)); } else t += dc; continue; }      // boş hava: iri adım; bulut görününce bir adım geri
+          float den = dens(p, true, t); emp = gB > 0.0 ? 0.0 : emp + 1.0;
           if (den > 0.002) {
             float od = 0.0, ls = 55.0; vec3 lp = p;
-            for (int j = 0; j < 6; j++) { lp += uSun * ls; od += dens(lp, j < 3) * ls; ls *= 1.75; }
+            for (int j = 0; j < 6; j++) { lp += uSun * ls; od += dens(lp, j < 3, t) * ls; ls *= 1.75; }
             od *= 0.030; float h = clamp((p.y - B) / H, 0.0, 1.0);
             float be = exp(-od) + 0.36 * exp(-od * 0.24) + 0.10 * exp(-od * 0.05), po = 1.0 - 0.72 * exp(-den * 16.0);
             vec3 li = uSunC * be * ph * po * 3.1 + mix(uAmbB, uAmbT, 0.25 + 0.75 * h) * (0.55 + 0.45 * h);
@@ -284,10 +286,16 @@ const Sky = (() => {
     envCam.update(R, envScene); irrCam.update(R, irrScene);
     R.setRenderTarget(null);
   }
+  /* İlk pişirmede ekran kartını dener: yavaşsa gök daha küçük ve daha az adımla çizilir */
+  function fit() {
+    sized = true; if (panoB.width < 4096) return; const gl = R.getContext(), px = new Uint8Array(4), go = () => { strip(strips >> 1); R.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    const size = (w, h, n, k) => { panoA.setSize(w, h); panoB.setSize(w, h); mCloud.uniforms.uSteps.value = n; strips = k; };
+    mCloud.uniforms.uSteps.value = 1; go(); mCloud.uniforms.uSteps.value = 84; const t = performance.now(); go(); const ms = performance.now() - t; if (ms > 200) size(2048, 512, 50, 16); else if (ms > 60) size(3072, 768, 60, 24);
+  }
   /* Hepsini bir kerede pişirir (yükleme ekranı açıkken) */
   function bake(o) {
     setup(o);
-    pass(mAtmo, atmoRT);
+    pass(mAtmo, atmoRT); if (!sized) fit();
     for (let i = 0; i < strips; i++) strip(i);
     fade = 1; nextStrip = -1; mDome.uniforms.uFade.value = 1;
     mDome.uniforms.uPano2.value = panoB.texture;

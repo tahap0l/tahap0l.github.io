@@ -229,11 +229,12 @@ const Gfx = (() => {
     if ( uHeadP.w > 0.0 ) {                                       // aracın farları: yere doğru basık, yanlara geniş iki huzme
       vec3 hl = - vViewPosition - uHeadP.xyz; float hd = length( hl ); hl /= max( hd, 0.01 );
       float hc = dot( hl, uHeadD ), hk = smoothstep( 0.80, 0.985, hc ) * 0.55 + smoothstep( 0.955, 0.998, hc ) * 1.6;
-      float hn = max( dot( geometryNormal, - hl ), 0.0 ) * 0.8 + 0.2 * step( 0.0, dot( geometryNormal, - hl ) );
+      float hg = dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), - hl ), hf = smoothstep( -0.02, 0.05, hg );          // yüzeyin gerçek eğimi: sığ açıda pürüzlerin ortalaması alınır
+      float hn = hf * ( 0.13 + 0.8 * mix( max( hg, 0.0 ) + 0.07, max( dot( geometryNormal, - hl ), 0.0 ), 0.18 + 0.82 * smoothstep( 0.03, 0.28, hg ) ) );
       vec3 hv = uHeadC * ( uHeadP.w * hk * hn * smoothstep( 210.0, 40.0, hd ) / ( 1.0 + hd * hd * 0.0007 ) );
       reflectedLight.directDiffuse += material.diffuseColor * hv;
       #if defined( RE_IndirectSpecular )
-        vec3 hh = normalize( geometryViewDir - hl ); reflectedLight.directSpecular += hv * material.specularColor * pow( max( dot( geometryNormal, hh ), 0.0 ), mix( 260.0, 8.0, material.roughness ) ) * mix( 9.0, 0.6, material.roughness );
+        vec3 hh = normalize( geometryViewDir - hl ); reflectedLight.directSpecular += hv * hf * material.specularColor * pow( max( dot( geometryNormal, hh ), 0.0 ), mix( 260.0, 8.0, material.roughness ) ) * mix( 9.0, 0.6, material.roughness );
       #endif
     }`;
 
@@ -384,11 +385,11 @@ const Gfx = (() => {
   const D_VERT = `
     attribute vec3 aColor; attribute float aSize; attribute vec2 aBlink;
     uniform float uTime, uScale, uGain, uSize, uFogNear, uFogFar;
-    varying vec3 vColor;
+    varying vec3 vColor; varying float vNr;
     void main() {
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       gl_Position = projectionMatrix * mv;
-      float px = aSize * uSize * uScale / max(-mv.z, 1.0);
+      float px = aSize * uSize * uScale / max(-mv.z, 1.0); vNr = smoothstep(4.0, 24.0, px) * smoothstep(1.0, 1.7, aSize);
       float on = aBlink.x > 0.0 ? step(0.5, fract(uTime / aBlink.x + aBlink.y)) : 1.0;
       float fog = 1.0 - smoothstep(uFogNear, uFogFar, -mv.z) * 0.9;
       float k = clamp(px / 1.6, 0.0, 1.0);
@@ -396,12 +397,12 @@ const Gfx = (() => {
       vColor = aColor * (uGain * on * fog * mix(0.3, 1.0, k));
     }`;
   const D_FRAG = `
-    varying vec3 vColor;
+    varying vec3 vColor; varying float vNr;
     void main() {
       vec2 c = gl_PointCoord - 0.5;
       float r2 = dot(c, c) * 4.0;
       if (r2 > 1.0) discard;
-      float a = 1.0 - r2; a = a * a * a;
+      float a = 1.0 - r2, h = 1.0 - sqrt(r2); a = mix(a * a * a, exp(-r2 * 70.0) + 0.17 * h * h * h, vNr);
       gl_FragColor = vec4(vColor * a, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
