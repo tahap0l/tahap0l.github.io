@@ -208,15 +208,18 @@ const Sky = (() => {
 
   function mat(frag, u, extra) { return new THREE.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: FS_V, fragmentShader: frag, depthTest: false, depthWrite: false, toneMapped: false }, extra || {})); }
 
+  function bakeNoise() {
+    const mN = mat(N3_F, { uZ: { value: 0 } });
+    for (let i = 0; i < 64; i++) { mN.uniforms.uZ.value = (i + 0.5) / 64; pass(mN, noise3, i); }
+    Gfx.drop(mN);
+  }
   function init(renderer, passFn, scene, big) {
     R = renderer; pass = passFn;
     const half = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false };
     noise3 = new THREE.WebGL3DRenderTarget(64, 64, 64);
     Object.assign(noise3.texture, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, wrapR: THREE.RepeatWrapping, generateMipmaps: false });
     noise3.depthBuffer = false;
-    const mN = mat(N3_F, { uZ: { value: 0 } });
-    for (let i = 0; i < 64; i++) { mN.uniforms.uZ.value = (i + 0.5) / 64; pass(mN, noise3, i); }
-    mN.dispose();
+    bakeNoise();
     atmoRT = new THREE.WebGLRenderTarget(512, 256, half);
     const pw = big ? 4096 : 2048, ph = big ? 1024 : 512;
     panoA = new THREE.WebGLRenderTarget(pw, ph, half); panoB = new THREE.WebGLRenderTarget(pw, ph, half);
@@ -295,7 +298,7 @@ const Sky = (() => {
   /* Hepsini bir kerede pişirir (yükleme ekranı açıkken) */
   function bake(o) {
     setup(o);
-    pass(mAtmo, atmoRT); if (!sized) fit();
+    pass(mAtmo, atmoRT); if (!sized && !Gfx.dry) fit();
     for (let i = 0; i < strips; i++) strip(i);
     fade = 1; nextStrip = -1; mDome.uniforms.uFade.value = 1;
     mDome.uniforms.uPano2.value = panoB.texture;
@@ -328,7 +331,7 @@ const Sky = (() => {
       probeRT = new THREE.WebGLRenderTarget(4, 1, { type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       mProbe = mat('varying vec2 vUv; uniform samplerCube uEnv; void main() { float a = floor(vUv.x * 4.0) * 1.5707963; gl_FragColor = textureLod(uEnv, normalize(vec3(cos(a), 0.10, sin(a))), 4.0); }', { uEnv: { value: envRT.texture } });
     }
-    pass(mProbe, probeRT);
+    pass(mProbe, probeRT); if (Gfx.dry) return;
     const px = new Float32Array(16);
     try { R.readRenderTargetPixels(probeRT, 0, 0, 4, 1, px); } catch (e) { return; }
     R.setRenderTarget(null);
@@ -338,7 +341,7 @@ const Sky = (() => {
   }
 
   return {
-    init, bake, rebake, update, transmit, st, sunDir, fogC,
+    init, bake, bakeNoise, rebake, update, transmit, st, sunDir, fogC,
     flash(k) { if (mDome) mDome.uniforms.uFlashL.value = k; },
     get busy() { return nextStrip >= 0 || fade < 1; },
     get cl() { return mCloud && mCloud.uniforms; }, get dome() { return dome; }, get env() { return envRT.texture; }, get irr() { return irrRT.texture; }, get noise() { return noise3.texture; }, get pano() { return panoB.texture; }

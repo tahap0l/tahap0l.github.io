@@ -8,9 +8,10 @@ const Input = (() => {
     yl: ['KeyQ'], yr: ['KeyE'], boost: ['ShiftLeft', 'ShiftRight'], brake: ['KeyX'], fire: ['Space'],
     rocket: ['KeyR'], missile: ['KeyF'], bomb: ['KeyB'], mg: ['KeyB'], base: ['KeyG'], cam: ['KeyC'], pause: ['KeyP', 'Escape'], mute: ['KeyM'],
     hand: ['Space'], gearUp: ['KeyE'], gearDn: ['KeyQ'], horn: ['KeyH'], lights: ['KeyL'], time: ['KeyT'], weather: ['KeyN'], photo: ['KeyO'], flip: ['KeyK'],
-    event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], map: ['Tab'], radio: ['KeyY']
+    event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], drift: ['KeyX'], map: ['Tab'], radio: ['KeyY']
   };
   for (let i = 1; i <= 10; i++) ACT['f' + i] = ['Digit' + i % 10, 'Numpad' + i % 10];
+  const STEER = { pd: 1, pu: 1, rl: 1, rr: 1, yl: 1, yr: 1, boost: 1, brake: 1, fire: 1, hand: 1 };      // sürüşü klavyeye geçiren eylemler
   const BY = Object.create(null);
   for (const a in ACT) for (const c of ACT[a]) (BY[c] || (BY[c] = [])).push(a);
   let enabled = false, mLeft = false, dev = 'mouse', spaceFire = true, grid = null, override = null, safety = false;
@@ -41,7 +42,7 @@ const Input = (() => {
       const l = BY[e.code];
       if (!l || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Enter' && !enabled) return;                          // menüde Enter düğmenindir
-      if (!e.repeat) { codes[e.code] = true; for (const a of l) once[a] = true; if (enabled && e.code !== 'KeyP' && e.code !== 'Escape') dev = dev === 'mouse' || dev === 'key' ? dev : 'key'; }
+      if (!e.repeat) { codes[e.code] = true; for (const a of l) once[a] = true; if (enabled && dev !== 'mouse' && l.some(a => STEER[a])) dev = 'key'; }
       if (enabled && (e.code === 'Space' || e.code === 'Tab' || e.code.indexOf('Arrow') === 0)) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => { codes[e.code] = false; });

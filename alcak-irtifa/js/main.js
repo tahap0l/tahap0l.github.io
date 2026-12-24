@@ -23,26 +23,53 @@ const Game = (() => {
     City.build(i); if (typeof Traffic !== 'undefined') Traffic.sector();
   }
 
-  /* "Otomatik" ayarında: birkaç kareyi GPU ile eşzamanlı çizip süresini ölçer; 60 kare/sn'yi rahat tutan en yüksek kademeyi ve çözünürlüğü seçer */
+  /* Ölçüme nereden başlanacağı: aynı ekran kartı ve benzer pencerede yapılmış son ölçüm; yoksa kartın adından tahmin */
+  function guess() {
+    if (Save.opt.quality !== 'auto') return [Save.opt.quality, 1];
+    const g = Gfx.gpuName(), m = Save.opt.perf, px = area(), cap = (t) => TIERS[Math.min(TIERS.indexOf(t), TIERS.indexOf(maxTier))];
+    if (m && m.g === g && px > m.p * 0.75 && px < m.p * 1.33) return [cap(m.t), m.s];
+    if (/Arc\b|RTX|GTX (?:9[78]|1[06])|RX \d{4}|Quadro|Titan/i.test(g)) return [cap('ultra'), 1];
+    return [cap(/SwiftShader|llvmpipe|Basic Render|Intel|Mali|Adreno|PowerVR|Radeon\(TM\) (?:Graphics|R\d|Vega)|Vega \d\b/i.test(g) ? 'medium' : 'high'), 1];
+  }
+  function area() { const d = window.devicePixelRatio || 1; return Math.round(innerWidth * innerHeight * d * d); }
+  function remember() { Save.opt.perf = { g: Gfx.gpuName(), p: area(), t: auto.tier, s: auto.scale }; Save.saveOpt(); }
+
+  /* "Otomatik" ayarında: birkaç kareyi GPU ile eşzamanlı çizip süresini ölçer; 60 kare/sn'yi rahat tutan en yüksek kademeyi ve çözünürlüğü seçer.
+     Her kademede bir kez durur (yield): açılışta bu arada gölgelendiriciler topluca derlenir, oyun sürerken beklenmez */
+  function* trial() {
+    const at = function* (n, s) { Gfx.setQuality(n, s); yield; return Gfx.bench(6); }, top = TIERS.indexOf(maxTier);
+    let [tier, scale] = guess();
+    Player.benchView();
+    let t = yield* at(tier, scale);
+    if (scale < 1) {
+      if (t > 5 && t < 13) return [tier, scale];                       // son ölçüm hâlâ geçerli
+      scale = 1; t = yield* at(tier, 1);
+    }
+    for (let i = TIERS.indexOf(tier) + 1; i <= top && t < 4.5; i++) {  // tahmin düşük kalmış: yukarıyı dene
+      const u = yield* at(TIERS[i], 1); if (u > 11.5) { t = yield* at(tier, 1); break; }
+      tier = TIERS[i]; t = u;
+    }
+    if (tier === 'ultra' && t > 12.5) { tier = 'high'; t = yield* at(tier, 1); }
+    if (tier === 'high' && t > 12) { tier = 'medium'; t = yield* at(tier, 1); }
+    if (tier === 'medium' && t > 12) {
+      scale = Math.round(clamp(Math.sqrt(8 / Math.max(1, t - 4)), 0.4, 1) * 20) / 20;
+      if (scale < 0.65) { tier = 'low'; scale = 1; t = yield* at(tier, 1); }
+    }
+    if (tier === 'low' && t > 12) scale = Math.round(clamp(Math.sqrt(7 / Math.max(1, t - 4)), 0.5, 1) * 20) / 20;
+    return [tier, scale];
+  }
+  function settled(r) { auto.tier = r[0]; auto.scale = r[1]; Gfx.setQuality(r[0], r[1]); lastPixels = Gfx.pixels; remember(); }
   function calibrate() {
     fpsT = 0; fpsN = 0; auto.low = 0; auto.good = 0; auto.noRaise = false; auto.raisedAt = 0;
     if (Save.opt.quality !== 'auto') { Gfx.setQuality(Save.opt.quality, 1); lastPixels = Gfx.pixels; return; }
-    let tier = maxTier, scale = 1, t = 0;
-    try {
-      Player.benchView();
-      Gfx.setQuality(tier, 1);
-      t = Gfx.bench(4);
-      if (tier === 'ultra' && t > 12.5) { tier = 'high'; Gfx.setQuality(tier, 1); t = Gfx.bench(4); }
-      if (tier === 'high' && t > 12) { tier = 'medium'; Gfx.setQuality(tier, 1); t = Gfx.bench(4); }
-      if (tier === 'medium' && t > 12) {
-        scale = Math.round(clamp(Math.sqrt(8 / Math.max(1, t - 4)), 0.4, 1) * 20) / 20;
-        if (scale < 0.65) { tier = 'low'; scale = 1; Gfx.setQuality(tier, 1); t = Gfx.bench(4); }
-      }
-      if (tier === 'low' && t > 12) scale = Math.round(clamp(Math.sqrt(7 / Math.max(1, t - 4)), 0.5, 1) * 20) / 20;
-    } catch (e) { tier = 'medium'; scale = 1; }
-    auto.tier = tier; auto.scale = scale;
-    Gfx.setQuality(tier, scale);
-    lastPixels = Gfx.pixels;
+    let r; try { const g = trial(); do r = g.next(); while (!r.done); } catch (e) { console.error(e); r = { value: ['medium', 1] }; }
+    settled(r.value);
+  }
+  /* Açılıştaki ölçüm: yükleme ekranı akarken */
+  async function calibrateFirst() {
+    if (Save.opt.quality !== 'auto') { calibrate(); return; }
+    let r; try { const g = trial(); while (!(r = g.next()).done) { if (!Gfx.canDry) continue; Gfx.setDry(true); Gfx.render(0); Gfx.setDry(false); await Gfx.settle(); } } catch (e) { console.error(e); r = { value: ['medium', 1] }; }
+    settled(r.value);
   }
   function applyQuality() { calibrate(); }
 
@@ -84,7 +111,7 @@ const Game = (() => {
   }
 
   /* Motor sesleri, titreşim ve direksiyon kuvveti kesilir */
-  function hush() { Sfx.engine(false, 0, false); Sfx.rival(0); Sfx.motor(null); Sfx.tyres(0, 0); Pads.relax(); }
+  function hush() { Sfx.engine(false, 0, false); Sfx.rival(0); Sfx.motor(null); Sfx.tyres(0, 0); Ffb.relax(); }
   function pause() {
     if (state !== 'play') return;
     state = 'paused';
@@ -285,38 +312,62 @@ const Game = (() => {
     sunFocus(); lens(); Clouds.update(dt, state, City.sectorIdx);
     Gfx.render(raw);
     if (state === 'play') Hud.frame(dt); else if (state !== 'evend') Vitrin.tilt(raw);
-    if (state === 'play' || state === 'paused' || state === 'pick') Hud3D.render(); else if (state === 'evend') Hud3D.ceremony(raw); else if (state === 'menu' && Gfx.wall > 3) Hud3D.warm();
+    if (state === 'play' || state === 'paused' || state === 'pick') Hud3D.render(); else if (state === 'evend') Hud3D.ceremony(raw); else if (state === 'menu' && Gfx.wall > 3) { Hud3D.warm(); if (Gfx.wall > 6) Forms.warm(); }
     autoQuality(raw);
   }
+
+  /* Yüklenirken dönen ipuçları; ilk açılışta önce neden beklendiği yazar */
+  const TIPS = ['1’den 0’a kadar olan tuşlar seni anında başka bir makineye geçirir.', 'Bulutun içine girersen düşman seni göremez.', 'Tab haritayı açar. Bir yere tıkla, makinenle oraya ışınlan.', 'O tuşu oyunu dondurur; fotoğrafını çek.', 'Ön lastikler kayınca direksiyonu biraz topla, araba yeniden tutunur.', 'T saati, N havayı değiştirir.', 'İnce kule devrilirken çarptığı binayı da sürükler.', 'Direksiyonun geri tepmesini Ayarlar’dan açıp güçlendirebilirsin.'];
+  let tipI = -1, tipT = 0;
+  function tips(first) { const el = byId('loadTip'); if (tipI < 0) tipI = Math.floor(Math.random() * TIPS.length); el.textContent = first ? 'İlk açılışta gölgelendiriciler bir kez hazırlanır. Sonraki açılışlar daha hızlıdır.' : TIPS[tipI]; tipT = setInterval(() => { tipI = (tipI + 1) % TIPS.length; el.textContent = TIPS[tipI]; }, 4200); }
+
+  /* Yükleme çubuğu. Her adımdan sonra tarayıcıya bir kare çizecek zaman verilir (arka plandaki sekmede kare gelmez, süre dolunca sürer) */
+  function bar(k, text) { byId('loadFill').style.transform = 'scaleX(' + clamp(k, 0, 1).toFixed(3) + ')'; if (text) byId('loadText').textContent = text; }
+  function step(k, text) { bar(k, text); return new Promise(r => { const t = setTimeout(r, 150); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); }
 
   async function boot(hot) {
     try {
       if (typeof THREE === 'undefined') { fail('Grafik kitaplığı yüklenemedi. İnternet bağlantını kontrol edip sayfayı yeniden yükle.'); return; }
       Save.load();
       if (hot && hot.save) Save.adopt(hot.save);
+      tips(!Save.opt.perf);
       try {
         await Promise.race([
           Promise.all([document.fonts.load('900 40px "Big Shoulders Stencil"'), document.fonts.load('600 14px "Barlow Semi Condensed"'), document.fonts.load('700 14px "B612 Mono"')]),
           new Promise(r => setTimeout(r, 2500))
         ]);
       } catch (e) { /* yazı tipi gelmezse yedek yazı tipiyle devam */ }
-      try { Gfx.init(byId('gl')); }
-      catch (e) { console.error(e); fail('Bu tarayıcıda 3B grafik (WebGL) açılamadı. Donanım hızlandırmayı açıp yeniden dene.'); return; }
+      await step(0.03);
       const sm = window.screen ? Math.min(window.screen.width, window.screen.height) : 1000;
-      if (navigator.maxTouchPoints > 1 && sm < 820) maxTier = 'medium';
-      Tex.build();
-      Fx.init();
+      if (navigator.maxTouchPoints > 1 && sm < 820) { maxTier = 'medium'; Gfx.small = true; }
+      try { Gfx.init(byId('gl')); const g = guess(); Gfx.setQuality(g[0], g[1]); }
+      catch (e) { console.error(e); fail('Bu tarayıcıda 3B grafik (WebGL) açılamadı. Donanım hızlandırmayı açıp yeniden dene.'); return; }
+      await step(0.08); Tex.build();
+      await step(0.12); Fx.init();
       World.init();
       Player.init();
+      await step(0.18);
       Hud.init();
       UI.init();
-      Input.init(byId('stage')); Pads.autoForce();
-      buildSector(Save.data.sector);
+      Input.init(byId('stage')); Ffb.auto();
+      await step(0.22, 'Şehir kuruluyor…');
+      Weather.bake(Save.data.sector); for (const k of City.stages(Save.data.sector)) await step(0.22 + 0.2 * k); Traffic.sector();
       World.begin(false);
       /* hangar görüntüsünü kur, gölgelendiricileri derlet ve kaliteyi ölç (yükleme ekranı açıkken) */
-      Player.menuUpdate(0.016); Player.visuals(0); World.draw();
+      Player.menuUpdate(0.016); Player.visuals(0); World.draw(); Clouds.update(0.016, 'menu', City.sectorIdx);
       Gfx.updateSun(Player.x + Player.fx * 140, Player.z + Player.fz * 140);
-      calibrate();
+      if (Gfx.dry) {
+        Gfx.fx.dof = Gfx.lite ? 0 : 0.42; Gfx.render(0); await step(0.42, 'Işık ve gölgeler hazırlanıyor…');
+        await Gfx.settle((n, N) => bar(0.42 + 0.42 * n / N));
+        Gfx.setDry(false); Sky.bakeNoise(); Gfx.bakeCloudShadow(); Mats.paint(); Weather.bake(Save.data.sector); await step(0.88, 'Son ayarlar yapılıyor…');
+        City.develop(); Gfx.sweep(); await step(0.93);
+      }
+      await calibrateFirst(); await step(0.97);
+      if (Gfx.canDry) {                                         // seçilen kademede hangar görüntüsü hazır olsun; geri kalan her şey arka planda derlenir
+        Player.menuUpdate(0.016); Player.visuals(0); World.draw(); Gfx.updateSun(Player.x + Player.fx * 140, Player.z + Player.fz * 140); Gfx.fx.dof = Gfx.lite ? 0 : 0.42;
+        Gfx.setDry(true); Gfx.render(0); Gfx.setDry(false); await Gfx.settle(); Forms.prep(); Gfx.kick(Gfx.scene); Gfx.soft = true;
+      }
+      bar(1); clearInterval(tipT);
       window.addEventListener('resize', onResize);
       Save.onChange(() => { if (state === 'menu') { UI.refresh(); if (City.sectorIdx !== Save.data.sector) loadSector(Save.data.sector); } });
       document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -351,4 +402,4 @@ const Game = (() => {
   };
 })();
 
-window.__ai = { Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

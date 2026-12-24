@@ -629,10 +629,17 @@ const Gfx = (() => {
   }
   const tx = (o) => { const u = {}; for (const k in o) u[k] = { value: o[k] }; return u; };
 
+  /* Geçiş malzemeleri saklanır: pencere boyu ya da çözünürlük değişince gölgelendiriciler yeniden derlenmez */
+  const pool = new Map();
+  function pooled(name, frag, u, def) {
+    const k = name + (def ? ':' + Object.keys(def).sort().join() : ''); let m = pool.get(k);
+    if (!m) { m = fsMat(frag, u, def); pool.set(k, m); } else for (const n in u) m.uniforms[n].value = u[n].value;
+    return m;
+  }
+
   function disposePost() {
     if (!post) return;
     for (const r of post.rts) { if (r.depthTexture) r.depthTexture.dispose(); r.dispose(); }
-    for (const m of post.mats) m.dispose();
     post = null;
   }
 
@@ -649,9 +656,9 @@ const Gfx = (() => {
     const T2 = () => new THREE.Vector2();
     const p = {
       rts, rtScene, downs, ups,
-      mBright: fsMat(FS_BRIGHT, tx({ tSrc: null, uTexel: T2(), uThreshold: 1, uKnee: 0.7 })),
-      mDown: fsMat(FS_DOWN, tx({ tSrc: null, uTexel: T2() })), mUp: fsMat(FS_UP, tx({ tSrc: null, tBase: null, uTexel: T2(), uK: 1 })),
-      mLum: fsMat(FS_LUM, tx({ tSrc: null, tPrev: null, uDt: 0.016, uFirst: 1 }))
+      mBright: pooled('bright', FS_BRIGHT, tx({ tSrc: null, uTexel: T2(), uThreshold: 1, uKnee: 0.7 })),
+      mDown: pooled('down', FS_DOWN, tx({ tSrc: null, uTexel: T2() })), mUp: pooled('up', FS_UP, tx({ tSrc: null, tBase: null, uTexel: T2(), uK: 1 })),
+      mLum: pooled('lum', FS_LUM, tx({ tSrc: null, tPrev: null, uDt: 0.016, uFirst: 1 }))
     };
     const nf = () => new THREE.Vector4(1, 1000, 0, 0), def = {};
     if (q.fxaa) def.FXAA = 1;
@@ -660,21 +667,21 @@ const Gfx = (() => {
       def.AO = 1;
       const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
       p.aoA = rt(w >> 1, h >> 1, o); p.aoB = rt(w >> 1, h >> 1, o);
-      p.mAO = fsMat(FS_AO, tx({ tDepth: rtScene.depthTexture, uNF: nf(), uTexel: new THREE.Vector2(2 / w, 2 / h), uTan: T2(), uN: q.ao, uR: 2.1 }));
-      p.mAOB = fsMat(FS_AOB, tx({ tSrc: null, uTexel: T2() }));
+      p.mAO = pooled('ao', FS_AO, tx({ tDepth: rtScene.depthTexture, uNF: nf(), uTexel: new THREE.Vector2(2 / w, 2 / h), uTan: T2(), uN: q.ao, uR: 2.1 }));
+      p.mAOB = pooled('aob', FS_AOB, tx({ tSrc: null, uTexel: T2() }));
     }
-    if (q.rays > 0) { def.RAYS = 1; p.ray = rt(w >> 2, h >> 2); p.mRay = fsMat(FS_RAY, tx({ tSrc: null, tDepth: rtScene.depthTexture, uSunP: T2(), uN: q.rays, uK: 0 })); }
-    p.mFinal = fsMat(FS_FINAL, tx({ tScene: null, tBloom: null, tAO: null, tRay: null, tLum: null, uTexel: new THREE.Vector2(1 / w, 1 / h), uBloom: 0.06, uExposure: 1, uVignette: 0.5, uSeed: 0, uSat: 1.2, uCon: 1.2, uKey: 0.3, uBlurK: 0, uBlurC: new THREE.Vector2(0.5, 0.5), uTint: new THREE.Color(1, 1, 1), uLift: new THREE.Color(0, 0, 0), uWarp: 0, uInner: 0, uVeil: new THREE.Vector4() }), def);
+    if (q.rays > 0) { def.RAYS = 1; p.ray = rt(w >> 2, h >> 2); p.mRay = pooled('ray', FS_RAY, tx({ tSrc: null, tDepth: rtScene.depthTexture, uSunP: T2(), uN: q.rays, uK: 0 })); }
+    p.mFinal = pooled('final', FS_FINAL, tx({ tScene: null, tBloom: null, tAO: null, tRay: null, tLum: null, uTexel: new THREE.Vector2(1 / w, 1 / h), uBloom: 0.06, uExposure: 1, uVignette: 0.5, uSeed: 0, uSat: 1.2, uCon: 1.2, uKey: 0.3, uBlurK: 0, uBlurC: new THREE.Vector2(0.5, 0.5), uTint: new THREE.Color(1, 1, 1), uLift: new THREE.Color(0, 0, 0), uWarp: 0, uInner: 0, uVeil: new THREE.Vector4() }), def);
     /* kabin çizilmeden önce görüntünün alfası sıfırlanır; böylece dış sahnenin köşe gölgesi kabin duvarına işlemez */
-    p.mMask = fsMat('void main() { gl_FragColor = vec4(0.0); }', {}); Object.assign(p.mMask, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
-    p.mats = [p.mBright, p.mDown, p.mUp, p.mLum, p.mFinal, p.mAO, p.mAOB, p.mRay].filter(Boolean);
+    p.mMask = pooled('mask', 'void main() { gl_FragColor = vec4(0.0); }', {}); Object.assign(p.mMask, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
     post = p; lumFirst = true;
   }
 
   function pass(mat, target, layer) {
+    const s = soft; soft = false;                             // tam ekran geçişi atlanamaz
     fsQuad.material = mat;
     renderer.setRenderTarget(target || null, layer || 0);
-    renderer.render(fsScene, fsCam);
+    renderer.render(fsScene, fsCam); soft = s;
   }
 
   /* ---------------- Sokak karanlığı ----------------
@@ -715,7 +722,39 @@ const Gfx = (() => {
   }
   let ambNext = -1;
   function ambLayer(i) { const k = i / (AMB_N - 1); mAmb.uniforms.uY.value = k * k * AMB_TOP + (i === 0 ? 0.6 : 0); pass(mAmb, ambRT, i); }
+  function redoAmbient() { if (!hTex) return; hTex.needsUpdate = true; for (let i = 0; i < AMB_N; i++) ambLayer(i); renderer.setRenderTarget(null); }
   function refreshAmbient() { if (hTex && ambNext < 0) { hTex.needsUpdate = true; ambNext = 0; } }     // yıkım ya da güneşin hareketi: katmanlar kareler boyunca yenilenir
+
+  /* ---------------- Toplu derleme ----------------
+     İlk açılışta her çizim önce "kuru" yapılır: gölgelendirici derlemeye verilir ama sonucu beklenmez. Tarayıcı hepsini aynı anda
+     derler; bitince dokular gerçekten pişirilir ve oyun başlar. Sırayla derlemeye göre açılış kat kat kısalır.
+     Oyun sürerken (soft) ilk kez görünen bir malzeme de beklenmez: derlenene kadar o nesne çizilmez, birkaç kare sonra belirir; kare donmaz */
+  let dry = false, canDry = false, soft = false, missed = 0; const DRY = {}, later = [], DONE = 0x91B1;             // DONE: COMPLETION_STATUS_KHR
+  function dryInit() {
+    const gl = renderer.getContext(), draw = renderer.renderBufferDirect, log = gl.getProgramInfoLog; if (!gl.getExtension('KHR_parallel_shader_compile') || typeof draw !== 'function') return;
+    renderer.renderBufferDirect = (a, b, c, d, e, f) => { if (!dry && !soft) { draw(a, b, c, d, e, f); return; } try { draw(a, b, c, d, e, f); } catch (x) { if (x !== DRY) throw x; missed++; } };
+    gl.getProgramInfoLog = (p) => { if (dry || (soft && !gl.getProgramParameter(p, DONE))) throw DRY; return log.call(gl, p); };                                     // three ilk kullanımda önce buraya bakar: beklemeden çık
+    dry = canDry = true;
+  }
+  /* Bütün derlemeler bitene kadar sayfayı kilitlemeden bekler. cb(biten, toplam) */
+  async function settle(cb) {
+    renderer.getContext().flush(); const t0 = performance.now(), L = renderer.info.programs;
+    for (;;) { let n = 0; for (const p of L) if (p.isReady()) n++; if (cb) cb(n, L.length); if (n >= L.length || performance.now() - t0 > 45000) return; await new Promise(r => setTimeout(r, 40)); }
+  }
+  function setDry(v) { if (v === dry || (v && !canDry)) return; dry = v; if (!v) { lumFirst = true; shadowTick = 0; localFace = -6; mirN = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true; } }
+  /* Beklenmesi gereken çizim (bir kez pişirilip saklanan görüntüler) */
+  function firm(fn) { const s = soft; soft = false; try { return fn(); } finally { soft = s; } }
+  /* Bir sahnedeki her şeyin, gizli duranların da, derlemesini başlatır; beklemez ve ekrana bir şey çizmez */
+  function kick(sc, cam, target) {
+    if (!canDry) return; const vis = [], cul = [], d = dry, sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear;
+    sc.traverse(o => { if (o.isLight) return; if (!o.visible) { vis.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } });
+    dry = true; try { renderer.setRenderTarget(target === undefined ? post.rtScene : target); renderer.render(sc, cam || camera); } catch (e) { console.error(e); }
+    dry = d; renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = ac; for (const o of vis) o.visible = false; for (const o of cul) o.frustumCulled = true; shadowTick = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true;
+  }
+  function sweep() { for (const m of later) m.dispose(); later.length = 0; }
+  /* Tek kullanımlık pişirme malzemesi: kuru çalışmada gerçek pişirmeye kadar saklanır ki derlemesi boşa gitmesin */
+  function drop(m) { if (dry) later.push(m); else m.dispose(); }
+  function gpuName() { const gl = renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return String((e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); }
 
   /* ---------------- Kurulum ---------------- */
   function init(canvas) {
@@ -737,7 +776,7 @@ const Gfx = (() => {
         smr.call(sm, [l], sc, cam); Scatter.shadowEnd();
       }
     };
-    renderer.info.autoReset = false;
+    renderer.info.autoReset = false; dryInit();
 
     scene = new THREE.Scene();
     scene.fog = new THREE.Fog(0xbcd4e6, 600, 8000);
@@ -773,10 +812,11 @@ const Gfx = (() => {
   }
 
   /* Bulut gölgesi: yere düşen iri, yumuşak lekeler (döşenebilir) */
+  let cloudShRT = null;
   function bakeCloudShadow() {
-    const rt = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const rt = cloudShRT = cloudShRT || new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const m = fsMat('varying vec2 vUv; precision highp sampler3D; uniform sampler3D uN3; void main() { float a = texture(uN3, vec3(vUv, 0.31)).a, b = texture(uN3, vec3(vUv * 2.0, 0.7)).r, c = texture(uN3, vec3(vUv * 5.0, 0.2)).r; gl_FragColor = vec4(vec3(smoothstep(0.47, 0.66, a * 0.62 + b * 0.28 + c * 0.1)), 1.0); }', tx({ uN3: Sky.noise }));
-    pass(m, rt); m.dispose(); renderer.setRenderTarget(null);
+    pass(m, rt); drop(m); renderer.setRenderTarget(null);
     shared.uCloudT.value = rt.texture;
   }
 
@@ -879,7 +919,7 @@ const Gfx = (() => {
     const c = new THREE.CubeCamera(1, 6000, cityRT), keep = shared.uCityEnv.value;
     shared.uCityEnv.value = Sky.env;
     const rf = shared.uReflOn.value; shared.uReflOn.value = 0; fire.points.visible = smoke.points.visible = false;
-    c.position.set(x, y, z); updateSun(x, z); sunFar.shadow.needsUpdate = true; const vc = new THREE.PerspectiveCamera(90, 1, 1, 6000); vc.position.set(x, y, z); vc.updateMatrixWorld(); Scatter.update(vc, true); c.update(renderer, scene);
+    c.position.set(x, y, z); updateSun(x, z); sunFar.shadow.needsUpdate = true; const vc = new THREE.PerspectiveCamera(90, 1, 1, 6000); vc.position.set(x, y, z); vc.updateMatrixWorld(); Scatter.update(vc, true); firm(() => c.update(renderer, scene));
     fire.points.visible = smoke.points.visible = true; shared.uReflOn.value = rf; shared.uCityEnv.value = cityRT.texture; cityReady = true;
     renderer.setRenderTarget(null); shadowTick = 0; void keep;
     if (!q.local) for (const u of locals) u.value = shared.uCityEnv.value;
@@ -1005,7 +1045,7 @@ const Gfx = (() => {
     }
     let scn = base.texture;
     if (fx.dof > 0.01 && rt.depthTexture && !(inner && inner.on)) {
-      if (!P.mDof) { P.dof = new THREE.WebGLRenderTarget(rt.width, rt.height, { type: THREE.HalfFloatType, depthBuffer: false }); P.rts.push(P.dof); P.mDof = fsMat(FS_DOF, tx({ tSrc: null, tDepth: null, uNF: new THREE.Vector2(), uTexel: new THREE.Vector2(1 / rt.width, 1 / rt.height), uFoc: 20, uAp: 1, uMax: 12 })); P.mats.push(P.mDof); }
+      if (!P.mDof) { P.dof = new THREE.WebGLRenderTarget(rt.width, rt.height, { type: THREE.HalfFloatType, depthBuffer: false }); P.rts.push(P.dof); P.mDof = pooled('dof', FS_DOF, tx({ tSrc: null, tDepth: null, uNF: new THREE.Vector2(), uTexel: new THREE.Vector2(1 / rt.width, 1 / rt.height), uFoc: 20, uAp: 1, uMax: 12 })); }
       const u = P.mDof.uniforms; u.tSrc.value = base.texture; u.tDepth.value = rt.depthTexture; u.uNF.value.set(nf, ff); u.uFoc.value = Math.max(0.4, fx.focus); u.uAp.value = fx.dof * 1.6; u.uMax.value = Math.min(20.5, rt.height * 0.019 * (0.35 + 0.65 * fx.dof)); pass(P.mDof, P.dof); scn = P.dof.texture;
     }
     const n = P.downs.length, ub = P.mBright.uniforms;
@@ -1032,18 +1072,18 @@ const Gfx = (() => {
   }
   function exposureK() { return (preset.exposure || 1) * fx.exposure; }
 
-  /* GPU ile eşzamanlı ölçüm: bir karenin gerçekte kaç ms sürdüğünü verir (açılışta kalite seçmek için) */
+  /* Bir karenin gerçekte kaç ms sürdüğü (açılışta kalite seçmek için). Oyundaki gibi art arda n kare akıtılır, sonra GPU'nun bitirmesi beklenir;
+     işlemci ile ekran kartı aynı anda çalıştığından tek tek beklemek süreyi olduğundan uzun gösterir */
   function bench(n) {
-    const gl = renderer.getContext(), px = new Uint8Array(4);
-    const one = () => { updateSun(focusX, focusZ); render(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    one(); one();
-    const t0 = performance.now();
-    for (let i = 0; i < n; i++) one();
-    return (performance.now() - t0) / n;
+    const gl = renderer.getContext(), px = new Uint8Array(4), one = () => { updateSun(focusX, focusZ); render(0); }, sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), w = performance.now();
+    do { one(); sync(); } while (performance.now() - w < 260);                 // ekran kartı uykudan uyansın
+    let best = Infinity;
+    for (let k = 0; k < 2 && (k === 0 || best < 30); k++) { const t = performance.now(); for (let i = 0; i < n; i++) one(); sync(); best = Math.min(best, (performance.now() - t) / n); }
+    return best;
   }
 
   return {
-    init, resize, render, tick, applySky, updateSun, flash, flood, headlight, setQuality, setScale, tune, bench, makeDots, Bolts, std, glowMaterial, pass, fsMat, puff: puffTexture,
+    settle, setDry, sweep, drop, firm, kick, gpuName, get dry() { return dry; }, get soft() { return soft; }, set soft(v) { soft = v && canDry; }, get missed() { return missed; }, get canDry() { return canDry; }, bakeCloudShadow, redoAmbient, init, resize, render, tick, applySky, updateSun, flash, flood, headlight, setQuality, setScale, tune, bench, makeDots, Bolts, std, glowMaterial, pass, fsMat, puff: puffTexture,
     nearOnly, depthMat, get lite() { return lite; }, get head() { return head; }, setAmbient, refreshAmbient, captureCity, syncSky, liveEnv, shared, fx, QUALITY, hideRefl,
     mir, mirrorMat, mirrorUV, get mirRT() { return mirRT; }, setRefl(on, y) { reflOn = on; if (y !== undefined) reflY = y; }, set inner(v) { inner = v; }, get inner() { return inner; }, get q() { return q; },
     get renderer() { return renderer; }, get scene() { return scene; }, get camera() { return camera; },

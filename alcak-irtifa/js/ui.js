@@ -148,8 +148,7 @@ const UI = (() => {
 
   /* ---------------- pencereler ---------------- */
   function panel(id) {
-    if (openPanel) $(openPanel).hidden = true;
-    lastFocus = document.activeElement;
+    if (openPanel) $(openPanel).hidden = true; else lastFocus = document.activeElement;
     openPanel = id;
     if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') Panels.pads(); else if (id === 'panelEvents') Events.pick(evOnly);
     $(id).hidden = false;
@@ -166,7 +165,7 @@ const UI = (() => {
 
   function syncSettings() {
     const o = Save.opt;
-    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false;
+    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optDrift').checked = !!o.drift;
     $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute; $('optMusic').value = String(Math.round(o.music * 100)); $('optRadio').value = o.radio;
   }
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
@@ -217,7 +216,7 @@ const UI = (() => {
     $('btnTakeoff').addEventListener('click', () => Game.takeoff());
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
-    $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel);
+    $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel); $('btnFfOpen').addEventListener('click', () => { Sfx.ui(); panel('panelPads'); });
     Garage.init(); Vitrin.init(); Panels.init();
     $('btnPauseControls').addEventListener('click', () => panel('panelControls'));
     $('btnPauseSettings').addEventListener('click', () => panel('panelSettings'));
@@ -239,6 +238,7 @@ const UI = (() => {
     $('optMusic').addEventListener('input', (e) => { Save.opt.music = clamp(Number(e.target.value) / 100, 0, 1); Save.saveOpt(); Sfx.init(); });
     $('optRadio').addEventListener('change', (e) => { Save.opt.radio = e.target.value; Save.saveOpt(); Sfx.init(); });
     { const wake = () => { Sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
+    $('optDrift').addEventListener('change', (e) => Car.mode(e.target.checked, true));
     $('optHud3').addEventListener('change', (e) => { Save.opt.hud3 = e.target.checked; Save.saveOpt(); document.body.classList.toggle('h3', Hud3D.on); if (!e.target.checked) Hud3D.off(); });
     $('optMute').addEventListener('change', (e) => { Save.opt.mute = e.target.checked; Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });
     $('btnFullscreen').addEventListener('click', () => {

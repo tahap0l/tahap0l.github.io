@@ -74,9 +74,13 @@ const City = (() => {
     pb.add(geoBox, _bm.compose(_bp, _bq, _bs), col, glow);
   }
   /* dikey silindir */
+  const cylGeo = new Map();
   function cyl(pb, x, y0, z, r, h, col, glow, rTop, seg) {
-    if (rTop !== undefined || seg) pb.add(new THREE.CylinderGeometry(rTop === undefined ? r : rTop, r, h, seg || 14, 1), mat4(x, y0 + h / 2, z), col, glow);
-    else { _bq.identity(); _bp.set(x, y0 + h / 2, z); _bs.set(r, h, r); pb.add(geoCyl, _bm.compose(_bp, _bq, _bs), col, glow); }
+    if (rTop !== undefined || seg) {                       // birim silindir saklanır, ölçeklenerek eklenir (normaller ölçekle birlikte doğru döner)
+      const q = r > 0 ? Math.round((rTop === undefined ? r : rTop) / r * 1000) / 1000 : -1; if (q < 0) { pb.add(new THREE.CylinderGeometry(rTop, r, h, seg || 14, 1), mat4(x, y0 + h / 2, z), col, glow); return; }
+      const k = q * 1e5 + (seg || 14); let g = cylGeo.get(k); if (!g) { g = new THREE.CylinderGeometry(q, 1, 1, seg || 14, 1); cylGeo.set(k, g); }
+      _bq.identity(); _bp.set(x, y0 + h / 2, z); _bs.set(r, h, r); pb.add(g, _bm.compose(_bp, _bq, _bs), col, glow);
+    } else { _bq.identity(); _bp.set(x, y0 + h / 2, z); _bs.set(r, h, r); pb.add(geoCyl, _bm.compose(_bp, _bq, _bs), col, glow); }
   }
 
   function addDot(b, x, y, z, c, s, period, phase) {
@@ -789,7 +793,7 @@ const City = (() => {
       if (key === 'decal') mesh.renderOrder = 1;
       b.mesh = mesh; b.base = geo.attributes.position.array.slice(); group.add(mesh);
       if (key === 'fac') { const z = new THREE.Mesh(geo, Gfx.depthMat); z.renderOrder = -10; z.matrixAutoUpdate = false; z.castShadow = false; z.userData.keep = true; group.add(z); }      // önce yalnızca derinlik: pahalı yüzey kodu görünmeyen piksellerde çalışmaz
-      if (b.fine) { geo.computeBoundingSphere(); const s = geo.boundingSphere; lods.push({ mesh, x: s.center.x, z: s.center.z, far: (key === 'det' ? 520 : key === 'wd' ? 620 : 2000) + s.radius, fixed: key === 'props' }); Gfx.nearOnly.add(mesh); mesh.userData.det = key !== 'props'; }
+      if (b.fine) { const s = geo.boundingSphere; lods.push({ mesh, x: s.center.x, z: s.center.z, far: (key === 'det' ? 520 : key === 'wd' ? 620 : 2000) + s.radius, fixed: key === 'props' }); Gfx.nearOnly.add(mesh); mesh.userData.det = key !== 'props'; }
       b.pos = b.nor = b.uv = b.col = b.idx = null; if (b.glow) b.glow = [];
     }
     Sea.build([{ x0: -E, z0: -E, x1: rw0, z1: E }, { x0: rw1, z0: -E, x1: E, z1: E }].concat(piers), preset.water); Deep.sector([{ x0: -E, z0: -E, x1: rw0, z1: E }, { x0: rw1, z0: -E, x1: E, z1: E }].concat(piers));
@@ -910,7 +914,9 @@ const City = (() => {
     group = null; dotsObj = dayObj = null; mats = null; builders = null;
   }
 
-  function build(idx) {
+  function build(idx) { for (const k of stages(idx)) void k; }
+  /* Kurulum adımları; her birinde geçen payı (0..1) verir */
+  function* stages(idx) {
     dispose();
     sectorIdx = idx; sector = SECTORS[idx]; preset = Gfx.preset; rng = new RNG(sector.seed);
     const T = Tex.build(); Mats.build();
@@ -920,16 +926,16 @@ const City = (() => {
     dotList = []; dayDots = []; treeList = []; lampList = []; contList = []; balList = []; acList = []; furn = {}; lods = []; Gfx.nearOnly.clear(); Scatter.reset(group);
     cells = []; for (let i = 0; i < GW * GH; i++) cells.push([]);
     cX0 = []; cX1 = []; cY0 = []; cY1 = []; cZ0 = []; cZ1 = []; cB = []; cDead = [];
-    mats = makeMaterials(T); Wreck.reset(group);
-    layout(); genCells(); fine = ''; genRiver(); genHarbor(); genBase();
-    if (typeof Terrain !== 'undefined') extraLand = Terrain.build({ group, trees: treeList, lamps: lampList, addCollider, tints: PAL.tree, sector, gb, put, C, L, flat, rect, vwall, beam, cyl, addDot });
+    mats = makeMaterials(T); Wreck.reset(group); yield 0.1;
+    layout(); genCells(); fine = ''; yield 0.35; genRiver(); genHarbor(); genBase();
+    yield 0.45; if (typeof Terrain !== 'undefined') extraLand = Terrain.build({ group, trees: treeList, lamps: lampList, addCollider, tints: PAL.tree, sector, gb, put, C, L, flat, rect, vwall, beam, cyl, addDot });
     Ramps.build({ piers, addCollider, clear(x0, z0, x1, z1) { const out = (q) => !(q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1); treeList = treeList.filter(out); lampList = lampList.filter(out); for (const k in furn) furn[k] = furn[k].filter(out); } });
-    buildInstances(); buildMeshes();
+    yield 0.65; buildInstances(); buildMeshes(); yield 0.85;
     /* pist ışıkları gündüz de soluk yanar; şehrin ışıkları yalnızca hava kararınca */
     dotsObj = Gfx.makeDots(dotList, 1); group.add(dotsObj); dayObj = Gfx.makeDots(dayDots, 1); group.add(dayObj); syncSky();
     for (const it of Base.instances()) { it.mesh.updateMatrixWorld(true); it.mesh.matrixAutoUpdate = false; group.add(it.mesh); lods.push({ mesh: it.mesh, x: it.x, z: it.z, far: Math.max(it.far, 1800) }); }
     computeHeights(0, GW - 1, 0, GH - 1); buildSmash();
-    Gfx.scene.add(group); bakeAmbient();
+    Gfx.scene.add(group); bakeAmbient(); yield 0.92;
     { const c = Gfx.camera.position; update(0); void c; for (const l of lods) l.mesh.visible = Math.hypot(l.x - c1x, l.z - c1z) < l.far; Gfx.captureCity(c1x + 0.5 * PITCH + (-HALF + Math.round((c1x + HALF) / PITCH) * PITCH - c1x) - 0.5 * PITCH, 26, c1z); }
     dirty = false;
   }
@@ -939,6 +945,8 @@ const City = (() => {
     preset = Gfx.preset; if (!mats) return; Mats.sync(preset); const n = preset.windowGlow > 0 ? 1 : 0; for (const m of [mats.props, mats.small]) if (m.userData.glowK) m.userData.glowK.value = n; mats.sign.emissiveIntensity = preset.signGlow;
     if (dotsObj) { dotsObj.visible = preset.glowDot > 0; dotsObj.material.uniforms.uGain.value = preset.glowDot; } if (dayObj) { dayObj.material.uniforms.uGain.value = Math.max(preset.glowDot, 0.7); dayObj.material.uniforms.uSize.value = preset.glowDot > 0 ? 1 : 0.4; } Base.syncSky(); Models.setFill(preset.planeFill);
   }
+  /* Toplu derleme bitince: sokak karanlığı ve yansıma küpü bu kez gerçekten çizilir */
+  function develop() { syncSky(); Gfx.redoAmbient(); update(0); for (const l of lods) l.mesh.visible = Math.hypot(l.x - c1x, l.z - c1z) < l.far; recapture(); }
   function recapture() { if (group) Gfx.captureCity(-HALF + Math.round((c1x + HALF) / PITCH) * PITCH, 26, c1z); }
 
   /* Küçük engeller (direk, ağaç): 30 m'lik ızgara */
@@ -1032,11 +1040,11 @@ const City = (() => {
   }
 
   return {
-    build, dispose, update, quality, segmentHit, sphereHit, blast, hurt, roofAt, maxRoofAround, isLand, groundY, floorAt, hit, smashNear, breakIt, lightState,
+    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, roofAt, maxRoofAround, isLand, groundY, floorAt, hit, smashNear, breakIt, lightState,
     buildings, roofSites, parks, tankSites, openSites, piers, landmarks, parkSpots, fountains,
     get riverI() { return riverI; }, get riverX0() { return rw0; }, get riverX1() { return rw1; }, get group() { return group; }, get mats() { return mats; }, get sigT() { return sigT; },
     get cols() { return { x0: cX0, x1: cX1, y0: cY0, y1: cY1, z0: cZ0, z1: cZ1, b: cB, dead: cDead, cells, GW, GH, cellI, cellJ }; },
-    syncSky, recapture, get sectorIdx() { return sectorIdx; }, get dirty() { return dirty; }, get collapsingCount() { return collapsing.length + Wreck.busy; },
+    syncSky, recapture, develop, get sectorIdx() { return sectorIdx; }, get dirty() { return dirty; }, get collapsingCount() { return collapsing.length + Wreck.busy; },
     N, PITCH, HALF, E, CURB, RH, PAL
   };
 })();

@@ -356,7 +356,10 @@ const Hud3D = (() => {
   }
   /* Menüde boş karelerde harfleri ve radar haritasını önceden hazırla */
   const WARM = [...'0123456789+×%/:.,- ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ']; let wi = 0;
-  function warm() { if (bad || !Save.opt.hud3) return; init(); if (!rad) { buildRadar(); rad.visible = false; return; } cityRow(); mapFill(5); if (wi < WARM.length) { const c = WARM[wi++]; half(c, 0.3, 0.025); half(c, 0.36, 0.022, 'N'); half(c, 0.3, 0.02, 'N'); if (c <= '9') half(c, 0.28, 0.02, 'N'); } }
+  let kicked = false;
+  /* Göstergelerin malzemeleri de uçuşa geçmeden derlensin */
+  function kick() { kicked = true; if (!built || bad) return; const r = Gfx.renderer, ms = Gfx.q.msaa; if (!ms) { Gfx.kick(scene, Gfx.camera, null); return; } const t = new THREE.WebGLRenderTarget(4, 4, { samples: 2, depthBuffer: true }); Gfx.kick(scene, Gfx.camera, t); t.dispose(); void r; }
+  function warm() { if (bad || !Save.opt.hud3) return; init(); if (!rad) { buildRadar(); rad.visible = false; return; } cityRow(); mapFill(5); if (wi < WARM.length) { const c = WARM[wi++]; half(c, 0.3, 0.025); half(c, 0.36, 0.022, 'N'); half(c, 0.3, 0.02, 'N'); if (c <= '9') half(c, 0.28, 0.02, 'N'); } else if (!kicked) kick(); }
 
   return { text, plate, lamps, board, mk, award, ceremony, init, begin, end, render, reset, off, warm, banner, bannerOff, popup, box, gem, arrow, lock, bomb, dial, score, compass, radar, B, pops, get on() { return !bad && Save.opt.hud3 !== false; }, get scene() { return scene; }, textGeo, glyphMat, solid, mesh };
 })();

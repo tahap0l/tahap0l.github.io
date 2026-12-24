@@ -40,8 +40,8 @@ const Ufo = (() => {
     const land = City.isLand(pos.x, pos.z, pos.y), g = land ? City.floorAt(pos.x, pos.z, pos.y) : WATER_Y, h = 2.3; if (pos.y < g + h) { pos.y = g + h; vel.y = Math.max(0, vel.y); } pos.y = Math.min(pos.y, 900); S.near = damp(S.near, land && pos.y - g < 6 && vel.length() < 12 ? 1 : 0, 5, dt); const he = World.playerHit(pos.x, pos.y, pos.z, 4.4); if (he) { World.hurt(he, 260 * dt + 20); P.damage(4 * dt + 1, he.x, he.y, he.z); if (!P.alive) return; }
     /* eğim: ivmeye doğru yatar */
     const kf = clamp((ax * fx + az * fz) * 0.011 + (vel.x * fx + vel.z * fz) * 0.0035, -0.5, 0.5), kr = clamp((ax * rx + az * rz) * 0.011 + (vel.x * rx + vel.z * rz) * 0.0035, -0.5, 0.5); S.yaw = r.yaw; S.pit = damp(S.pit, -kf, 6, dt); S.rol = damp(S.rol, -kr, 6, dt); _e.set(S.pit, S.yaw, S.rol); q.setFromEuler(_e); basis();
-    Forms.aim(pos.x, pos.y - 0.4, pos.z, 1500); P.acquire(dt); out(); P.arms(dt, { rocket: false, rate: 0.85, spread: 0.003, flash: 0.01, snd: Sfx.laser, shot: zap }); tractor(dt); S.emp -= dt; if (Input.take('bomb')) { if (S.emp <= 0) emp(); else Sfx.deny(); }
-    if (Input.take('horn')) { for (let i = 0; i < 5; i++) Sfx.warp && setTimeout(() => Player.form === 8 && Sfx.beep && Sfx.beep(), i * 130); } if (Input.take('lights')) S.lit = !lit(); const sp = vel.length(); Sfx.motor('ufo', clamp(sp / 80, 0, 1), S.beam); Pads.force(0, 0.1, dt); Gfx.fx.blur = Math.max(S.warp * 0.9, 0);
+    Forms.aim(pos.x, pos.y - 0.4, pos.z, 1500); P.acquire(dt); out(); P.arms(dt, { rocket: false, kick: 0.14, rate: 0.85, spread: 0.003, flash: 0.01, snd: Sfx.laser, shot: zap }); tractor(dt); S.emp -= dt; if (Input.take('bomb')) { if (S.emp <= 0) emp(); else Sfx.deny(); }
+    if (Input.take('horn')) { for (let i = 0; i < 5; i++) Sfx.warp && setTimeout(() => Player.form === 8 && Sfx.beep && Sfx.beep(), i * 130); } if (Input.take('lights')) S.lit = !lit(); const sp = vel.length(); Sfx.motor('ufo', clamp(sp / 80, 0, 1), S.beam); Ffb.force(-Pads.S.steer * 0.16, S.beam * 0.8, { slip: S.beam * 0.5, sf: 22, spring: 0.4, damp: 0.35, eng: 0.4 }); Gfx.fx.blur = Math.max(S.warp * 0.9, 0);
     S.spin += dt * (1.6 + sp * 0.03 + S.beam * 5); S.ring -= dt * (2.4 + sp * 0.05); S.chase += dt * (3 + sp * 0.06 + S.beam * 6);
   }
   function warp(lx, ly, lz) {
@@ -75,7 +75,7 @@ const Ufo = (() => {
   function eye(dt) { const c = Gfx.camera, r = Forms.rig, cp = Math.cos(r.pitch); grp.updateWorldMatrix(true, false); _a.set(...EYE).applyMatrix4(grp.matrixWorld); _a.y += S.bob; c.position.copy(_a); c.up.set(0, 1, 0).lerp(U, 0.6).normalize(); _b.set(-Math.sin(r.yaw) * cp, -Math.sin(r.pitch), -Math.cos(r.yaw) * cp).lerp(F, 0.3).normalize().multiplyScalar(40).add(_a); c.lookAt(_b); r.fov(dt, 74 + S.warp * 90); }
   const O = {
     build, enter, step, cam, eye, pose, S, pos, vel, held, size: 4.6, camD: 19, cube: 0.5, armor: 0.7, sun: 70, spaceFire: false, names: ['IŞIN', 'ÇEKİM', 'FÜZE', 'NABIZ'], slots: [() => [held.length || '∞', 0, S.beam], null, () => [S.emp > 0 ? 0 : 1, 1, 1 - clamp(S.emp / 7, 0, 1)]], fuelName: 'Enerji', hint: 'WASD her yöne · Boşluk yüksel · X alçal · Shift ışınlan · Sol tık ışın · R basılı tut: çekim ışını, araçları yut · B nabız',
-    inside(on) { ins = on; alien.visible = !on; hull.visible = true; glassM.opacity = on ? 0.1 : 0.34; }, gauge(k) { k.dial(Math.round(Player.speed * 3.6), 'km/sa', clamp(vel.length() / 80, 0, 1), Math.round(Player.agl) + 'm'); }, leave() { drop(); Sfx.motor(null); Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Pads.relax(); Player.hitR2 = 13; Gfx.fx.blur = 0; S.beam = 0; }
+    inside(on) { ins = on; alien.visible = !on; hull.visible = true; glassM.opacity = on ? 0.1 : 0.34; }, gauge(k) { k.dial(Math.round(Player.speed * 3.6), 'km/sa', clamp(vel.length() / 80, 0, 1), Math.round(Player.agl) + 'm'); }, leave() { drop(); Sfx.motor(null); Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Ffb.relax(); Player.hitR2 = 13; Gfx.fx.blur = 0; S.beam = 0; }
   };
   Forms.add('ufo', O); return O;
 })();

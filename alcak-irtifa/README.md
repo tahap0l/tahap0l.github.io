@@ -57,7 +57,7 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 
 Vurduğun yerde duvar açılır. Bina çökmez, yıkılır: vurduğun yana doğru eğilir, kat kat kopar, yanındaki binaya çarparsa onu da devirebilir. Yıkıntı yerinde kalır, üstünden tankla geçilir.
 
-Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince düşman seni göremez, füzelerin kilidi kopar.
+Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince düşman seni göremez ve ateşi keser.
 
 | | |
 |---|---|
@@ -72,6 +72,7 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 | Sol tık, sağ tık, R, B | Top, füze, roket, özel silah |
 | Shift | Art yakıcı, nitro, turbo |
 | Boşluk | Arabada el freni, robotta zıplama, denizaltıda dalış |
+| X | Arabada drift modu; uçanlarda alçalma, jette hava freni |
 | C | İç kamera, nişangâh |
 | 1 … 0 | Makine değiştir |
 | G | Üsse otomatik iniş; yarışta yola dön |
@@ -101,9 +102,40 @@ Fotoğraf modunda oyun donar, kamera serbest kalır. Bulanıklığı, yakınlı�
 |---|---|
 | ![Fotoğraf modu](gorseller/foto.jpg) | ![Harita](gorseller/harita.jpg) |
 
+## Yol tutuş ve drift modu
+
+Araba normalde yola tutunur: dört teker çekiş, çekiş ve denge kontrolü, virajda savrulmayan arka. Islakta da böyle.
+
+Kaymak istersen **X**'e bas ya da ekrandaki **Drift modu** düğmesini aç (G29'da L3, oyun kolunda sol çubuğa basmak, telefonda DRİFT). Güç arkaya geçer, yardımcılar kapanır, tekerler daha çok kırılır. Klavyede dönüş tuşunu ve gazı basılı tutarsan araba o açıda kaymayı sürdürür; bırakınca toparlar. Direksiyonda karşı kırmayı sen yaparsın, geri tepme de o yöne çeker. Kaydıkça puan ve çarpan büyür, çarparsan zincir kopar.
+
+![Dağ yolunda drift modu](gorseller/drift.jpg)
+
 ## Direksiyon, oyun kolu, telefon
 
-- Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer. Bu bölüm henüz gerçek bir direksiyonla denenmedi.
+- Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer.
+
+### Geri tepme (FFB) ayarları
+
+**Ayarlar → Direksiyon ve geri tepme** ya da hangardaki **Geri tepmeyi aç** düğmesi. Logitech'in klasik kuvvet komutlarını tanıyan direksiyonlar için yazıldı: G29, G27, G25, Driving Force GT ve G923 (PlayStation).
+
+1. **Direksiyonu bağla**'ya bas, açılan listeden direksiyonunu seç. Chrome bu izni G29 gibi seri numarası bildirmeyen aygıtlarda saklamaz; oyunu her açışında bir kez bağlaman gerekir.
+2. Direksiyonu iki elle tut, **Sola çek** ve **Sağa çek**'i dene. Ters yöne çekiyorsa **Yönü ters çevir**'i aç.
+3. Hazır ayarlardan birini seç: Hafif, Dengeli, Gerçekçi, Sert. Sonra kaydırıcılarla kendine göre değiştir; her kaydırıcı etkisini direksiyonda hemen gösterir.
+
+| Ayar | Ne yapar |
+| --- | --- |
+| Genel güç | Bütün kuvvetlerin ortak çarpanı |
+| Geri tepme | Çarpma, sert iniş ve patlamada direksiyonun vurması |
+| Silah geri tepmesi | Top, roket ve makineli ateşi |
+| Lastik direnci | Virajda sertleşir, ön lastik kayınca boşalır |
+| Merkezleme | Bırakınca ortaya dönme isteği |
+| Ağırlık | Direksiyon ağır döner, titremesi azalır |
+| En az kuvvet | Küçük kuvvetler gelmiyorsa artır, düz yolda titriyorsa azalt |
+| Yol, kayma, motor titreşimi | Kaldırım ve toprak, lastik kayması ve ABS, motor devri |
+| Dönüş açısı | Direksiyonun bir uçtan öbür uca dönüşü (180–900°) |
+| Tam kırmada sertleş | Oyundaki direksiyon sonuna gelince direnç gösterir |
+
+Kuvvet yalnızca direksiyonla sürerken gelir; duraklatınca, pencere değişince ya da klavyeye geçince kesilir. Kuvvet hiç gelmiyorsa aynı anda açık olan başka bir oyunu ya da G HUB'ı kapatıp yeniden bağla. Bu bölüm henüz gerçek bir direksiyonla denenmedi.
 - Oyun kolu desteklenir, titreşim dahil.
 - Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner.
 

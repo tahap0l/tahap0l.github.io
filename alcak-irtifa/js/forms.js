@@ -37,6 +37,10 @@ const Forms = (() => {
   const ghostMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   function proxyOf(group) { const g = new THREE.Group(); group.updateMatrixWorld(true); const inv = _m.copy(group.matrixWorld).invert().clone(); group.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh) { const m = new THREE.Mesh(o.geometry, ghostMat); m.castShadow = true; m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); g.add(m); } }); g.visible = false; return g; }
 
+  /* Menüde beklerken araba önceden kurulur ve gölgelendiricileri arka planda derlenir: ilk dönüşümde makine gecikmeden belirir */
+  let warmed = false;
+  function warm() { if (warmed) return; warmed = true; get(1); Gfx.kick(Gfx.scene); }
+
   /* ---------------- geçiş efekti: gövde küplere ayrılıp yeni biçimi kurar ---------------- */
   const NC = 760; let cubes = null, cubeMat = null; const seeds = new Float32Array(NC * 4), from = new Float32Array(NC * 6), morph = { t: 9, dur: 0.6, vx: 0, vy: 0, vz: 0, big: 1 };
   function makeCubes() {
@@ -233,5 +237,5 @@ const Forms = (() => {
     };
   })();
 
-  return { settle, startMorph, groupOf, LIST, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
+  return { prep: init, warm, settle, startMorph, groupOf, LIST, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
 })();

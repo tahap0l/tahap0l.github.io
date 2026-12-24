@@ -52,7 +52,7 @@ const Save = (() => {
   }
 
   let data = fresh();
-  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ffbGain: 1, wheelGain: 2.2, pads: null };
+  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, drift: false };
 
   function load() {
     for (const k of [OLD_KEY, KEY]) { const o = stored(k); if (o && !beats(data, o)) data = o; }      // hangisi daha ilerideyse o
@@ -67,9 +67,11 @@ const Save = (() => {
           if (o.v >= 2) { opt.mouse = !!o.mouse; opt.seenHelp = !!o.seenHelp; }
           if (isFinite(o.vol)) opt.vol = clamp(Number(o.vol), 0, 1);
           const nr = (k, lo, hi) => { if (typeof o[k] === 'number' && isFinite(o[k])) opt[k] = clamp(o[k], lo, hi); };
-          nr('music', 0, 1); nr('ffbGain', 0.2, 1.8); nr('wheelGain', 1, 5); nr('paint', 0, 7); opt.paint = Math.floor(opt.paint); if (['gecis', 'gece', 'ada', 'dev', 'safak', 'off'].includes(o.radio)) opt.radio = o.radio;
+          nr('music', 0, 1); nr('wheelGain', 1, 5); nr('paint', 0, 7); opt.paint = Math.floor(opt.paint); if (['gecis', 'gece', 'ada', 'dev', 'safak', 'off'].includes(o.radio)) opt.radio = o.radio;
           if (typeof SKY[o.time] === 'object') opt.time = o.time; if (['clear', 'cloud', 'rain', 'storm', 'fog'].includes(o.weather)) opt.weather = o.weather; nr('start', 0, 9); opt.start = Math.floor(opt.start);
-          opt.rumble = o.rumble !== false; opt.hud3 = o.hud3 !== false; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
+          opt.rumble = o.rumble !== false; opt.hud3 = o.hud3 !== false; opt.drift = o.drift === true; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
+          opt.ff = Ffb.clean(o.ff || (typeof o.ffbGain === 'number' ? { gain: o.ffbGain * 75 } : null));      // eski tek kaydırıcılı güç ayarı yeni düzene taşınır
+          { const p = o.perf; if (p && typeof p === 'object' && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
           if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;
         }
       }

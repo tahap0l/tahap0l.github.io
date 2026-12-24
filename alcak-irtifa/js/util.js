@@ -103,7 +103,15 @@ class GeoBuilder {
     const pa = geom.attributes.position, na = geom.attributes.normal, ua = geom.attributes.uv;
     const base = this.n;
     if (m) _gbN.getNormalMatrix(m);
-    for (let i = 0; i < pa.count; i++) {
+    /* Düz (araya serpiştirilmemiş) dizilerde hızlı yol: şehir kurulurken yüz binlerce köşe buradan geçer */
+    if (m && na && !pa.isInterleavedBufferAttribute && !na.isInterleavedBufferAttribute && !pa.normalized && !na.normalized) {
+      const P = pa.array, N = na.array, U = ua ? ua.array : null, e = m.elements, q = _gbN.elements, n = pa.count, pos = this.pos, nor = this.nor, uv = this.uv, col = this.col, gl = this.glow, r = c[0], g = c[1], b = c[2], k = glow || 0;
+      for (let i = 0, j = 0, w = 0; i < n; i++, j += 3, w += 2) {
+        let x = P[j], y = P[j + 1], z = P[j + 2]; pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+        x = N[j]; y = N[j + 1]; z = N[j + 2]; const a = q[0] * x + q[3] * y + q[6] * z, s = q[1] * x + q[4] * y + q[7] * z, t = q[2] * x + q[5] * y + q[8] * z, l = 1 / (Math.sqrt(a * a + s * s + t * t) || 1); nor.push(a * l, s * l, t * l);
+        if (U) uv.push(U[w], U[w + 1]); else uv.push(0, 0); col.push(r, g, b); if (gl) gl.push(k);
+      }
+    } else for (let i = 0; i < pa.count; i++) {
       _gbV.fromBufferAttribute(pa, i); if (m) _gbV.applyMatrix4(m);
       this.pos.push(_gbV.x, _gbV.y, _gbV.z);
       if (na) { _gbV.fromBufferAttribute(na, i); if (m) _gbV.applyMatrix3(_gbN).normalize(); this.nor.push(_gbV.x, _gbV.y, _gbV.z); }
@@ -112,13 +120,10 @@ class GeoBuilder {
       this.col.push(c[0], c[1], c[2]);
       if (this.glow) this.glow.push(glow || 0);
     }
-    const flip = m ? m.determinant() < 0 : false;
-    const cnt = geom.index ? geom.index.count : pa.count;
+    const flip = m ? m.determinant() < 0 : false, X = geom.index ? geom.index.array : null, cnt = X ? geom.index.count : pa.count, idx = this.idx;
     for (let i = 0; i < cnt; i += 3) {
-      const a = geom.index ? geom.index.getX(i) : i;
-      const b = geom.index ? geom.index.getX(i + 1) : i + 1;
-      const d = geom.index ? geom.index.getX(i + 2) : i + 2;
-      if (flip) this.idx.push(base + a, base + d, base + b); else this.idx.push(base + a, base + b, base + d);
+      const a = X ? X[i] : i, b = X ? X[i + 1] : i + 1, d = X ? X[i + 2] : i + 2;
+      if (flip) idx.push(base + a, base + d, base + b); else idx.push(base + a, base + b, base + d);
     }
     this.n += pa.count;
   }
@@ -233,8 +238,14 @@ class GeoBuilder {
     if (this.glow) g.setAttribute('aGlow', new THREE.Float32BufferAttribute(this.glow, 1));
     g.setIndex(this.idx);
     if (smooth) g.computeVertexNormals();
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
+    /* sınırlar doğrudan diziden: three'nin köşe köşe okuyan yolundan çok daha hızlı */
+    const p = g.attributes.position.array, B = g.boundingBox = new THREE.Box3(), S = g.boundingSphere = new THREE.Sphere();
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    if (p.length) { B.min.set(x0, y0, z0); B.max.set(x1, y1, z1); }
+    const cx = p.length ? (x0 + x1) / 2 : 0, cy = p.length ? (y0 + y1) / 2 : 0, cz = p.length ? (z0 + z1) / 2 : 0; let r2 = 0;
+    for (let i = 0; i < p.length; i += 3) { const x = p[i] - cx, y = p[i + 1] - cy, z = p[i + 2] - cz, d = x * x + y * y + z * z; if (d > r2) r2 = d; }
+    S.center.set(cx, cy, cz); S.radius = Math.sqrt(r2);
     return g;
   }
 }

@@ -97,20 +97,22 @@ const Mats = (() => {
     r.state.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); r.state.unbindTexture();
   }
   function build() {
-    const want = Gfx.quality === 'ultra' || Gfx.quality === 'high' ? 1024 : 512;
+    const want = Gfx.quality === 'low' || (Gfx.quality === 'medium' && Gfx.small) ? 512 : 1024;
     if (A && res >= want) return;
     if (A) { A.dispose(); N.dispose(); }
     res = want;
     const mk = () => { const t = new THREE.WebGLArrayRenderTarget(res, res, 16); t.depthBuffer = false; Object.assign(t.texture, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, anisotropy: Gfx.maxAniso() }); return t; };
-    A = mk(); N = mk();
+    A = mk(); N = mk(); paint();
+    U.uMatA.value = A.texture; U.uMatN.value = N.texture;
+    if (!signT) { signT = shopSigns(); leafT = leaves(); U.uShop.value = signT; }
+  }
+  function paint() {
     const g = Gfx.fsMat(GEN, { uL: { value: 0 } }), n = Gfx.fsMat(NRM, { uA: { value: null }, uLf: { value: 0 }, uK: { value: 1 }, uR: { value: 0.8 }, uPx: { value: 1 / res } });
     for (let i = 0; i < 16; i++) { g.uniforms.uL.value = i; Gfx.pass(g, A, i); }
     Gfx.renderer.setRenderTarget(null); mips(A);
     n.uniforms.uA.value = A.texture;
     for (let i = 0; i < 16; i++) { n.uniforms.uLf.value = i; n.uniforms.uK.value = PROP[i][0] * res / 512 * 1.2; n.uniforms.uR.value = PROP[i][1]; Gfx.pass(n, N, i); }
-    Gfx.renderer.setRenderTarget(null); mips(N); g.dispose(); n.dispose();
-    U.uMatA.value = A.texture; U.uMatN.value = N.texture;
-    if (!signT) { signT = shopSigns(); leafT = leaves(); U.uShop.value = signT; }
+    Gfx.renderer.setRenderTarget(null); mips(N); Gfx.drop(g); Gfx.drop(n);
   }
 
   /* ---------------- Dükkân tabelaları (4×16) ---------------- */
@@ -379,5 +381,5 @@ const Mats = (() => {
 
   function sync(p, det) { U.uWinK.value = p.windowGlow; U.uSignK.value = p.signGlow; U.uLampK.value = p.lampGlow; U.uRain.value = p.rain || 0; if (det !== undefined) U.uDet.value = det; }
 
-  return { COMMON_F, build, sync, facadeMat, worldMat, leafMat, L, SIZE, STYLES, BAY, FLOOR, U, get leaf() { return leafT; }, get signs() { return signT; } };
+  return { COMMON_F, build, paint, sync, facadeMat, worldMat, leafMat, L, SIZE, STYLES, BAY, FLOOR, U, get leaf() { return leafT; }, get signs() { return signT; } };
 })();

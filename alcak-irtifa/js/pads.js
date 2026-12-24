@@ -1,23 +1,23 @@
 'use strict';
-/* Oyun kolu ve direksiyon seti: tanıma, tuş atama, ayar sihirbazı, titreşim, kuvvet geri beslemesi (Logitech, WebHID) ve kolla menü gezinme */
+/* Oyun kolu ve direksiyon seti: tanıma, tuş atama, ayar sihirbazı, titreşim ve kolla menü gezinme. Direksiyonun motoru: ffb.js */
 
 const Pads = (() => {
-  const S = { on: false, kind: '', id: '', name: '', lx: 0, ly: 0, rx: 0, ry: 0, steer: 0, gas: 0, brake: 0, clutch: 0, held: Object.create(null), gear: 0, shifter: false, raw: null };
+  const S = { on: false, kind: '', id: '', name: '', lx: 0, ly: 0, rx: 0, ry: 0, steer: 0, gas: 0, brake: 0, clutch: 0, held: Object.create(null), gear: 0, shifter: false, raw: null, turn: 0, at: -1e9 };
   let prev = [], curKey = '', prof = null, moved = null, base = null, navT = 0, navD = '', wizard = null, bindAct = null, bindBase = null;
 
   /* Standart kol (Xbox/PlayStation dizilişi): uçuşta ve yerde ayrı görevler */
   const STD = {
     air: { 0: 'fire', 5: 'fire', 4: 'rocket', 1: 'missile', 2: 'bomb', 3: 'cam', 7: 'boost', 6: 'brake', 9: 'pause', 13: 'base', 15: 'fnext', 14: 'fprev', 12: 'lights', 10: 'horn', 8: 'event', 11: 'back' },
-    land: { 0: 'hand', 5: 'fire', 4: 'rocket', 1: 'missile', 2: 'boost', 3: 'cam', 9: 'pause', 13: 'base', 15: 'fnext', 14: 'fprev', 12: 'lights', 10: 'horn', 8: 'event', 11: 'back' }
+    land: { 0: 'hand', 5: 'fire', 4: 'rocket', 1: 'missile', 2: 'boost', 3: 'cam', 9: 'pause', 13: 'base', 15: 'fnext', 14: 'fprev', 12: 'horn', 10: 'drift', 8: 'event', 11: 'back' }
   };
   /* Bilinen direksiyonlar. a: eksen, r: bırakılmış değeri, f: sonuna kadar basılmış değeri */
-  const G29B = { 6: 'fire', 7: 'boost', 0: 'hand', 1: 'rocket', 2: 'missile', 3: 'cam', 4: 'gearUp', 5: 'gearDn', 8: 'base', 9: 'pause', 10: 'back', 11: 'horn', 19: 'fnext', 20: 'fprev', 21: 'fnext', 22: 'fprev', 23: 'event', 24: 'base' };
+  const G29B = { 6: 'fire', 7: 'boost', 0: 'hand', 1: 'rocket', 2: 'missile', 3: 'cam', 4: 'gearUp', 5: 'gearDn', 8: 'base', 9: 'pause', 10: 'back', 11: 'drift', 19: 'fnext', 20: 'fprev', 21: 'fnext', 22: 'fprev', 23: 'event', 24: 'horn' };
   const WHEELS = [
     { re: /c24f|G29|c266|G923 .*PlayStation|c29b|G27/i, name: 'Logitech G29', steer: { a: 0, f: 1 }, gas: { a: 2, r: 1, f: -1 }, brake: { a: 5, r: 1, f: -1 }, clutch: { a: 1, r: 1, f: -1 }, btn: G29B, shift: { 12: 1, 13: 2, 14: 3, 15: 4, 16: 5, 17: 6, 18: -1 }, hat: 9 },
     { re: /c262|G920|c26e|c26d|G923/i, name: 'Logitech G920', steer: { a: 0, f: 1 }, gas: { a: 1, r: 1, f: -1 }, brake: { a: 2, r: 1, f: -1 }, clutch: { a: 5, r: 1, f: -1 }, btn: { 0: 'hand', 1: 'missile', 2: 'rocket', 3: 'cam', 4: 'gearUp', 5: 'gearDn', 6: 'pause', 7: 'base', 8: 'fire', 9: 'boost', 10: 'event' }, shift: { 12: 1, 13: 2, 14: 3, 15: 4, 16: 5, 17: 6, 18: -1 }, hat: 9 },
-    { re: /wheel|racing|thrustmaster|b66e|b66d|b696|b677|fanatec|0eb7|moza|simagic|direksiyon/i, name: 'Direksiyon', steer: { a: 0, f: 1 }, gas: { a: 2, r: 1, f: -1 }, brake: { a: 1, r: 1, f: -1 }, clutch: null, btn: { 0: 'gearDn', 1: 'gearUp', 2: 'fire', 3: 'boost', 4: 'hand', 5: 'cam', 6: 'rocket', 7: 'missile', 8: 'fnext', 9: 'pause', 10: 'fprev' }, hat: 9 }
+    { re: /wheel|racing|thrustmaster|b66e|b66d|b696|b677|fanatec|0eb7|moza|simagic|direksiyon/i, name: 'Direksiyon', steer: { a: 0, f: 1 }, gas: { a: 2, r: 1, f: -1 }, brake: { a: 1, r: 1, f: -1 }, clutch: null, btn: { 0: 'gearDn', 1: 'gearUp', 2: 'fire', 3: 'boost', 4: 'hand', 5: 'cam', 6: 'rocket', 7: 'missile', 8: 'fnext', 9: 'pause', 10: 'fprev', 11: 'drift' }, hat: 9 }
   ];
-  const ACTIONS = [['fire', 'Ateş'], ['boost', 'Nitro / art yakıcı'], ['hand', 'El freni / zıpla'], ['rocket', 'Roket'], ['missile', 'Güdümlü füze'], ['gearUp', 'Vites yükselt'], ['gearDn', 'Vites düşür'], ['cam', 'Kamera'], ['fnext', 'Sonraki makine'], ['fprev', 'Önceki makine'], ['lights', 'Farlar'], ['horn', 'Korna'], ['event', 'Etkinliği başlat'], ['base', 'Üsse dön'], ['pause', 'Duraklat']];
+  const ACTIONS = [['fire', 'Ateş'], ['boost', 'Nitro / art yakıcı'], ['hand', 'El freni / zıpla'], ['drift', 'Drift modu'], ['rocket', 'Roket'], ['missile', 'Güdümlü füze'], ['gearUp', 'Vites yükselt'], ['gearDn', 'Vites düşür'], ['cam', 'Kamera'], ['fnext', 'Sonraki makine'], ['fprev', 'Önceki makine'], ['lights', 'Farlar'], ['horn', 'Korna'], ['event', 'Etkinliği başlat'], ['base', 'Üsse dön'], ['pause', 'Duraklat']];
 
   function list() { try { return Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter(g => g && g.connected && g.axes.length + g.buttons.length > 2); } catch (e) { return []; } }
   const keyOf = (g) => (g.mapping === 'standard' ? 'std' : g.id.replace(/\s+/g, ' ').slice(0, 80));
@@ -28,7 +28,8 @@ const Pads = (() => {
     if (g.mapping === 'standard' && !/c24f|G29|G920|wheel/i.test(g.id)) return Object.assign({ kind: 'pad' }, saved || {});
     const w = WHEELS.find(x => x.re.test(g.id));
     const d = w ? { kind: 'wheel', name: w.name, steer: w.steer, gas: w.gas, brake: w.brake, clutch: w.clutch, btn: w.btn, shift: w.shift, hat: w.hat } : { kind: 'stick', btn: { 0: 'fire', 1: 'rocket', 2: 'missile', 3: 'cam', 4: 'bomb', 5: 'fnext', 6: 'fprev', 7: 'boost', 8: 'base', 9: 'pause' }, hat: 9 };
-    return Object.assign(d, saved || {});
+    const o = Object.assign(d, saved || {}), m = o.btn; if (m && m[11] === 'horn' && m[24] === 'base') o.btn = Object.assign({}, m, { 11: 'drift', 24: 'horn' });      // eski sürümden kalan, elle değiştirilmemiş düzen
+    return o;
   }
   function store(p) { if (!Save.opt.pads) Save.opt.pads = {}; Save.opt.pads[curKey] = p; Save.saveOpt(); }
 
@@ -82,7 +83,7 @@ const Pads = (() => {
     } else {
       S.lx = dz(g.axes[0] || 0, 0.1); S.ly = dz(g.axes[1] || 0, 0.1); S.steer = S.lx; S.rx = S.ry = 0; const t = moved[2] ? (1 - g.axes[2]) / 2 : 0; S.gas = t; S.brake = S.ly > 0.3 ? S.ly : 0; act = act || Math.hypot(S.lx, S.ly) > 0.2;
     }
-    S.held = h; if (act) Input.dev = wheel ? 'wheel' : 'pad';
+    S.held = h; if (act) { Input.dev = wheel ? 'wheel' : 'pad'; if (wheel) S.at = performance.now(); }
     if (!play) menuNav(g, down, edge, dt);
     prev = down;
   }
@@ -145,6 +146,9 @@ const Pads = (() => {
   function label(i) { if (prof && prof.kind === 'pad') return STDN[i] || 'Düğme ' + i; if (prof && prof.name === 'Logitech G29') return G29N[i] || 'Düğme ' + i; return 'Düğme ' + (i + 1); }
   function resetProfile() { if (Save.opt.pads) delete Save.opt.pads[curKey]; Save.saveOpt(); curKey = ''; }
 
+  /* Direksiyonun şu anki açısı (−1..1), oyun karesini beklemeden */
+  function turnNow() { if (!active || !prof || prof.kind !== 'wheel' || !moved[prof.steer.a]) return S.turn; const g = navigator.getGamepads()[active.index], st = prof.steer; return g ? (g.axes[st.a] || 0) * Math.sign(st.f) / Math.abs(st.f) : S.turn; }
+
   /* ---------------- titreşim ---------------- */
   let rumT = 0;
   function rumble(strong, weak, ms) {
@@ -152,27 +156,5 @@ const Pads = (() => {
     const v = active.vibrationActuator; try { if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => {}); } catch (e) { /* desteklenmiyorsa sessizce geç */ }
   }
 
-  /* ---------------- kuvvet geri beslemesi: Logitech G25/G27/G29 klasik komutları, WebHID ile (isteğe bağlı) ---------------- */
-  const ff = { dev: null, last: 128, t: 0, busy: false, kick: 0, led: -1 };
-  const canForce = () => !!(navigator.hid && navigator.hid.requestDevice);
-  function send(a) { if (!ff.dev || !ff.dev.opened) return; try { ff.dev.sendReport(0, new Uint8Array(a)).catch(() => {}); } catch (e) { /* bağlantı kopmuş olabilir */ } }
-  async function openForce(devs) {
-    const d = devs && devs.find(x => x.vendorId === 0x046d); if (!d) return false;
-    if (!d.opened) await d.open(); ff.dev = d;
-    send([0xf5, 0, 0, 0, 0, 0, 0]); send([0xf8, 0x81, 900 & 255, 900 >> 8, 0, 0, 0]); send([0x13, 0, 0, 0, 0, 0, 0]); return true;   // merkezleme yayı kapalı, 900 derece
-  }
-  async function askForce() { if (!canForce()) return false; try { return await openForce(await navigator.hid.requestDevice({ filters: [0xc24f, 0xc29b, 0xc299, 0xc294].map(p => ({ vendorId: 0x046d, productId: p })) })); } catch (e) { return false; } }
-  async function autoForce() { if (!canForce() || !Save.opt.ffb) return; try { await openForce(await navigator.hid.getDevices()); } catch (e) { /* izin yoksa kapalı kalır */ } }
-  /* f: -1..1 (+ = sağa iter). Güç %55 ile sınırlıdır */
-  function force(f, rpmK, dt) {
-    if (!ff.dev) return; ff.t -= dt; ff.kick = damp(ff.kick, 0, 14, dt); if (ff.t > 0) return; ff.t = 0.012;
-    const lim = 0.55 * (Save.opt.ffbGain === undefined ? 1 : Save.opt.ffbGain), x = clamp(Math.round(128 - clamp(f + ff.kick, -1, 1) * 127 * lim), 0, 255);
-    if (x !== ff.last) { ff.last = x; send(x === 128 ? [0x13, 0, 0, 0, 0, 0, 0] : [0x11, 0x08, x, 0x80, 0, 0, 0]); }
-    const led = rpmK > 0.94 ? 31 : rpmK > 0.86 ? 15 : rpmK > 0.77 ? 7 : rpmK > 0.67 ? 3 : rpmK > 0.55 ? 1 : 0; if (led !== ff.led) { ff.led = led; send([0xf8, 0x12, led, 0, 0, 0, 0]); }
-  }
-  function relax() { if (ff.dev && ff.last !== 128) { ff.last = 128; send([0x13, 0, 0, 0, 0, 0, 0]); } }
-  function kick(k) { ff.kick = clamp(ff.kick + k, -1, 1); }
-  window.addEventListener('pagehide', relax); window.addEventListener('blur', relax);
-
-  return { S, ACTIONS, poll, list, rumble, startWizard, skip, cancel, bind, buttonFor, resetProfile, canForce, askForce, autoForce, force, relax, kick, get forceOn() { return !!ff.dev; }, get wizardOn() { return !!wizard; }, get active() { return active; }, get kind() { return prof ? prof.kind : ''; } };
+  return { S, ACTIONS, turnNow, poll, list, rumble, startWizard, skip, cancel, bind, buttonFor, resetProfile, get wizardOn() { return !!wizard; }, get active() { return active; }, get kind() { return prof ? prof.kind : ''; } };
 })();

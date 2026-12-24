@@ -92,7 +92,7 @@ const Player = (() => {
     camera(0.016);
   }
 
-  function shake(k) { shakeAmt = Math.min(2, Math.max(shakeAmt, k)); }
+  function shake(k) { shakeAmt = Math.min(2, Math.max(shakeAmt, k)); Ffb.jolt(k); }
 
   function damage(dmg, sx, sy, sz) {
     if (!P.alive || P.inv > 0 || !(dmg > 0) || Events.noDamage()) return; dmg *= Events.soft(); if (P.safeDeep && sy > WATER_Y - 1) return; if (P.form) dmg *= Forms.impl[P.form].armor || 1; if (P.auto) dmg *= 0.35;                    // otomatik inişte uçak düz ve yavaş uçar: haksız ölüm olmasın
@@ -234,15 +234,15 @@ const Player = (() => {
           const l = Math.hypot(dx, dy, dz) || 1, sp = o.spread || 0.006; dx = dx / l + (Math.random() - 0.5) * sp; dy = dy / l + (Math.random() - 0.5) * sp; dz = dz / l + (Math.random() - 0.5) * sp;
           if (o.shot) o.shot(m, dx, dy, dz, V, g.dmg * (o.dmg || 1)); else World.fireBullet(m.x + dx, m.y + dy, m.z + dz, dx, dy, dz, V, g.dmg * (o.dmg || 1)); Fx.glow(m.x, m.y, m.z, 1.1 * (o.flash || 1), 0.05, 7, 5, 2);
         }
-        if (n) { (o.snd || Sfx.gun)(); P.gunFlash = 1; }
+        if (n) { (o.snd || Sfx.gun)(); P.gunFlash = 1; Ffb.gun(o.kick || 0.22); }
       } else if (gunCd < 0) gunCd = 0;
     }
     if (o.rocket !== false) {
-      if (rs) { if (Input.held('rocket') && rkCd <= 0) { if (P.rk > 0) { rkCd = 0.17; P.rk--; rkSide = -rkSide; const m = P.muzzle('rocket', rkSide, _mz); _v2.set(P.aimPx, P.aimPy, P.aimPz).sub(m).normalize(); World.fireRocket(m.x, m.y, m.z, _v2.x, _v2.y, _v2.z, 40 + P.speed * 0.5, rs); Sfx.rocket(); } else if (Input.take('rocket')) Sfx.deny(); } }
+      if (rs) { if (Input.held('rocket') && rkCd <= 0) { if (P.rk > 0) { rkCd = 0.17; P.rk--; rkSide = -rkSide; const m = P.muzzle('rocket', rkSide, _mz); _v2.set(P.aimPx, P.aimPy, P.aimPz).sub(m).normalize(); World.fireRocket(m.x, m.y, m.z, _v2.x, _v2.y, _v2.z, 40 + P.speed * 0.5, rs); Sfx.rocket(); Ffb.gun(0.6); } else if (Input.take('rocket')) Sfx.deny(); } }
       else if (Input.take('rocket')) note('ROKET KOVANI YOK');
     }
     if (o.missile !== false) {
-      if (ms) { if (Input.take('missile')) { if (P.ms > 0 && msCd <= 0) { msCd = 0.4; P.ms--; const m = P.muzzle('missile', P.ms % 2 ? 1 : -1, _mz); _v2.set(P.ax, P.ay + 0.35, P.az).normalize(); World.fireMissile(m.x, m.y, m.z, _v2.x, _v2.y, _v2.z, 40, ms, P.locked ? P.lockTarget : null); Sfx.missile(); P.lockProg = 0; P.locked = false; } else Sfx.deny(); } }
+      if (ms) { if (Input.take('missile')) { if (P.ms > 0 && msCd <= 0) { msCd = 0.4; P.ms--; const m = P.muzzle('missile', P.ms % 2 ? 1 : -1, _mz); _v2.set(P.ax, P.ay + 0.35, P.az).normalize(); World.fireMissile(m.x, m.y, m.z, _v2.x, _v2.y, _v2.z, 40, ms, P.locked ? P.lockTarget : null); Sfx.missile(); Ffb.gun(0.75); P.lockProg = 0; P.locked = false; } else Sfx.deny(); } }
       else if (Input.take('missile')) note('GÜDÜMLÜ FÜZE YOK');
     }
   }
@@ -268,7 +268,7 @@ const Player = (() => {
         World.fireBullet(m.x + dx * 7, m.y + dy * 7, m.z + dz * 7, dx, dy, dz, BULLET_V, g.dmg);
         Fx.glow(m.x, m.y, m.z, 2.4, 0.05, 7, 5, 2);
       }
-      if (n) { Sfx.gun(); P.gunFlash = 1; }
+      if (n) { Sfx.gun(); P.gunFlash = 1; Ffb.gun(0.24); }
     } else if (gunCd < 0) gunCd = 0;
 
     /* roket */
@@ -282,7 +282,7 @@ const Player = (() => {
           const st = Jet.ST_POD[rkSide > 0 ? 1 : 0], m = muzzle(st[0], st[1], st[2] - 1.4), D = Math.max(200, P.aimD);
           _v2.set(pos.x + P.ax * D, pos.y + P.ay * D, pos.z + P.az * D).sub(m).normalize();
           World.fireRocket(m.x, m.y, m.z, _v2.x, _v2.y, _v2.z, P.speed, rs);
-          Sfx.rocket();
+          Sfx.rocket(); Ffb.gun(0.6);
         } else if (Input.take('rocket')) Sfx.deny();
       }
     } else if (Input.take('rocket')) note('ROKET KOVANI YOK');
@@ -297,7 +297,7 @@ const Player = (() => {
           msCd = 0.4; P.ms--;
           const st = Jet.ST_MISSILE[P.ms] || Jet.ST_MISSILE[0], m = muzzle(st[0], st[1] - 0.1, st[2] - 1.5);
           World.fireMissile(m.x, m.y, m.z, P.ax, P.ay, P.az, P.speed, ms, P.locked ? P.lockTarget : null);
-          Sfx.missile();
+          Sfx.missile(); Ffb.gun(0.7);
           P.lockProg = 0; P.locked = false;
         } else Sfx.deny();
       }
@@ -517,7 +517,7 @@ const Player = (() => {
     pose.roll = damp(pose.roll, 0, 6, dt); pose.pitch = damp(pose.pitch, pitchT > 0 ? 0.6 : 0, 6, dt); pose.yaw = damp(pose.yaw, clamp(herr * 3, -1, 1), 6, dt);
     sync(); P.lowAlt = false; aimAt();
     if (P.phase === 'roll' && P.speed > 18 && Math.random() < dt * 22) { const m = muzzle((Math.random() < 0.5 ? -1 : 1) * 1.7, -GEAR + 0.3, 2.6); Fx.trail(m.x, m.y, m.z, 0.7, 0.8, 0.7, 0.22); }
-    engineSound(eng, dt);
+    engineSound(eng, dt); Ffb.force(0, P.speed / eng.boost, { road: clamp(P.speed / 55, 0, 1) * 0.55, rf: 8 + P.speed * 0.22, spring: 0.4, damp: 0.8, eng: P.boosting ? 1 : 0.45 });
   }
   function engineSound(eng, dt) { sndT -= dt; if (sndT <= 0) { sndT = 0.1; Sfx.engine(true, Math.max(P.phase === 'fly' ? 0 : 0.18, P.speed / eng.boost), P.boosting); } }
 
@@ -663,6 +663,8 @@ const Player = (() => {
       if (P.hp < P.maxHp * 0.35) { const m = muzzle(0.6, 0.2, 6); Fx.trail(m.x, m.y, m.z, 1.6, 1.4, 0.12, 0.5); }
     }
     engineSound(eng, dt);
+    /* direksiyonla uçarken: hız arttıkça sertleşen lövye, düşük hızda ve sert dönüşte titreme, art yakıcı gürlemesi */
+    const air = clamp(P.speed / 110, 0, 1); Ffb.force(-ctl.r * 0.42 * air, P.speed / eng.boost, { spring: 0.35 + 0.65 * air, damp: 0.4 + 0.3 * air, eng: P.boosting ? 1 : 0.3, road: clamp((46 - P.speed) / 18, 0, 0.8) + clamp(Math.abs(ctl.p) - 0.75, 0, 0.25) * 1.6 * air + brakeK * 0.3, rf: 13 });
   }
 
   function visuals(time, dt) {

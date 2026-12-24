@@ -8,7 +8,7 @@ const Car = (() => {
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3(), F = new THREE.Vector3(0, 0, -1), U = new THREE.Vector3(0, 1, 0), Rt = new THREE.Vector3(1, 0, 0);
   const fo = new THREE.Vector3(), tq = new THREE.Vector3(), a = new THREE.Vector3(), rc = new THREE.Vector3(), vc = new THREE.Vector3(), f = new THREE.Vector3(), s = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), dq = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
   const W = [[-0.83, -1.36, 1], [0.83, -1.36, 1], [-0.84, 1.36, 0], [0.84, 1.36, 0]].map((o, i) => ({ x: o[0], z: o[1], front: !!o[2], i, om: 0, ang: 0, comp: 0.08, load: 0, slip: 0, sa: 0, on: false, g: 0, gs: null, sk: { on: false }, surf: 0, len: 0.6 }));
-  const S = { gear: 1, rpm: 900, thr: 0, brk: 0, steer: 0, st: 0, hand: false, manual: false, shiftT: 0, air: 0, airT: 0, flipT: 0, drift: 0, driftT: 0, nitro: 0, ang: 0, gx: 0, gz: 0, lat: 0, ground: 4, cut: 0, latF: 0, lvx: 0, lvz: 0, bump: 0, look: 0, lp: 0, horn: 0, turret: 0, tp: 0, headOn: null, dmgT: 0 };
+  const S = { gear: 1, rpm: 900, thr: 0, brk: 0, steer: 0, st: 0, hand: false, manual: false, shiftT: 0, air: 0, airT: 0, flipT: 0, drift: 0, driftT: 0, nitro: 0, ang: 0, gx: 0, gz: 0, lat: 0, ground: 4, cut: 0, latF: 0, lvx: 0, lvz: 0, bump: 0, look: 0, lp: 0, horn: 0, turret: 0, tp: 0, headOn: null, dmgT: 0, mz: 0, mk: 0, kb: 0, jb: 0, rr: 0, abs: 0, dm: false, over: 0, espT: 0, esp: 0, be: 0, bd: 0, cut2: 0, pts: 0, mult: 1, chain: 0, chainT: 0 };
   let grp = null, body = null, wheels = [], turret = null, cab = null, sw = null, bead = null, mat = null, matIn = null, dash = null, glassMesh = null, mirM = null; const mq = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.025, Math.PI, 0, 'YXZ'));
   const TQ = Veh.curve([[0, 260], [1000, 420], [2500, 610], [4200, 720], [5800, 700], [7000, 610], [7800, 380], [9000, 0]]);
 
@@ -18,28 +18,34 @@ const Car = (() => {
   function basis() { F.set(0, 0, -1).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); Rt.set(1, 0, 0).applyQuaternion(q); }
   function sub(h, inp) {
     fo.set(0, -G * M, 0); tq.set(0, 0, 0); let contacts = 0, drv = 0; const speed = v.length(), vf0 = v.dot(F);
-    drv = (W[0].om + W[1].om) * 0.15 + (W[2].om + W[3].om) * 0.35;
+    /* Tutuş kipi: güç dört tekere, çekiş ve denge kontrolü açık. Drift kipi: güç yalnız arkada, yardımcılar kapalı */
+    const dm = S.dm, tf = dm ? 0 : 0.2, tr0 = 0.5 - tf, mf = dm ? 1.05 : 1.08, mr = dm ? lerp(1.2, 0.93, clamp(Math.abs(S.be) * 9 + Math.abs(S.st) * 2.5 + (inp.hand ? 1 : 0), 0, 1)) : 1.24;      // driftte düz giderken arka tutunur, kırınca bırakır
+    drv = (W[0].om + W[1].om) * tf + (W[2].om + W[3].om) * tr0;
     /* motor ve vites */
     const gr = S.gear < 0 ? -REV : S.gear === 0 ? 0 : GEARS[S.gear - 1], ratio = gr * FINAL, wr = Math.abs(drv * ratio) * 60 / TAU, free = S.gear === 0 || inp.clutch > 0.6;
     const tgt = free ? IDLE + S.thr * 6800 : Math.max(wr, IDLE + S.thr * 2300 * clamp(1 - Math.abs(vf0) / 9, 0, 1)); S.rpm = damp(S.rpm, Math.min(tgt, RED + 250), free ? 6 : 22, h);
-    let T = 0; if (!free && S.shiftT <= 0) { if (S.rpm < RED && S.cut <= 0) T = TQ(S.rpm) * S.thr; else if (S.rpm >= RED) S.cut = 0.05; T -= (1 - S.thr) * 70 * clamp((S.rpm - 1000) / 2500, 0, 1); T *= Math.abs(ratio) * 0.92; } S.cut -= h;
+    let T = 0; if (!free && S.shiftT <= 0) { if (S.rpm < RED && S.cut <= 0) T = TQ(S.rpm) * S.thr; else if (S.rpm >= RED) S.cut = 0.05; T -= (1 - S.thr) * 70 * clamp((S.rpm - 1000) / 2500, 0, 1); T *= Math.abs(ratio) * 0.92; if (T > 0) T *= 1 - S.cut2; } S.cut -= h;
     const dir = S.gear < 0 ? -1 : 1, nit = inp.nitro ? 7800 : 0;
     for (const o of W) { a.set(o.x, 0.1, o.z).applyQuaternion(q).add(p); o.ax = a.x; o.ay = a.y; o.az = a.z; let g = City.floorAt(a.x, a.z, a.y); if (o.gs === null) o.gs = g; const dg = g - o.gs; if (Math.abs(dg) < 0.6) o.gs += dg * Math.min(1, h * (6 + speed * 5)); else o.gs = g; g = o.gs; o.g = g; o.len = clamp((a.y - g) / Math.max(0.35, U.y), 0, 9); o.pc = o.comp; o.comp = U.y > 0.25 ? L0 + R - o.len : -1; }
     for (const o of W) {
-      o.on = o.comp > 0; const st = o.front ? S.ang : 0, tdrive = T * dir * (o.front ? 0.15 : 0.35); let tb = inp.brake * (o.front ? 4100 : 2300); if (!o.front && inp.hand) tb = 5200;
-      if (!o.on) { o.load = 0; o.slip = 0; o.sa = 0; o.om += (tdrive - Math.sign(o.om) * Math.min(tb, Math.abs(o.om) * 2 / h) * 1) / 2.0 * h; o.om = clamp(o.om, -330, 330); if (tb > 100) o.om *= Math.exp(-14 * h); o.ang += o.om * h; continue; }
+      o.on = o.comp > 0; const st = o.front ? S.ang : 0; let tdrive = T * dir * (o.front ? tf : tr0), tb = inp.brake * (o.front ? 4100 : 2300); if (!o.front && inp.hand) tb = 5200;
+      if (!o.on) { o.load = 0; o.slip = 0; o.sa = 0; o.fy = 0; o.om += (tdrive - Math.sign(o.om) * Math.min(tb, Math.abs(o.om) * 2 / h) * 1) / 2.0 * h; o.om = clamp(o.om, -330, 330); if (tb > 100) o.om *= Math.exp(-14 * h); o.ang += o.om * h; continue; }
       contacts++; rc.set(o.ax - p.x, o.g - p.y, o.az - p.z); vc.copy(w).cross(rc).add(v);
       const sl = p.x > 1450 && typeof Terrain !== 'undefined' ? Terrain.slope(o.ax, o.az, o.ay) : SL0, gx = sl[0], gz = sl[1]; let N = KS * o.comp - KD * (vc.y - gx * vc.x - gz * vc.z); if (o.comp > 0.2) N += 150000 * (o.comp - 0.2); const ot = W[o.i ^ 1]; N += AR * (o.comp - Math.max(0, ot.comp)); N = clamp(N, 0, 42000); o.load = N;
       f.copy(F).multiplyScalar(Math.cos(st)).addScaledVector(Rt, Math.sin(st)); f.y = 0; f.normalize(); s.set(-f.z, 0, f.x);
-      const vf = vc.dot(f), vs = vc.dot(s), base = Math.max(Math.abs(vf), 2.6), mu = surfMu(o.ax, o.az) * (o.front ? 1.0 : 1.06) * (1 - clamp((N - 3300) / 60000, 0, 0.25)), k0 = 0.11, a0 = o.front ? 0.135 : 0.125;
+      const vf = vc.dot(f), vs = vc.dot(s), base = Math.max(Math.abs(vf), 2.6), mu = surfMu(o.ax, o.az) * (o.front ? mf : mr) * (1 - clamp((N - 3300) / 60000, 0, 0.25)), k0 = 0.11, a0 = o.front ? 0.135 : 0.125;
       const kap = (o.om * R - vf) / base, al = vs / Math.max(Math.abs(vf), 3.2); const rx = kap / k0, ry = al / a0, rho = Math.hypot(rx, ry); const cv = rho < 1 ? 2 * rho - rho * rho : 1 - 0.2 * smoothstep(1, 5, rho), fm = mu * N * cv / Math.max(rho, 1e-3);
       let Fx = fm * rx, Fy = -fm * ry; o.slip = Math.max(0, rho - 1); o.sa = al; o.fy = Fy;
-      if (tb > 0 && !(inp.hand && !o.front) && Math.abs(vf) > 3) { if (kap * Math.sign(vf) < -0.12) tb *= 0.12; }                      // ABS
+      if (o.front) { const dc = clamp((o.comp - Math.max(o.pc, 0)) / h, -5, 5), sd = o.i ? 1 : -1; const ar = Math.abs(ry), tr = 0.35 + 0.65 * Math.max(0, 1 - ar / 1.6); S.mz -= Fy * tr; if (ar < 1) S.mk += mu * N / a0 * Math.max(0, (2 - 2 * ar) * tr - (2 * ar - ar * ar) * 0.41) * clamp(Math.abs(vf) / 3.2, 0, 1); S.kb -= sd * Fx; S.jb += sd * dc; S.rr += Math.abs(dc); }      // direksiyona gelen: kendini düzeltme torku, tek yanlı fren, süspansiyon darbesi
+      /* çekiş ve fren kontrolü, viraj için gereken yanal tutuşu ayırır */
+      const spare = Math.sqrt(Math.max(0.06, 1 - ry * ry)); if (!dm && tdrive * dir > 0) { const ov = kap * dir - 0.085 * spare; if (ov > 0) tdrive *= Math.max(0, 1 - ov / 0.03); }
+      if (tb > 0 && !(inp.hand && !o.front) && Math.abs(vf) > 3) { if (kap * Math.sign(vf) < (dm ? -0.12 : -0.105 * spare)) { tb *= 0.12; if (o.front) S.abs++; } }                      // ABS
       const kd = rho < 1.4 ? mu * N / k0 / base * R : mu * N / k0 / base * R * 0.15, bt = Math.sign(o.om) * Math.min(tb, Math.abs(o.om) * 1.7 / h + Math.abs(Fx) * R); o.om += h * (tdrive - bt - Fx * R) / (1.7 + h * kd * R);
       if (tb > 200 && Math.abs(vf) < 1.2) { o.om = vf / R * 0.2; } o.om = clamp(o.om, -330, 330); o.ang += o.om * h;
       fo.y += N; fo.x -= N * gx; fo.z -= N * gz; fo.addScaledVector(f, Fx).addScaledVector(s, Fy); t1.set(-N * gx, N, -N * gz).addScaledVector(f, Fx).addScaledVector(s, Fy); t2.set(rc.x, rc.y + 0.1, rc.z); tq.add(t2.cross(t1));
     }
     S.ground = contacts; const kk = 0.42 * (1 - 0.45 * Race.R.draft) + (contacts ? 0 : 0.1); fo.addScaledVector(v, -kk * speed); if (contacts) { fo.addScaledVector(v, -7); fo.addScaledVector(U, -1.7 * speed * speed); }
+    if (contacts > 2 && vf0 > 4) hold(h, vf0, speed); else { S.cut2 = 0; S.esp = 0; S.bd = 0; S.be = 0; }
     if (nit) fo.addScaledVector(F, nit * (contacts ? 1 : 0.85)).addScaledVector(U, contacts ? 0 : 2600);
     v.addScaledVector(fo, h / M);
     /* yerel eksenlerde açısal hız */
@@ -48,6 +54,19 @@ const Car = (() => {
     const wl = w.length(); if (wl > 9) w.multiplyScalar(9 / wl); if (wl > 1e-5) { dq.setFromAxisAngle(t1.copy(w).multiplyScalar(1 / wl), wl * h); q.premultiply(dq).normalize(); } p.addScaledVector(v, h); basis();
     /* taban/tavan sürtmesi */
     for (const o of CORN) { a.set(o[0], o[1], o[2]).applyQuaternion(q); const g = City.floorAt(p.x + a.x, p.z + a.z, p.y + 0.5), d = g - (p.y + a.y); if (d > 0 && d < 1.6) { vc.copy(w).cross(a).add(v); const nd = 1 / (1 / M + (a.x * a.x + a.z * a.z) / 1500), j = Math.max(0, -vc.y * 1.1 + d * 6) * nd * 0.5; t1.set(-vc.x, 0, -vc.z); const vt = t1.length(); if (vt > 0.01) t1.multiplyScalar(Math.min(0.35 * j, vt * nd * 0.3) / vt); t1.y = j; v.addScaledVector(t1, 1 / M); t2.copy(a).cross(t1); w.addScaledVector(t2, 1 / 1900); p.y += d * 0.3; if (vt > 9 && Math.random() < 0.3) Fx.sparks(p.x + a.x, g + 0.1, p.z + a.z, 2, false); } }
+  }
+  /* Denge kontrolü. Tutuş kipinde arka lastik tutunma açısını aşınca gövdeyi gidiş yönüne çevirir ve gazı kısar; drift kipinde yalnızca topaç gibi dönmeyi önler */
+  function hold(h, vf, speed) {
+    const be = Math.atan2(v.dot(Rt), vf), r = w.dot(U); S.bd = damp(S.bd, clamp((be - S.be) / h, -8, 8), 60, h); S.be = be; let m = 0;
+    if (S.dm) {
+      const ab = Math.abs(be), sg = Math.sign(be), k = clamp((ab - 0.62) / 0.3, 0, 1); S.cut2 = 0;
+      m = -(k * k * 9 * sg + clamp(S.bd, -3, 3) * (ab > 0.12 ? (S.bd * sg > 0 ? 1.5 + 2.6 * k : 0.5) : 0)) * IY;
+      if (S.thr > 0.3 && ab > 0.15 && speed < 46) fo.addScaledVector(t1.copy(v).multiplyScalar(1 / Math.max(speed, 1)), 3000 * S.thr * clamp((ab - 0.15) * 2.4, 0, 1));      // gazla sürdürülen kaymada hız ölmez
+    } else {
+      const sr = (W[2].sa + W[3].sa) * 0.5, lim = S.espT > 0 ? 0.42 : 0.085, ex = Math.sign(sr) * Math.max(0, Math.abs(sr) - lim), top = (surfMu(p.x, p.z) * 1.08 * G + 1.7 * speed * speed / M) / Math.max(vf, 8), ov = Math.sign(r) * Math.max(0, Math.abs(r) - top);
+      m = clamp(-ex * 150000 - ov * IY * 7, -15000, 15000); S.esp = damp(S.esp, clamp(Math.abs(ex) * 9 + Math.abs(ov) * 1.5, 0, 1), 30, h); S.cut2 = S.espT > 0 ? 0 : 0.75 * S.esp;
+    }
+    tq.addScaledVector(U, m);
   }
   const CORN = [[-0.8, -0.24, -2.2], [0.8, -0.24, -2.2], [-0.8, -0.2, 2.2], [0.8, -0.2, 2.2], [-0.55, 0.78, 0.3], [0.55, 0.78, 0.3], [-0.5, 0.66, 1.0], [0.5, 0.66, 1.0]];
 
@@ -59,10 +78,11 @@ const Car = (() => {
   }
   function collide(dt) {
     let hitV = 0;
-    for (const z of SPH) { a.set(0, 0.2, z).applyQuaternion(q).add(p); const x0 = a.x, y0 = a.y, z0 = a.z, h = Forms.pushOut(x0, y0, z0, 0.95); if (h && h.ny < 0.7) { const vi = impulse(h.nx, 0, h.nz, x0 - h.nx * 0.9, y0, z0 - h.nz * 0.9, h.d, 0.3, 0.12); if (vi > hitV) { hitV = vi; S.hx = x0 - h.nx * 0.95; S.hz = z0 - h.nz * 0.95; S.hy = y0; S.hb = h.b; } if (vi > 1.5 || (v.lengthSq() > 60 && Math.random() < 0.4)) Fx.sparks(x0 - h.nx * 0.95, y0, z0 - h.nz * 0.95, 3, false); } }
-    if (hitV > 2.2) { Events.hit(hitV); Sfx.thud(clamp(hitV / 22, 0.1, 1)); Player.shake(clamp(hitV / 18, 0.05, 1.3)); Pads.rumble(clamp(hitV / 14, 0.2, 1), 0.6, 180); Pads.kick((Math.random() < 0.5 ? -1 : 1) * clamp(hitV / 16, 0, 0.9)); if (hitV > 8) { Fx.debris(S.hx, S.hy, S.hz, 5, 9, [0.2, 0.2, 0.22], 0.4); Player.damage((hitV - 8) * 1.15, S.hx, S.hy, S.hz); if (S.hb) World.hurtBuilding(S.hb, hitV * 2); } }
+    for (const z of SPH) { a.set(0, 0.2, z).applyQuaternion(q).add(p); const x0 = a.x, y0 = a.y, z0 = a.z, h = Forms.pushOut(x0, y0, z0, 0.95); if (h && h.ny < 0.7) { const vi = impulse(h.nx, 0, h.nz, x0 - h.nx * 0.9, y0, z0 - h.nz * 0.9, h.d, 0.3, 0.12); if (vi > hitV) { hitV = vi; S.hx = x0 - h.nx * 0.95; S.hz = z0 - h.nz * 0.95; S.hy = y0; S.hb = h.b; S.hn = h.nx * Rt.x + h.nz * Rt.z; } if (vi > 1.5 || (v.lengthSq() > 60 && Math.random() < 0.4)) Fx.sparks(x0 - h.nx * 0.95, y0, z0 - h.nz * 0.95, 3, false); } }
+    if (hitV > 4.5 && S.pts > 25) { S.pts = S.chain = S.chainT = 0; S.mult = 1; Hud.banner('ZİNCİR KOPTU', 'Çarpınca drift puanı gider', 'warn'); }
+    if (hitV > 2.2) { Events.hit(hitV); Sfx.thud(clamp(hitV / 22, 0.1, 1)); Player.shake(clamp(hitV / 18, 0.05, 1.3)); Pads.rumble(clamp(hitV / 14, 0.2, 1), 0.6, 180); Ffb.hit(clamp(hitV / 15, 0.15, 1.2), S.hn); if (hitV > 8) { Fx.debris(S.hx, S.hy, S.hz, 5, 9, [0.2, 0.2, 0.22], 0.4); Player.damage((hitV - 8) * 1.15, S.hx, S.hy, S.hz); if (S.hb) World.hurtBuilding(S.hb, hitV * 2); } }
     /* ağaç, direk, bank… */
-    const sp = Math.hypot(v.x, v.z); for (const z of [-1.7, 1.5]) { a.set(0, 0, z).applyQuaternion(q).add(p); City.smashNear(a.x, a.z, 0.92, (o) => { if (o.dead || Math.abs(a.y - (o.it.y || 0)) > 3.2) return; if (sp > (o.hold || 5)) { City.breakIt(o, v.x, v.z); v.multiplyScalar(1 - (o.loss || 0.08)); if (o.hold > 8) { Player.damage(sp * 0.35, a.x, a.y, a.z); Player.shake(0.7); } Sfx.thud(0.4); Pads.rumble(0.7, 0.5, 120); } else if (o.hard) { const dx = a.x - o.x, dz = a.z - o.z, l = Math.hypot(dx, dz) || 1; impulse(dx / l, 0, dz / l, o.x, a.y, o.z, 0.92 + o.r - l, 0.2, 0.1); } }); }
+    const sp = Math.hypot(v.x, v.z); for (const z of [-1.7, 1.5]) { a.set(0, 0, z).applyQuaternion(q).add(p); City.smashNear(a.x, a.z, 0.92, (o) => { if (o.dead || Math.abs(a.y - (o.it.y || 0)) > 3.2) return; if (sp > (o.hold || 5)) { City.breakIt(o, v.x, v.z); v.multiplyScalar(1 - (o.loss || 0.08)); if (o.hold > 8) { Player.damage(sp * 0.35, a.x, a.y, a.z); Player.shake(0.7); } Sfx.thud(0.4); Pads.rumble(0.7, 0.5, 120); Ffb.hit(o.hold > 8 ? 0.8 : 0.35, (a.x - o.x) * Rt.x + (a.z - o.z) * Rt.z); } else if (o.hard) { const dx = a.x - o.x, dz = a.z - o.z, l = Math.hypot(dx, dz) || 1; impulse(dx / l, 0, dz / l, o.x, a.y, o.z, 0.92 + o.r - l, 0.2, 0.1); } }); }
     /* hedefler ve trafik */
     const en = World.playerHit(p.x, p.y + 0.4, p.z, 1.6); if (en && !en.K.air) { const dx = p.x - en.x, dz = p.z - en.z, l = Math.hypot(dx, dz) || 1, vi = impulse(dx / l, 0, dz / l, p.x - dx / l * 1.6, p.y, p.z - dz / l * 1.6, 0.25, 0.2, 0.2); if (vi > 3) { World.hurt(en, vi * vi * 0.35 + 8); Player.damage(Math.max(0, vi - 9) * 0.8, en.x, p.y, en.z); Player.shake(0.6); Sfx.thud(0.8); } }
     if (typeof Traffic !== 'undefined') Traffic.bump(p.x, p.y, p.z, -F.x, -F.z, 1.0, 2.25, v, M, (nx, nz, px, pz, d, ux, uz, sh) => impulse(nx, 0, nz, px, p.y, pz, d, 0.25, 0.25, ux, uz, sh));
@@ -80,30 +100,50 @@ const Car = (() => {
       if (S.gear > 0 && S.shiftT <= 0 && S.ground > 1) { const kick = gas > 0.9 ? 1 : 0.62; if (S.rpm > RED * lerp(0.62, 0.955, gas) && S.gear < 7 && W[2].slip < 2.5) shift(1); else if (S.gear > 1 && Math.abs(vf) / R * GEARS[S.gear - 2] * FINAL * 60 / TAU < RED * 0.72 * kick) shift(-1, true); }
     } else if (S.gear === 0 && !Pads.S.shifter && gas > 0.2 && Input.dev !== 'wheel') S.gear = 1;
     S.shiftT -= dt; S.thr = damp(S.thr, gas, 14, dt); S.brk = brk; S.hand = d.hand;
-    /* çekiş kontrolü */
-    let thr = S.thr; const spin = Math.max(W[2].slip, W[3].slip); if (!d.wheel && !d.hand && S.ground > 2) { thr *= 1 - 0.55 * clamp((spin - 0.6) / 2.2, 0, 1) * clamp(1.1 - Math.abs(S.drift) * 1.2, 0.2, 1); } const keep = S.thr; S.thr = thr;
-    /* direksiyon: klavyede yumuşak, hızda dar; kaymada kendiliğinden karşı kırma yardımı */
-    const lim = d.wheel ? lerp(0.62, 0.3, clamp(sp / 75, 0, 1)) : 0.62 / (1 + sp * sp / 620) + 0.045, sl = sp > 5 && vf > 3 ? Math.atan2(v.dot(Rt), Math.max(3, vf)) : 0; S.drift = damp(S.drift, sl, 10, dt);
-    if (d.analog) S.st = damp(S.st, d.steer, d.wheel ? 40 : 14, dt); else { const r = d.steer === 0 ? 5.5 : (Math.sign(d.steer) !== Math.sign(S.st) ? 7 : 3.4); S.st += clamp(d.steer - S.st, -r * dt, r * dt); }
-    const help = d.wheel ? 0.0 : clamp(sl * (d.steer === 0 ? 0.95 : 0.62), -0.5, 0.5); S.ang = damp(S.ang, clamp(S.st * lim + help, -0.66, 0.66), 30, dt);
+    if (Input.take('drift')) mode(!Save.opt.drift); S.dm = Save.opt.drift || (Events.on && Events.E.def.id === 'kayma'); S.espT = d.hand ? 0.35 : Math.max(0, S.espT - dt);
+    /* direksiyon: hızda dar; kayarken kendiliğinden karşı kırma yardımı */
+    const lim = d.wheel ? (S.dm ? lerp(0.9, 0.66, clamp(sp / 45, 0, 1)) : lerp(0.62, 0.3, clamp(sp / 75, 0, 1))) : S.dm ? 0.62 / (1 + sp * sp / 900) + 0.16 : 0.62 / (1 + sp * sp / 620) + 0.045, sl = sp > 5 && vf > 3 ? Math.atan2(v.dot(Rt), Math.max(3, vf)) : 0; S.drift = damp(S.drift, sl, 10, dt);
+    if (d.analog) S.st = d.wheel ? d.steer : damp(S.st, d.steer, 14, dt); else { const r = d.steer === 0 ? 5.5 : (Math.sign(d.steer) !== Math.sign(S.st) ? 7 : 3.4); S.st += clamp(d.steer - S.st, -r * dt, r * dt); }
+    const help = !d.wheel && d.steer === 0 ? clamp(sl * 0.95, -0.5, 0.5) : 0, top = S.dm ? 0.92 : 0.66; let tg = clamp(S.st * lim + help, -top, top); const want = tg;
+    /* drift kipinde tuş ve çubuk doğrudan tekeri değil kayma açısını ister: tekerler gidiş yönüne bakar, istenen açıya göre kırılır. Direksiyonla sürücü kendisi yapar */
+    if (S.dm && !d.wheel) tg = clamp(sl + clamp(1.86 * (S.st * 0.62 + sl) + 0.25 * S.bd, -lim, lim), -top, top);
+    /* tutuş kipinde ön tekerlek en iyi tutunduğu açının ötesine kırılmaz: gidiş yönü ± tutunma açısı */
+    if (!S.dm && vf > 3 && S.ground > 2) { const df = Math.atan2(v.dot(Rt) - 1.36 * w.dot(U), vf), win = (d.wheel ? 0.15 : 0.137) + 0.6 * (1 - smoothstep(4, 10, vf)); tg = clamp(tg, df - win, df + win); }
+    S.over = Math.abs(want) - Math.abs(tg); S.ang = damp(S.ang, tg, d.wheel ? 120 : 30, dt);
     const nitro = Input.held('boost') && P.fuel > 0.05; P.boosting = nitro; P.fuel = nitro ? Math.max(0, P.fuel - dt * 0.75) : Math.min(P.tank, P.fuel + dt * (0.18 + 0.5 * clamp(Math.abs(S.drift) * 2, 0, 1) * (sp > 9 ? 1 : 0)));
-    const inp = { brake: brk, hand: d.hand, clutch: d.hold ? 1 : d.clutch, nitro, steer: d.steer, airP: (d.brake - d.gas) * 0.9 }, n = Math.max(2, Math.ceil(dt / 0.0036)), h = dt / n, ovx = v.x, ovy = v.y, ovz = v.z; for (let i = 0; i < n; i++) sub(h, inp); S.thr = keep;
+    const inp = { brake: brk, hand: d.hand, clutch: d.hold ? 1 : d.clutch, nitro, steer: d.steer, airP: (d.brake - d.gas) * 0.9 }, n = Math.max(2, Math.ceil(dt / 0.0036)), h = dt / n, ovx = v.x, ovy = v.y, ovz = v.z; S.mz = S.mk = S.kb = S.jb = S.rr = S.abs = 0; for (let i = 0; i < n; i++) sub(h, inp);
     collide(dt);
     const ax = (v.x - ovx) / dt, az = (v.z - ovz) / dt, ay = (v.y - ovy) / dt; S.gx = damp(S.gx, clamp(ax * Rt.x + az * Rt.z, -30, 30), 6, dt); S.gz = damp(S.gz, clamp(ax * F.x + az * F.z, -30, 30), 6, dt); S.bump = damp(S.bump, clamp(ay, -40, 40), 14, dt);
-    if (S.ground === 0) S.airT += dt; else { if (S.airT > 0.55) { Player.shake(0.5); Sfx.thud(0.5); Pads.rumble(0.8, 0.4, 160); if (S.airT > 1.2 && World.active && !Events.on) { const pts = Math.round(S.airT * 40) * 10; Hud.popup(p.x, p.y + 3, p.z, '+' + pts, S.airT.toFixed(1).replace('.', ',') + ' sn havada'); World.bonus(pts); } if (S.fallV < -28) slam(); } S.airT = 0; } S.fallV = v.y;
+    if (S.ground === 0) S.airT += dt; else { if (S.airT > 0.55) { Player.shake(0.5); Sfx.thud(0.5); Pads.rumble(0.8, 0.4, 160); Ffb.land(clamp(-S.fallV / 20, 0.3, 1.2)); if (S.airT > 1.2 && World.active && !Events.on) { const pts = Math.round(S.airT * 40) * 10; Hud.popup(p.x, p.y + 3, p.z, '+' + pts, S.airT.toFixed(1).replace('.', ',') + ' sn havada'); World.bonus(pts); } if (S.fallV < -28) slam(); } S.airT = 0; } S.fallV = v.y;
     /* kayma puanı */
-    if (Math.abs(S.drift) > 0.24 && sp > 11 && S.ground > 2) S.driftT += dt * sp; else if (S.driftT > 0) { if (S.driftT > 45 && World.active && !Events.on) { const pts = Math.round(S.driftT * 1.4 / 10) * 10; Hud.popup(p.x, p.y + 2.4, p.z, '+' + pts, 'KAYMA'); World.bonus(pts); } S.driftT = 0; }
+    if (S.dm && !Events.on) {
+      const ab = Math.abs(S.drift); if (ab > 0.2 && sp > 8 && S.ground > 2) { S.chain += dt; S.chainT = 1.1; S.mult = Math.min(6, 1 + Math.floor(S.chain / 2.2)); S.pts = Math.min(900, S.pts + Math.min(ab, 0.9) * sp * dt * 2.5); } else if (S.chainT > 0) { S.chainT -= dt; if (S.chainT <= 0) bank(); }
+    } else if (S.pts) { S.pts = S.chain = S.chainT = 0; S.mult = 1; }
+    if (!S.dm && Math.abs(S.drift) > 0.24 && sp > 11 && S.ground > 2) S.driftT += dt * sp; else if (S.driftT > 0) { if (S.driftT > 45 && World.active && !Events.on) { const pts = Math.round(S.driftT * 1.4 / 10) * 10; Hud.popup(p.x, p.y + 2.4, p.z, '+' + pts, 'KAYMA'); World.bonus(pts); } S.driftT = 0; }
     if (U.y < 0.35 && sp < 4 && S.ground < 3) { S.flipT += dt; if (S.flipT > 1.3) right(); } else S.flipT = 0; if (Input.take('flip')) right();
     if (p.y < WATER_Y + 1.2 && !City.isLand(p.x, p.z, p.y + 1)) { Fx.splash(p.x, p.z, 1.8); if (Events.wet()) return; P.vx = v.x; P.vz = v.z; P.vy = 0; if (Forms.impl[4]) { Forms.go(4, { force: true }); return; } }
     if (p.y < WATER_Y - 30) { p.y = 5; v.set(0, 0, 0); }
-    effects(dt, nitro); out(); Pads.force(clamp(-(W[0].fy + W[1].fy || 0) / 9500 + S.st * -0.12 * clamp(sp / 20, 0, 1) + (S.ground > 1 ? (Math.random() - 0.5) * clamp(Math.abs(S.bump) / 90, 0, 0.18) : 0), -1, 1), S.rpm / RED, dt);
+    effects(dt, nitro); out(); feel(n, sp, d.wheel ? lim : 0);
     /* silah: tavandan çıkan döner makineli */
     t1.set(0, 1.32 - CG, 0.55).applyQuaternion(q).add(p); Forms.aim(t1.x, t1.y, t1.z, 900); const ty = Math.atan2(-P.ax, -P.az), tp = Math.asin(clamp(P.ay, -1, 1)); S.turret = Forms.turnTo(S.turret, ty, 9 * dt); S.tp = damp(S.tp, clamp(tp, -0.2, 1.3), 14, dt); Player.acquire(dt); Player.arms(dt);
     if (Input.take('horn')) Sfx.horn(); if (Input.take('lights')) S.headOn = !lightsOn(); void eng;
   }
+  /* Direksiyona gelen kuvvet: ön lastiklerin kendini düzeltme torku (viraja girince sertleşir, lastik kayınca boşalır), tekerlek darbesi, zemin ve kayma titreşimi */
+  function feel(n, sp, lim) {
+    const on = W[0].on || W[1].on, sf = (o) => (o.on && p.x > 1450 && typeof Terrain !== 'undefined' && Terrain.surface ? Math.max(0, Terrain.surface(o.ax, o.az) - 1) : 0), loose = sf(W[0]) + sf(W[1]), rough = S.rr / n, abs = clamp(S.abs / n, 0, 1);
+    const und = clamp((Math.max(W[0].slip, W[1].slip) - 0.1) / 1.6, 0, 1), rear = clamp(Math.max(W[2].slip, W[3].slip) / 4, 0, 1), go = clamp(sp / 8, 0, 1);
+    const al = S.mz / n / 9100 * (1 - 0.45 * clamp(S.over / 0.25, 0, 1)); Ffb.force(al + 0.15 * S.kb / n / 9100 + clamp(S.jb / n * 0.09, -0.4, 0.4), S.rpm / RED, {
+      k: Math.abs(S.st) < 1 && S.over < 0.004 ? -S.mk / n / 9100 * lim * Save.opt.wheelGain / (Ffb.range / 2 * DEG) : 0, a: al, v: clamp((sp - 20) / 35, 0, 1),      // k: açı değişince kuvvetin ne kadar değişeceği (radyan başına)
+      road: on ? clamp(rough * 0.7, 0, 0.9) + loose * 0.15 * clamp(sp / 10, 0, 1) + 0.08 * clamp(sp / 45, 0, 1) : 0, rf: loose ? 11 + clamp(sp, 0, 40) * 0.25 : 18 + clamp(sp, 0, 60) * 0.2,
+      slip: on ? Math.max(abs * 0.9, und * 0.75 * go, rear * 0.45 * go) : rear * 0.15, sf: abs > 0.15 ? 15 : 27, eng: S.rpm > RED * 0.97 ? 1 : 0.3 + 0.35 * S.thr,
+      spring: on ? 0.35 + 0.65 * clamp(sp / 30, 0, 1) : 0.12, damp: on ? 1 - 0.5 * clamp(sp / 10, 0, 1) + 0.4 * clamp((sp - 15) / 45, 0, 1) : 0.1 });
+  }
+  function bank() { const n = Math.round(S.pts * S.mult / 10) * 10; S.pts = S.chain = S.chainT = 0; S.mult = 1; if (n < 50 || !World.active) return; Hud.popup(p.x, p.y + 2.4, p.z, '+' + fmtNum(n), 'DRİFT'); World.bonus(n); Sfx.gate2(); }
+  /* Drift modu düğmesi: X tuşu, ekrandaki düğme, direksiyonda L3, kolda sol çubuğa basma, ayarlar */
+  function mode(on, quiet) { Save.opt.drift = !!on; Save.saveOpt(); S.chain = S.pts = 0; S.mult = 1; if (quiet) return; if (on) Hud.banner('DRİFT MODU', 'Arka lastikler serbest: gaz ver, kır, kay', 'info'); else Hud.banner('YOL TUTUŞ', 'Araba yeniden yola tutunuyor', 'info'); }
   function slam() { const k = clamp(-S.fallV / 60, 0.4, 1.2); World.explode(p.x, p.y + 0.6, p.z, 16 * k, 130 * k, 1.8 * k, false); Player.shake(1.4); Hud.banner('GÖKTEN İNİŞ', '', 'good'); }
   function right() { S.flipT = 0; e.setFromQuaternion(q); const y = Math.atan2(-F.x, -F.z); e.set(0, y, 0); q.setFromEuler(e); p.y = City.floorAt(p.x, p.z, p.y + 1) + CG + 0.4; v.multiplyScalar(0.2); w.set(0, 0, 0); basis(); }
-  function shift(k, quiet) { const g = clamp(S.gear + k, -1, 7); if (g === S.gear) return; S.gear = g; S.shiftT = k > 0 ? 0.09 : 0.06; if (!quiet || S.manual) Sfx.shift(S.thr > 0.7 && k > 0); }
+  function shift(k, quiet) { const g = clamp(S.gear + k, -1, 7); if (g === S.gear) return; S.gear = g; S.shiftT = k > 0 ? 0.09 : 0.06; if (!quiet || S.manual) Sfx.shift(S.thr > 0.7 && k > 0); if (k > 0 && S.thr > 0.6) Ffb.land(0.12); }
   const lightsOn = () => (S.headOn === null ? Sky.st.night > 0.25 || (Gfx.preset && Gfx.preset.rain > 0.2) : S.headOn);
   function out() { const P = Player, sp = v.length(); P.pos.copy(p); P.quat.copy(q); P.x = p.x; P.y = p.y; P.z = p.z; P.fx = F.x; P.fy = F.y; P.fz = F.z; P.fwd.copy(F); P.up.copy(U); P.right.copy(Rt); P.vx = v.x; P.vy = v.y; P.vz = v.z; P.speed = sp; P.pitchDeg = Math.asin(clamp(F.y, -1, 1)) / DEG; P.rollDeg = Math.atan2(-Rt.y, U.y) / DEG; P.braking = S.brk > 0.1; }
 
@@ -121,7 +161,7 @@ const Car = (() => {
 
   /* ---------------- giriş ---------------- */
   function enter(o) {
-    p.set(o.x, o.y, o.z); const g = City.floorAt(o.x, o.z, o.y + 1); if (p.y < g + CG + 0.1) p.y = g + CG + 0.25; e.set(0, o.yaw, 0); q.setFromEuler(e); basis(); const sp = Math.min(95, Math.hypot(o.vx, o.vz)); v.set(o.vx, clamp(o.vy, -60, 20), o.vz); if (sp > 3 && v.dot(F) < 0) v.set(0, v.y, 0); w.set(0, 0, 0);
+    Input.take('drift'); S.pts = S.chain = S.chainT = S.be = S.bd = S.cut2 = S.espT = 0; S.mult = 1; p.set(o.x, o.y, o.z); const g = City.floorAt(o.x, o.z, o.y + 1); if (p.y < g + CG + 0.1) p.y = g + CG + 0.25; e.set(0, o.yaw, 0); q.setFromEuler(e); basis(); const sp = Math.min(95, Math.hypot(o.vx, o.vz)); v.set(o.vx, clamp(o.vy, -60, 20), o.vz); if (sp > 3 && v.dot(F) < 0) v.set(0, v.y, 0); w.set(0, 0, 0);
     S.gear = clamp(1 + Math.floor(sp / 14), 1, 7); S.manual = false; S.rpm = 3000; S.thr = 0; S.st = 0; S.ang = 0; S.airT = 0; S.fallV = 0; S.driftT = 0; S.turret = o.yaw; for (const k of W) { k.gs = null; k.om = sp / R; k.comp = 0.05; k.sk.on = false; } out(); Player.muzzle = gun;
   }
   let side = 1;
@@ -178,7 +218,7 @@ const Car = (() => {
   function cam(dt) {
     const c = Gfx.camera, sp = v.length(), l = Input.glance(), back = Input.held('back'); lx = damp(lx, back ? Math.PI : -l.x * 2.6, 7, dt); ly = damp(ly, l.y * 0.6, 6, dt); outsideOK();
     if (Player.cam === 2) { t1.set(0, 1.34 - CG, -0.6).applyQuaternion(q).add(p); c.position.copy(t1); c.up.copy(U); t2.copy(F).multiplyScalar(Math.cos(lx)).addScaledVector(Rt, -Math.sin(lx)).multiplyScalar(20).add(t1); c.lookAt(t2); Forms.rig.fov(dt, 66 + clamp(sp * 0.16, 0, 14)); return; }
-    const vy = sp > 4 && S.gear >= 0 ? Math.atan2(-(v.x * 0.55 / sp + F.x), -(v.z * 0.55 / sp + F.z)) : Math.atan2(-F.x, -F.z), up = U.y > 0; cy = Forms.wrap(cy + Forms.wrap((up ? vy : cy) - cy) * (1 - Math.exp(-(4.4 + sp * 0.03) * dt))); const yaw = cy + lx, d = 6.0 + clamp(sp * 0.012, 0, 0.9) + (Player.boosting ? 0.5 : 0) - clamp(S.gz * 0.02, -0.3, 0.3);
+    S.cv = damp(S.cv || 0.55, S.dm ? 1.9 : 0.55, 3, dt); const kv = S.cv / Math.max(sp, 1), vy = sp > 4 && S.gear >= 0 ? Math.atan2(-(v.x * kv + F.x), -(v.z * kv + F.z)) : Math.atan2(-F.x, -F.z), up = U.y > 0; cy = Forms.wrap(cy + Forms.wrap((up ? vy : cy) - cy) * (1 - Math.exp(-(4.4 + sp * 0.03) * dt))); const yaw = cy + lx, d = 6.0 + clamp(sp * 0.012, 0, 0.9) + (Player.boosting ? 0.5 : 0) - clamp(S.gz * 0.02, -0.3, 0.3);
     Forms.rig.yaw = yaw; Forms.rig.pitch = damp(Forms.rig.pitch, 0.145 + ly + (S.ground === 0 ? 0.08 : 0), 6, dt); hy = damp(hy, p.y, S.ground ? 14 : 9, dt); if (Math.abs(hy - p.y) > 2.5) hy = p.y + Math.sign(hy - p.y) * 2.5; Forms.rig.place(dt, p.x, hy + 1.12, p.z, d, 0, 40); Forms.rig.fov(dt, 60 + clamp(sp * 0.2, 0, 17) + (Player.boosting ? 7 : 0));
     const j = clamp((sp - 45) / 60, 0, 1) * 0.018; c.position.x += (Math.random() - 0.5) * j; c.position.y += (Math.random() - 0.5) * j;
   }
@@ -188,7 +228,7 @@ const Car = (() => {
     const by = clamp(-S.bump * 0.0012, -0.025, 0.025); t1.set(-0.36 + hx, 1.0 - CG + by, 0.13 + hz).applyQuaternion(q).add(p); c.position.copy(t1); e.set(ly - 0.045 + clamp(-S.gz * 0.0016, -0.03, 0.03), lx, clamp(-S.gx * 0.0022, -0.04, 0.04)); dq.setFromEuler(e); c.quaternion.copy(q).multiply(dq); c.up.copy(U); Forms.rig.fov(dt, 68 + clamp(sp * 0.1, 0, 8)); Forms.rig.yaw = Math.atan2(-F.x, -F.z); cy = Forms.rig.yaw;
   }
 
-  const O = { build, enter, step, cam, eye, pose, inside, S, W, size: 1, camD: 6, spaceFire: false, fuelName: 'Nitro', names: ['TOP', 'ROKET', 'FÜZE', ''], hint: 'W/S gaz ve fren · A/D direksiyon · Boşluk el freni · Shift nitro · Sol tık ateş · C iç kamera · 1-9 makine',
-    gauge(k) { if (Player.cam !== 1) k.dial(Math.round(v.length() * 3.6), 'km/sa', S.rpm / RED, S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear)); }, cube: 0.17, restY: CG - 0.02, v, q, p, F, paint(i) { Save.opt.paint = i; if (mat) mat.userData.L.uPaint.value.set(PAINTS[i]); }, PAINTS, get gearTxt() { return S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear); }, get rpmK() { return S.rpm / RED; }, leave() { Sfx.motor(null); Sfx.tyres(0, 0); Gfx.fx.blur = 0; Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Pads.relax(); } };
+  const O = { build, enter, step, mode, cam, eye, pose, inside, S, W, size: 1, camD: 6, spaceFire: false, fuelName: 'Nitro', names: ['TOP', 'ROKET', 'FÜZE', ''], hint: 'W/S gaz ve fren · A/D direksiyon · Boşluk el freni · X drift modu · Shift nitro · Sol tık ateş · C iç kamera · 1-9 makine',
+    gauge(k) { if (Player.cam !== 1) k.dial(Math.round(v.length() * 3.6), 'km/sa', S.rpm / RED, S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear)); }, cube: 0.17, restY: CG - 0.02, v, q, p, F, paint(i) { Save.opt.paint = i; if (mat) mat.userData.L.uPaint.value.set(PAINTS[i]); }, PAINTS, get gearTxt() { return S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear); }, get rpmK() { return S.rpm / RED; }, leave() { Sfx.motor(null); Sfx.tyres(0, 0); Gfx.fx.blur = 0; Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Ffb.relax(); } };
   Forms.add('car', O); return O;
 })();

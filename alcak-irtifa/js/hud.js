@@ -19,11 +19,12 @@ const Hud = (() => {
   const IDS = ['flightUi', 'hudMission', 'hudMissionTag', 'hudMissionText', 'hudMissionCount', 'hudThreatPips', 'hudScore', 'chipCombo', 'chipComboTxt', 'chipLow', 'chipCloud', 'chipBase',
     'hudBanner', 'hudBannerTitle', 'hudBannerSub', 'hudBoss', 'hudBossT', 'hudBossFill', 'hudFocus', 'hudFocusName', 'hudFocusFill',
     'hudHullFill', 'hudHullN', 'hudFuelFill', 'hudHull', 'hudFuel', 'slotGun', 'slotRocket', 'slotMissile', 'slotBomb', 'slotRocketN', 'slotMissileN', 'slotBombN',
-    'slotRocketLoad', 'slotMissileLoad', 'slotBombLoad', 'popups', 'hudVignette', 'hudHint', 'formBar', 'slotGunN', 'slotGunLoad', 'slotGunT', 'slotRocketT', 'slotMissileT', 'slotBombT', 'hudFuelT', 'hudCam', 'tRocket', 'tMissile', 'tBomb', 'tBoost', 'tUp', 'tEvent'];
+    'slotRocketLoad', 'slotMissileLoad', 'slotBombLoad', 'popups', 'hudVignette', 'hudHint', 'formBar', 'slotGunN', 'slotGunLoad', 'slotGunT', 'slotRocketT', 'slotMissileT', 'slotBombT', 'hudFuelT', 'hudCam', 'tRocket', 'tMissile', 'tBomb', 'tBoost', 'tUp', 'tEvent', 'btnDrift', 'tDrift', 'drBox', 'drNeedle', 'drAng', 'drRow', 'drPts', 'drMul', 'drFill'];
 
   function init() {
     cv = $('hud'); ctx = cv.getContext('2d');
     for (const id of IDS) el[id] = $(id);
+    for (const id of ['btnDrift', 'tDrift']) { for (const t of ['mousedown', 'pointerdown', 'touchstart']) el[id].addEventListener(t, (e) => e.stopPropagation(), { passive: true }); el[id].addEventListener('click', () => { el[id].blur(); if (Game.state === 'play' && Player.form === 1) Input.press('drift'); }); }
     for (let i = 0; i < 14; i++) {
       const d = document.createElement('div');
       d.className = 'pop';
@@ -230,6 +231,13 @@ const Hud = (() => {
     const g = (id, s) => { show(id, !last[s + '.gone']); cls(id, 'off', !!last[s + '.off'] || !!last[s + '.empty']); };
     g('tRocket', 'slotRocket'); g('tMissile', 'slotMissile'); g('tBomb', 'slotBomb'); const e = Events.prompt; show('tEvent', !!e); if (e) set('tEvent', e);
   }
+  /* Drift düğmesi, kayma açısı ve puan zinciri */
+  function drift() {
+    const S = Car.S, on = Save.opt.drift || S.dm, d = clamp(-S.drift * 57.3, -58, 58), free = !Events.on; cls('btnDrift', 'on', on); cls('tDrift', 'on', on); if (last.drP !== on) { last.drP = on; el.btnDrift.setAttribute('aria-pressed', on); }
+    show('drBox', on && !Input.touch); if (!on || Input.touch) return;
+    const r = Math.round(d); if (last.drR !== r) { last.drR = r; el.drNeedle.setAttribute('transform', 'rotate(' + r + ' 100 92)'); set('drAng', Math.abs(r) + '°'); }
+    show('drRow', free); if (free) { set('drPts', fmtNum(Math.round(S.pts / 10) * 10)); set('drMul', '×' + S.mult); } sty('drFill', '--v', free ? clamp(S.chainT / 1.1, 0, 1).toFixed(2) : '0'); cls('drBox', 'hot', S.chain > 0);
+  }
   function camName(i) { camT = 1.6; set('hudCam', CAMS[i]); show('hudCam', true); }
   function hint(seconds) { hintT = seconds; }
 
@@ -332,7 +340,7 @@ const Hud = (() => {
     slot('Missile', P.msMax, P.ms, P.msT, Save.stat('missile'), sl && sl[1]);
     slot('Bomb', P.bmMax, P.bm, P.bmT, Save.stat('bomb'), F ? (sl && sl[2]) || 'yok' : null);
     if (formT > 0) formT -= 0.08; cls('formBar', 'open', formT > 0); if (camT > 0) { camT -= 0.08; if (camT <= 0) show('hudCam', false); }
-    cls('slotGun', 'fire', P.gunFlash > 0); document.body.classList.toggle('ev-calm', Events.on && Events.calm()); if (Input.touch) touchState();
+    if (P.form === 1) drift(); cls('slotGun', 'fire', P.gunFlash > 0); document.body.classList.toggle('ev-calm', Events.on && Events.calm()); if (Input.touch) touchState();
 
     const boss = World.boss || (typeof Colossus !== 'undefined' && Colossus.S.on && Colossus.S.e && Colossus.S.e.alive ? Colossus.S.e : null); if (boss) set('hudBossT', boss.kind === 'colossus' ? 'ÇELİK DEV' : 'ZEPLİN');
     show('hudBoss', !!boss);
