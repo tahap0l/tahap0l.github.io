@@ -187,5 +187,6 @@ const Events = (() => {
   /* silahın hiç kullanılmadığı etkinlik: silah levhaları gizlenir */
   const calm = () => E.on && ((E.def.form === 1 || !!E.def.race) && !(E.def.race && E.def.race.arms));
   const noArms = () => E.on && (E.phase !== 'run' || ((E.def.form === 1 || E.def.race) && !(E.def.race && E.def.race.arms))), noDamage = () => E.on && (!!E.def.race || E.def.form === 1 || E.def.id === 'kacirma' || E.phase !== 'run');
-  return { pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
+  const beams = (v) => { if (cols) cols.visible = v; };
+  return { beams, pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
 })();

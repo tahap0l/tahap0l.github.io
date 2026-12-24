@@ -36,9 +36,11 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 
 | | |
 |---|---|
-| ![Dağ yarışı](gorseller/yaris.jpg) | ![Gece şehirde UFO](gorseller/ufo.jpg) |
-| ![Yağmurlu gece](gorseller/gece.jpg) | ![Kokpit](gorseller/kokpit.jpg) |
-| ![Ejder](gorseller/ejder.jpg) | ![Tekne yarışı](gorseller/tekne.jpg) |
+| ![Büyük Ödül yarışı](gorseller/yaris.jpg) | ![Kaput kamerası](gorseller/kaput.jpg) |
+| ![Gece şehir](gorseller/gece.jpg) | ![Gece şehirde UFO](gorseller/ufo.jpg) |
+| ![Kartal Köprüsü](gorseller/kopru.jpg) | ![Köprüde hava savunma](gorseller/savunma.jpg) |
+| ![Ejder](gorseller/ejder.jpg) | ![Kokpit](gorseller/kokpit.jpg) |
+| ![Denizaltı](gorseller/derin.jpg) | ![Tekne yarışı](gorseller/tekne.jpg) |
 
 ## Temel tuşlar
 

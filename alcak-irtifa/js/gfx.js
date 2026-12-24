@@ -231,7 +231,7 @@ const Gfx = (() => {
       float hc = dot( hl, uHeadD ), hk = smoothstep( 0.80, 0.985, hc ) * 0.55 + smoothstep( 0.955, 0.998, hc ) * 1.6;
       float hg = dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), - hl ), hf = smoothstep( -0.02, 0.05, hg );          // yüzeyin gerçek eğimi: sığ açıda pürüzlerin ortalaması alınır
       float hn = hf * ( 0.13 + 0.8 * mix( max( hg, 0.0 ) + 0.07, max( dot( geometryNormal, - hl ), 0.0 ), 0.18 + 0.82 * smoothstep( 0.03, 0.28, hg ) ) );
-      vec3 hv = uHeadC * ( uHeadP.w * hk * hn * smoothstep( 210.0, 40.0, hd ) / ( 1.0 + hd * hd * 0.0007 ) );
+      float he = uHeadP.w * hk * hn * smoothstep( 210.0, 40.0, hd ) / ( 1.0 + hd * hd * 0.0007 ); vec3 hv = uHeadC * ( he * 1.25 / ( 1.0 + he * 0.5 ) );
       reflectedLight.directDiffuse += material.diffuseColor * hv;
       #if defined( RE_IndirectSpecular )
         vec3 hh = normalize( geometryViewDir - hl ); reflectedLight.directSpecular += hv * hf * material.specularColor * pow( max( dot( geometryNormal, hh ), 0.0 ), mix( 260.0, 8.0, material.roughness ) ) * mix( 9.0, 0.6, material.roughness );
@@ -549,10 +549,10 @@ const Gfx = (() => {
     float lin(float d) { return 2.0 * uNF.x * uNF.y / (uNF.y + uNF.x - (d * 2.0 - 1.0) * (uNF.y - uNF.x)); }
     float coc(float z) { return min(abs(uAp * (1.0 - uFoc / z)), 1.0) * uMax; }
     void main() {
-      float zc = lin(texture2D(tDepth, vUv).r), c0 = coc(zc), w = 1.0, r = 1.2, a = 6.2831853 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))); vec3 s = min(texture2D(tSrc, vUv).rgb, vec3(7.0));
+      float zc = lin(texture2D(tDepth, vUv).r), c0 = coc(zc), w = 1.0, sk = min(1.15, uMax * uMax / 310.0), r = min(1.2, uMax * 0.09), a = 6.2831853 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))); vec3 s = min(texture2D(tSrc, vUv).rgb, vec3(7.0));
       for (int i = 0; i < 190; i++) {
         if (r > uMax) break; vec2 u = vUv + vec2(cos(a), sin(a)) * r * uTexel; float z = lin(texture2D(tDepth, u).r), c = coc(z); if (z > zc) c = min(c, c0 * 2.0);
-        s += mix(s / w, min(texture2D(tSrc, u).rgb, vec3(7.0)), smoothstep(r - 1.0, r + 1.0, c)); w += 1.0; a += 2.3999632; r += 1.15 / r;
+        s += mix(s / w, min(texture2D(tSrc, u).rgb, vec3(7.0)), smoothstep(r - 1.0, r + 1.0, c)); w += 1.0; a += 2.3999632; r += sk / r;
       }
       gl_FragColor = vec4(s / w, 1.0);
     }`;

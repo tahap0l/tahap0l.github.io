@@ -18,10 +18,10 @@ const Photo = (() => {
 
   function enter() {
     const c = Gfx.camera, P = Player; if (P.cam !== 0) { S.cam = P.cam; P.cam = 0; Player.visuals(Gfx.time, 0.016); for (let i = 0; i < 90; i++) Player.camera(1 / 60); } else S.cam = 0;
-    Player.visuals(Gfx.time, 0.0001); e.setFromQuaternion(c.quaternion); S.yaw = e.y; S.pitch = e.x; S.roll = e.z; S.fov = c.fov; S.vx = S.vy = S.vz = 0; S.auto = true; S.on = true; Gfx.fx.blur = 0;
+    Player.visuals(Gfx.time, 0.0001); e.setFromQuaternion(c.quaternion); S.yaw = e.y; S.pitch = e.x; S.roll = e.z; S.fov = c.fov; S.vx = S.vy = S.vz = 0; S.auto = true; S.on = true; Gfx.fx.blur = 0; Events.beams(false);
     for (const k in keys) keys[k] = false; $('photo').hidden = false; $('photo').classList.remove('bare'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); label(); say(Input.touch ? 'Parmağınla sürükle, beğendiğin anda Çek düğmesine bas' : 'Kamera serbest. Beğendiğin anda Boşluk tuşuna bas');
   }
-  function leave() { S.on = false; $('photo').hidden = true; $('gl').style.filter = ''; Gfx.fx.dof = 0; Gfx.camera.up.set(0, 1, 0); Player.cam = S.cam || 0; }
+  function leave() { S.on = false; Events.beams(true); $('photo').hidden = true; $('gl').style.filter = ''; Gfx.fx.dof = 0; Gfx.camera.up.set(0, 1, 0); Player.cam = S.cam || 0; }
 
   function tick(dt) {
     const c = Gfx.camera, k = (a, b) => (keys[a] || keys[b] ? 1 : 0), p = Pads.S.on && Pads.S.kind !== 'wheel' ? Pads.S : null, sp = (keys.ShiftLeft || keys.ShiftRight ? 90 : keys.AltLeft || keys.ControlLeft ? 2 : 14);

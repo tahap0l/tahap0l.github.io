@@ -177,7 +177,7 @@ const Car = (() => {
   let cy = 0, lx = 0, ly = 0, hx = 0, hy = 0, hz = 0;
   function cam(dt) {
     const c = Gfx.camera, sp = v.length(), l = Input.glance(), back = Input.held('back'); lx = damp(lx, back ? Math.PI : -l.x * 2.6, 7, dt); ly = damp(ly, l.y * 0.6, 6, dt); outsideOK();
-    if (Player.cam === 2) { t1.set(0, 0.98 - CG, -0.75).applyQuaternion(q).add(p); c.position.copy(t1); c.up.copy(U); t2.copy(F).multiplyScalar(Math.cos(lx)).addScaledVector(Rt, -Math.sin(lx)).multiplyScalar(20).add(t1); c.lookAt(t2); Forms.rig.fov(dt, 66 + clamp(sp * 0.16, 0, 14)); return; }
+    if (Player.cam === 2) { t1.set(0, 1.34 - CG, -0.6).applyQuaternion(q).add(p); c.position.copy(t1); c.up.copy(U); t2.copy(F).multiplyScalar(Math.cos(lx)).addScaledVector(Rt, -Math.sin(lx)).multiplyScalar(20).add(t1); c.lookAt(t2); Forms.rig.fov(dt, 66 + clamp(sp * 0.16, 0, 14)); return; }
     const vy = sp > 4 && S.gear >= 0 ? Math.atan2(-(v.x * 0.55 / sp + F.x), -(v.z * 0.55 / sp + F.z)) : Math.atan2(-F.x, -F.z), up = U.y > 0; cy = Forms.wrap(cy + Forms.wrap((up ? vy : cy) - cy) * (1 - Math.exp(-(4.4 + sp * 0.03) * dt))); const yaw = cy + lx, d = 6.0 + clamp(sp * 0.012, 0, 0.9) + (Player.boosting ? 0.5 : 0) - clamp(S.gz * 0.02, -0.3, 0.3);
     Forms.rig.yaw = yaw; Forms.rig.pitch = damp(Forms.rig.pitch, 0.145 + ly + (S.ground === 0 ? 0.08 : 0), 6, dt); hy = damp(hy, p.y, S.ground ? 14 : 9, dt); if (Math.abs(hy - p.y) > 2.5) hy = p.y + Math.sign(hy - p.y) * 2.5; Forms.rig.place(dt, p.x, hy + 1.12, p.z, d, 0, 40); Forms.rig.fov(dt, 60 + clamp(sp * 0.2, 0, 17) + (Player.boosting ? 7 : 0));
     const j = clamp((sp - 45) / 60, 0, 1) * 0.018; c.position.x += (Math.random() - 0.5) * j; c.position.y += (Math.random() - 0.5) * j;
