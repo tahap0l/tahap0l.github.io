@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Alçak İrtifa</title>
+<meta name="description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder ve UFO arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Alçak İrtifa">
+<meta property="og:description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder ve UFO arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
+<meta property="og:url" content="https://tahap0l.github.io/alcak-irtifa/">
+<meta property="og:image" content="https://tahap0l.github.io/alcak-irtifa/gorseller/duello.jpg">
+<meta property="og:locale" content="tr_TR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="Alçak İrtifa, tarayıcıda oynanan üç boyutlu bir uçuş, sürüş ve çatışma oyunu. Oyuncu jetle havalanır; oyun sürerken araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder ya da UFO olur. Dron sürüsünün işgal ettiği gerçekçi bir şehirde hedefleri vurup puan toplar, piste inip uçağını yükseltir. Kartal Adası'ndaki dağ yolunda yarışlar, tekne yarışı, halka parkuru, kayma gösterisi ve makinelere özel savaş sınavlarından oluşan on dört etkinlik vardır. Direksiyon seti, oyun kolu, fare, klavye ve dokunmatik ekranla oynanır; arcade uçuş simülatörü, araba yarışı ve hava savaşı oyunu olarak da bilinir.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2315171a'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23ffc914' stroke-width='2'/%3E%3Cpath d='M16 7l3 9h6l-9 3-9-3h6z' fill='%23ffc914'/%3E%3Crect x='14.5' y='19' width='3' height='6' fill='%23ffc914'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Big+Shoulders+Stencil:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Düzen fikri: pist işaret levhaları. Siyah zemin + sarı yazı = bulunduğun yer/bilgi, sarı zemin + siyah yazı = gidilecek yön/eylem,
+     kırmızı zemin + beyaz yazı = kilitli/tehlike. 3B sahne her ekranın arkasında görünür kalır. Tek (koyu) tema bilinçli bir seçimdir. */
+  --asfalt: #15171a;
+  --asfalt-2: #22262b;
+  --asfalt-3: #2e3339;
+  --levha: #0c0d0f;
+  --cizgi: #f4f1e8;
+  --tabela: #ffc914;
+  --zorunlu: #d8352a;
+  --gok: #7fd4e8;
+  --soluk: #99a0a8;
+  --f-display: "Big Shoulders Stencil", "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Barlow Semi Condensed", "Segoe UI", system-ui, sans-serif;
+  --f-num: "B612 Mono", ui-monospace, Consolas, monospace;
+  --r: 3px;
+  --pad: clamp(16px, 2.4vw, 30px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--asfalt); color: var(--cizgi);
+  font: 500 15px/1.35 var(--f-body); letter-spacing: .01em;
+  overflow: hidden; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gok); outline-offset: 2px; }
+[hidden] { display: none !important; }
+h1, h2, p { margin: 0; }
+kbd {
+  font: 700 11.5px/1 var(--f-body); letter-spacing: .03em; padding: 3px 5px 2px; border: 1px solid rgba(244,241,232,.45); border-radius: 2px;
+  color: var(--cizgi); background: rgba(12,13,15,.6); white-space: nowrap;
+}
+.num { font-family: var(--f-body); font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(244,241,232,.78); }
+.dim { color: var(--soluk); font-size: 13.5px; }
+
+#stage { position: fixed; inset: 0; overflow: hidden; touch-action: none; background: var(--asfalt); }
+#gl, #hud { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { pointer-events: auto; }
+body.playing #hud { cursor: none; }
+
+/* ---------- ortak parçalar ---------- */
+.bar { position: relative; height: 8px; background: rgba(12,13,15,.7); border: 1px solid rgba(244,241,232,.35); border-radius: 1px; overflow: hidden; }
+.bar > i { position: absolute; inset: 0; background: var(--tabela); transform-origin: 0 50%; transform: scaleX(var(--v, 1)); }
+.plate { background: var(--levha); border: 2px solid var(--tabela); border-radius: var(--r); color: var(--tabela); }
+.btn {
+  background: transparent; border: 1.5px solid rgba(244,241,232,.55); border-radius: var(--r); color: var(--cizgi);
+  padding: 9px 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; font-size: 13.5px;
+}
+.btn:hover { border-color: var(--cizgi); background: rgba(244,241,232,.08); }
+.btn-dir {
+  background: var(--tabela); border: 0; border-radius: var(--r); color: #111; padding: 10px 18px;
+  font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 14px;
+}
+.btn-dir:hover { background: #ffd84a; }
+.keys { height: 26px; width: 100%; background: repeating-linear-gradient(90deg, var(--cizgi) 0 9px, transparent 9px 18px); opacity: .92; }
+
+/* ---------- uçuş göstergeleri ---------- */
+#flightUi { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.75); }
+#hudVignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(216,53,42,0) 45%, rgba(216,53,42,.7) 100%); }
+.hud-tl { position: absolute; left: 16px; top: 14px; display: flex; flex-direction: column; gap: 8px; max-width: min(42vw, 420px); }
+#hudMission { display: flex; align-items: stretch; gap: 0; text-shadow: none; overflow: hidden; }
+#hudMission.flash { background: var(--tabela); color: #111; }
+.plate-tag { background: var(--tabela); color: #111; font: 700 14px/1 var(--f-display); letter-spacing: .08em; padding: 8px 9px 6px; white-space: nowrap; display: flex; align-items: center; }
+#hudMissionText { padding: 6px 10px; color: var(--cizgi); font-weight: 600; flex: 1; line-height: 1.2; align-self: center; }
+#hudMission.flash #hudMissionText { color: #111; }
+#hudMissionCount { padding: 6px 10px 6px 0; font-weight: 700; align-self: center; }
+#hudMissionCount:empty { display: none; }
+#hudThreat { display: flex; align-items: center; gap: 8px; }
+#hudThreatPips { display: flex; gap: 3px; }
+#hudThreatPips i { width: 9px; height: 13px; background: rgba(12,13,15,.6); border: 1px solid rgba(244,241,232,.4); transform: skewX(-14deg); }
+#hudThreatPips i.on { background: var(--zorunlu); border-color: #ff7a6c; }
+.hud-tr { position: absolute; right: 16px; top: 12px; text-align: right; }
+#hudScore { font-size: clamp(26px, 3.4vw, 40px); font-weight: 700; line-height: 1.05; color: var(--cizgi); }
+.chips { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; margin-top: 6px; }
+.chip {
+  position: relative; display: none; font: 700 14px/1 var(--f-display); letter-spacing: .08em; padding: 6px 9px 5px;
+  border-radius: 2px; text-shadow: none;
+}
+.chip.on { display: inline-block; }
+#chipCombo { background: var(--tabela); color: #111; }
+#chipCombo::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #111; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); opacity: .55; }
+#chipLow { background: var(--levha); color: var(--tabela); border: 1.5px solid var(--tabela); }
+#chipBase { background: var(--gok); color: #0c1a1f; }
+#chipBase.bad { background: var(--zorunlu); color: #fff; }
+#hudBanner {
+  position: absolute; left: 50%; top: clamp(74px, 13vh, 120px); transform: translate(-50%, -10px); opacity: 0; transition: opacity .22s, transform .22s;
+  text-align: center; padding: 9px 22px 7px; border-radius: var(--r); text-shadow: none; min-width: 220px; max-width: 86vw;
+  background: var(--levha); border: 2px solid var(--tabela); color: var(--tabela);
+}
+#hudBanner.on { opacity: 1; transform: translate(-50%, 0); }
+#hudBanner.good { background: var(--tabela); color: #111; border-color: var(--tabela); }
+#hudBanner.warn { background: var(--zorunlu); color: #fff; border-color: #fff; }
+#hudBannerTitle { font: 900 clamp(22px, 3vw, 32px)/1 var(--f-display); letter-spacing: .06em; }
+#hudBannerSub { font-weight: 600; font-size: 14.5px; margin-top: 3px; }
+#hudBannerSub:empty { display: none; }
+#hudBoss, #hudFocus { position: absolute; left: 50%; transform: translateX(-50%); width: min(340px, 56vw); text-align: center; }
+#hudBoss { top: 52px; }
+body.in-event #hudBoss { top: 74px; }
+#hudBoss .bar > i { background: var(--zorunlu); }
+#hudBoss .bar { height: 10px; margin-top: 3px; }
+#hudFocus { bottom: 88px; width: min(220px, 44vw); }
+#hudFocus .bar { height: 5px; margin-top: 3px; }
+#hudFocus .bar > i { background: var(--cizgi); }
+.hud-bl { position: absolute; left: 16px; bottom: 16px; width: min(250px, 44vw); display: flex; flex-direction: column; gap: 7px; }
+.meter { display: grid; grid-template-columns: 82px 1fr auto; align-items: center; gap: 8px; }
+.meter .num { font-size: 13px; font-weight: 700; min-width: 30px; text-align: right; }
+#hudHull.low .bar > i { background: var(--zorunlu); }
+#hudFuel .bar > i { background: var(--gok); }
+#hudFuel.burn .bar { border-color: var(--gok); }
+.hud-br { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 6px; text-shadow: none; }
+.slot {
+  position: relative; width: 74px; padding: 7px 6px 6px; background: rgba(12,13,15,.78); border: 1.5px solid rgba(244,241,232,.4); border-radius: var(--r);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: hidden;
+}
+.slot b { font: 700 13px/1 var(--f-display); letter-spacing: .1em; color: var(--tabela); }
+.slot .num { font-size: 15px; font-weight: 700; }
+.slot.off { opacity: .45; }
+.slot.empty { border-color: var(--zorunlu); }
+.slot.fire { border-color: var(--tabela); }
+.slot .load { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--gok); transform-origin: 0 50%; transform: scaleX(var(--v, 0)); }
+.slot.gone { display: none; }
+/* biçim şeridi: siyah levhada makine adları; kullanılan sarı */
+#formBar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 4px; text-shadow: none; }
+#formBar .fm { display: none; align-items: center; gap: 6px; padding: 6px 8px 5px; background: var(--levha); border: 1.5px solid rgba(255,201,20,.55); border-radius: 2px; color: var(--tabela); }
+#formBar .fm b { font: 700 13px/1 var(--f-display); letter-spacing: .07em; white-space: nowrap; }
+#formBar .fm kbd { border: 0; background: none; color: inherit; padding: 0; opacity: .8; }
+#formBar .fm.sel { display: flex; background: var(--tabela); color: #111; border-color: var(--tabela); }
+#formBar.open .fm:not(.no) { display: flex; }
+#hudCam { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); font: 700 14px/1 var(--f-display); letter-spacing: .1em; color: var(--gok); }
+#hudHint {
+  position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); background: rgba(12,13,15,.8); border: 1px solid rgba(244,241,232,.3);
+  padding: 7px 14px; border-radius: var(--r); font-size: 14px; font-weight: 600; white-space: nowrap; text-shadow: none; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
+}
+#popups { position: absolute; inset: 0; overflow: hidden; }
+.pop { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; will-change: transform, opacity; }
+.pop b { display: block; font: 700 21px/1 var(--f-body); font-variant-numeric: tabular-nums; color: var(--tabela); }
+.pop span { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.pop.low b::after { content: " ×1,5"; font-size: 12px; color: var(--cizgi); }
+
+/* ---------- dokunmatik kumanda ---------- */
+#touchUi { position: absolute; inset: 0; display: none; pointer-events: none; }
+body.touch.playing #touchUi { display: block; }
+body.touch #formBar, body.touch .hud-br, body.touch #hudHint, body.touch .meter kbd { display: none; }
+body.touch .hud-bl { left: 50%; bottom: 12px; transform: translateX(-50%); width: min(220px, 40vw); }
+body.touch .chips { position: absolute; right: calc(100% + 12px); top: 2px; margin: 0; white-space: nowrap; }
+#tJoy {
+  position: absolute; left: 14px; bottom: 14px; width: 150px; height: 150px; border-radius: 50%; pointer-events: auto; touch-action: none;
+  background: rgba(12,13,15,.35); border: 1.5px solid rgba(244,241,232,.4);
+}
+#tKnob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; border-radius: 50%; transform: translate(-50%,-50%); background: rgba(244,241,232,.6); border: 2px solid #111; }
+.tbtn {
+  position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 2px solid #111; background: rgba(255,201,20,.82); color: #111;
+  font: 700 13px/1 var(--f-display); letter-spacing: .06em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0;
+}
+.tbtn small { font: 700 10px/1 var(--f-body); }
+.tbtn:active { background: #fff; }
+#tFire { right: 16px; bottom: 18px; width: 86px; height: 86px; font-size: 17px; }
+#tRocket { right: 112px; bottom: 14px; width: 60px; height: 60px; }
+#tMissile { right: 100px; bottom: 82px; width: 60px; height: 60px; }
+#tBomb { right: 30px; bottom: 114px; width: 60px; height: 60px; }
+#tBoost { left: 176px; bottom: 16px; width: 62px; height: 62px; background: rgba(127,212,232,.85); }
+#tForm { right: 168px; bottom: 82px; width: 60px; height: 60px; background: var(--levha); color: var(--tabela); border-color: var(--tabela); font-size: 12px; }
+#tPause, #tCam, #tBase { top: 96px; width: 42px; height: 42px; border-radius: var(--r); background: rgba(12,13,15,.7); color: var(--cizgi); border: 1.5px solid rgba(244,241,232,.5); }
+#tPause { left: 16px; } #tCam { left: 66px; } #tBase { left: 116px; color: var(--gok); border-color: var(--gok); }
+
+/* ---------- hangar ---------- */
+.overlay { position: absolute; inset: 0; }
+#hangar, #service { display: grid; grid-template-columns: minmax(330px, 410px) minmax(0, 1fr) minmax(370px, 480px); overflow: hidden; }
+.hg-left, .hg-right { padding: var(--pad); display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.hg-left { background: linear-gradient(90deg, rgba(21,23,26,.95) 0%, rgba(21,23,26,.9) 78%, rgba(21,23,26,0) 100%); padding-right: calc(var(--pad) + 26px); }
+.hg-right { background: linear-gradient(270deg, rgba(21,23,26,.95) 0%, rgba(21,23,26,.9) 78%, rgba(21,23,26,0) 100%); padding-left: calc(var(--pad) + 26px); }
+.hg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: var(--asfalt-3) transparent; padding-right: 2px; }
+.brand, .hg-foot, .hg-head { flex: none; }
+.hg-foot { display: grid; gap: 10px; }
+.brand-kicker { font: 700 13px/1 var(--f-display); letter-spacing: .2em; color: var(--tabela); }
+.brand h1 { font: 900 clamp(44px, 9.6vh, 96px)/.86 var(--f-display); letter-spacing: .01em; margin: 8px 0 10px; color: var(--cizgi); }
+.brand .keys { height: clamp(12px, 2.6vh, 24px); }
+.brand-tag { margin-top: 9px; font-size: 16.5px; font-weight: 500; color: var(--cizgi); }
+.hd { font: 700 17px/1 var(--f-display); letter-spacing: .14em; color: var(--tabela); display: flex; align-items: center; gap: 9px; }
+.hd::before { content: ""; width: 9px; height: 9px; background: var(--tabela); flex: none; }
+.hg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pilot { padding: 10px 13px 11px; display: grid; gap: 6px; flex: none; }
+.pilot-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pilot-row b { font: 700 21px/1 var(--f-display); letter-spacing: .06em; }
+.pilot .bar { height: 6px; border-color: rgba(255,201,20,.5); }
+.pilot .dim { color: var(--cizgi); opacity: .8; }
+.pilot-bank { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-top: 1px solid rgba(255,201,20,.35); padding-top: 7px; }
+.pilot-bank b { font-size: 26px; font-weight: 700; line-height: 1; color: var(--tabela); }
+.sectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: none; }
+.sec {
+  border-radius: var(--r); padding: 9px 8px 8px; text-align: left; display: flex; flex-direction: column; gap: 2px; min-height: 100px;
+  background: var(--tabela); color: #111; border: 2px solid var(--tabela);
+}
+.sec:hover { filter: brightness(1.08); }
+.sec-code { font: 900 40px/.9 var(--f-display); }
+.sec-name { font-weight: 700; font-size: 14.5px; line-height: 1.1; }
+.sec-meta { font: 700 12px/1.2 var(--f-body); font-variant-numeric: tabular-nums; letter-spacing: .02em; margin-top: auto; }
+.sec.sel { background: var(--levha); color: var(--tabela); }
+.sec.locked { background: var(--zorunlu); color: #fff; border-color: #fff; }
+.btn-go {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--tabela); color: #111; border: 0; border-radius: var(--r);
+  padding: 11px 18px 8px; font: 900 clamp(30px, 5.2vh, 46px)/1 var(--f-display); letter-spacing: .05em;
+}
+.btn-go:hover { background: #ffd84a; }
+.btn-go .arrow { transition: transform .18s; font-family: var(--f-body); font-weight: 700; }
+.btn-go:hover .arrow { transform: translateX(7px); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --claude-radius: 3px; --claude-height: 38px; --claude-font-family: "Barlow Semi Condensed", sans-serif; }
+.uplist { display: grid; gap: 6px; }
+/* makine seçimi */
+.hg-mid { display: flex; flex-direction: column; justify-content: flex-end; padding: 0 0 var(--pad); min-width: 0; }
+.garage { background: rgba(21,23,26,.88); border-radius: var(--r); padding: 12px 13px 13px; display: grid; gap: 10px; flex: none; }
+.gr-top { display: flex; align-items: baseline; gap: 14px; }
+.gr-desc { font-weight: 600; font-size: 14.5px; }
+.mk-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)); gap: 6px; }
+.mk { position: relative; display: grid; justify-items: start; gap: 2px; padding: 6px 7px 5px; background: var(--tabela); border: 2px solid var(--tabela); border-radius: var(--r); color: #111; text-align: left; min-width: 0; }
+.mk:hover { filter: brightness(1.08); }
+.mk svg { width: 46px; height: 19px; fill: currentColor; }
+.mk b { font: 700 13.5px/1.05 var(--f-display); letter-spacing: .04em; white-space: nowrap; }
+.mk kbd { position: absolute; right: 5px; top: 5px; border: 0; background: none; color: inherit; padding: 0; font-size: 12px; opacity: .75; }
+.mk.sel { background: var(--levha); color: var(--tabela); }
+.gr-cond { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+.cond { flex: 1 1 130px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; background: transparent; border: 1.5px solid rgba(244,241,232,.5); border-radius: var(--r); }
+.cond:hover { border-color: var(--cizgi); background: rgba(244,241,232,.08); }
+.cond b { font-weight: 700; font-size: 14px; }
+.paints { display: flex; gap: 5px; align-items: center; padding: 0 4px; }
+.dot { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid rgba(244,241,232,.5); background: var(--c); }
+.dot.sel { border-color: var(--tabela); outline: 2px solid var(--tabela); outline-offset: 1px; }
+/* etkinlikler */
+.btn-ev { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--levha); color: var(--tabela); border: 2px solid var(--tabela); border-radius: var(--r); padding: 9px 14px 7px 16px; font: 700 clamp(18px, 2.9vh, 24px)/1 var(--f-display); letter-spacing: .06em; }
+.btn-ev:hover { background: #1c1d1c; }
+.ev-n { display: flex; align-items: center; gap: 8px; font: 700 15px/1 var(--f-body); letter-spacing: .02em; }
+.md { display: inline-block; width: 20px; height: 20px; border-radius: 50%; border: 2px dashed rgba(244,241,232,.4); flex: none; }
+.md.m1, .md.m2, .md.m3 { border: 3px solid var(--k); background: var(--f); }
+.md.m1 { --f: #a9683a; --k: #d69a6a; } .md.m2 { --f: #aab2b9; --k: #e7ebee; } .md.m3 { --f: #e0a800; --k: #ffdf6b; }
+.md.big { width: 74px; height: 74px; border-width: 8px; } .md.big.m0 { border-width: 4px; }
+.ev-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; } #evSum { font-weight: 700; color: var(--tabela); }
+#evList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.ev { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 12px 9px 11px; text-align: left; background: var(--asfalt-2); border: 1.5px solid transparent; border-radius: var(--r); }
+.ev:hover, .ev:focus-visible { border-color: var(--tabela); background: var(--levha); }
+.ev svg { width: 58px; height: 24px; fill: var(--tabela); }
+.ev-main { display: grid; gap: 2px; min-width: 0; } .ev-main b { font: 700 17px/1.05 var(--f-display); letter-spacing: .05em; color: var(--tabela); }
+.ev-main span { font-weight: 600; font-size: 14px; line-height: 1.2; } .ev-main small { font-size: 12.5px; color: var(--soluk); line-height: 1.2; }
+.ev-best { display: grid; justify-items: end; gap: 4px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+#evEnd { display: grid; grid-template-columns: minmax(0, 470px) 1fr; }
+.ev-res { display: flex; flex-direction: column; justify-content: center; gap: 13px; padding: var(--pad) calc(var(--pad) + 40px) var(--pad) var(--pad); overflow-y: auto; background: linear-gradient(90deg, rgba(21,23,26,.95) 0%, rgba(21,23,26,.88) 74%, rgba(21,23,26,0) 100%); }
+#evTitle { font: 900 clamp(38px, 8vh, 72px)/.88 var(--f-display); letter-spacing: .02em; }
+.ev-top { display: flex; gap: 18px; align-items: center; } .ev-mt { font: 700 16px/1 var(--f-display); letter-spacing: .1em; color: var(--tabela); }
+#evVal { font-size: 38px; font-weight: 700; line-height: 1.1; } #evRec { font-weight: 600; font-size: 14px; color: var(--soluk); } #evRec.on { color: #8dffb8; }
+#evRows { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; max-height: 38vh; overflow-y: auto; }
+#evRows li { display: grid; grid-template-columns: 22px 6px 1fr auto; gap: 10px; align-items: center; padding: 4px 10px 4px 8px; background: rgba(12,13,15,.7); font-size: 14.5px; }
+#evRows li i { height: 16px; } #evRows li.me { background: var(--tabela); color: #111; } #evRows li b { font-weight: 700; letter-spacing: .03em; }
+.ev-pay { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid rgba(255,201,20,.35); padding-top: 9px; } .ev-pay b { font-size: 24px; color: var(--tabela); }
+body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev-calm .hud-br, body.ev-calm #hudHull { display: none; }
+@media (max-width: 760px) { #evList { grid-template-columns: 1fr; } #evEnd { grid-template-columns: 1fr; } .ev-res { background: rgba(21,23,26,.86); } }
+/* kontroller ve kumanda pencereleri */
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.tab { display: grid; justify-items: start; gap: 2px; padding: 6px 7px 5px; background: transparent; border: 1.5px solid rgba(255,201,20,.45); border-radius: 2px; color: var(--tabela); }
+.tab svg { width: 38px; height: 16px; fill: currentColor; }
+.tab span { font: 700 12.5px/1.05 var(--f-display); letter-spacing: .04em; white-space: nowrap; }
+.tab.sel { background: var(--tabela); color: #111; border-color: var(--tabela); }
+.keys2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px 26px; align-items: start; }
+.keys2 h3 { margin: 0 0 8px; font: 700 15px/1 var(--f-display); letter-spacing: .12em; color: var(--tabela); }
+.keys2 dl { margin: 0; }
+.pad-live { display: grid; gap: 8px; padding: 12px 14px 13px; background: var(--levha); border: 2px solid rgba(255,201,20,.45); border-radius: var(--r); }
+#padName { font-weight: 700; font-size: 15.5px; color: var(--soluk); } #padName.on { color: var(--tabela); }
+.ax { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; }
+.ax .bar > i { --v: 0; background: var(--gok); }
+.bar.mid > i { left: 50%; right: auto; width: 50%; transform: scaleX(var(--x, 0)); background: var(--tabela); }
+.wiz { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: var(--tabela); color: #111; padding: 11px 14px; border-radius: var(--r); }
+.wiz b { font-size: 16px; line-height: 1.2; } .wiz .num { font-weight: 700; }
+.wiz .btn { border-color: #111; }
+.btn.sm { padding: 5px 11px; font-size: 12.5px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.binds { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
+.bind { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--asfalt-3); }
+.bind b { color: var(--tabela); font-weight: 600; font-size: 13.5px; text-align: right; }
+/* üs bakımı */
+#service .brand h1 { margin-top: 18px; font-size: clamp(40px, 9vh, 72px); white-space: nowrap; }
+#service .hg-foot .btn { padding: 9px 11px; }
+.svc { padding: 11px 13px 12px; display: grid; gap: 9px; flex: none; }
+.svc .meter { grid-template-columns: 82px 1fr 62px; color: var(--cizgi); }
+#svcFuelFill { background: var(--gok); }
+#svcState { font: 700 17px/1 var(--f-display); letter-spacing: .08em; color: var(--gok); }
+#svcState.done { color: var(--tabela); }
+.svc-ammo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.svc-ammo div { background: var(--asfalt-2); border-radius: 2px; padding: 7px 8px 6px; display: grid; gap: 3px; color: var(--cizgi); }
+.svc-ammo b { font-size: 18px; line-height: 1; }
+.up { display: grid; grid-template-columns: 58px 1fr auto; gap: 11px; align-items: center; padding: 7px 9px 7px 8px; background: rgba(12,13,15,.62); border: 1px solid rgba(244,241,232,.14); border-radius: var(--r); }
+.up-tag { background: var(--levha); border: 1.5px solid var(--tabela); color: var(--tabela); border-radius: 2px; font: 700 13px/1 var(--f-display); letter-spacing: .08em; text-align: center; padding: 8px 2px 6px; }
+.up-name { font-weight: 700; font-size: 15.5px; line-height: 1.15; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.up-name > span:first-child { white-space: nowrap; }
+.up-pips { display: flex; gap: 3px; flex: none; }
+.up-pips i { width: 9px; height: 6px; background: rgba(244,241,232,.18); }
+.up-pips i.on { background: var(--tabela); }
+.up-stat { font-size: 13.5px; color: var(--cizgi); opacity: .88; line-height: 1.22; margin-top: 2px; }
+.up-next { font-size: 13px; color: var(--gok); line-height: 1.22; }
+.buy { min-width: 84px; padding: 8px 8px 7px; border-radius: var(--r); border: 0; background: var(--tabela); color: #111; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.05; }
+.buy small { font-size: 10.5px; letter-spacing: .1em; font-weight: 700; }
+.buy .num { font-size: 15.5px; font-weight: 700; }
+.buy:hover { background: #ffd84a; }
+.buy.poor { background: transparent; color: var(--soluk); border: 1.5px solid rgba(244,241,232,.28); }
+.buy.max { background: transparent; color: var(--tabela); border: 1.5px dashed rgba(255,201,20,.5); cursor: default; }
+.buy.nope { animation: nope .3s; }
+@keyframes nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.note { min-height: 20px; font-weight: 600; color: var(--tabela); flex: none; }
+
+/* ---------- pencereler ---------- */
+.scrim { background: rgba(12,13,15,.72); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.card { width: min(560px, 100%); background: var(--asfalt); border: 2px solid var(--tabela); border-radius: var(--r); padding: 22px 24px 20px; display: grid; gap: 14px; max-height: 100%; overflow-y: auto; }
+.card h2 { font: 900 clamp(30px, 5vh, 44px)/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); }
+.card .row { justify-content: flex-start; }
+.card .row.end { justify-content: flex-end; }
+/* uzun pencereler: içerik kayar, Tamam düğmesi hep altta görünür */
+.card.long { width: min(700px, 100%); display: flex; flex-direction: column; padding-bottom: 0; }
+.card.long > * { flex: none; }
+.card.long .row.end { position: sticky; bottom: 0; margin: 0 -24px; padding: 8px 24px 18px; background: var(--asfalt); }
+.card.long.wide { width: min(860px, 100%); }
+.keylist { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; align-items: center; font-size: 14.5px; }
+.keylist dt { display: flex; gap: 4px; flex-wrap: wrap; margin: 0; }
+.keylist dd { margin: 0; }
+.tips { margin: 0; padding: 10px 12px; background: var(--asfalt-2); border-left: 3px solid var(--tabela); font-size: 14px; display: grid; gap: 4px; list-style: none; }
+.opt { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--asfalt-3); }
+.opt span small { display: block; color: var(--soluk); font-size: 12.5px; }
+.opt select { background: var(--asfalt-2); border: 1.5px solid rgba(244,241,232,.4); border-radius: var(--r); padding: 6px 8px; }
+.opt input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--tabela); }
+.opt input[type=range] { width: 150px; accent-color: var(--tabela); }
+.btn.danger { border-color: var(--zorunlu); color: #ff8d83; }
+.btn.danger.armed { background: var(--zorunlu); color: #fff; border-color: #fff; }
+#sumScore { font-size: clamp(34px, 6vh, 52px); font-weight: 700; color: var(--cizgi); line-height: 1; }
+#sumList { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; font-size: 15px; margin: 0; }
+#sumList dt { margin: 0; } #sumList dd { margin: 0; text-align: right; font-family: var(--f-num); font-weight: 700; }
+#sumMeta { display: grid; gap: 3px; font-size: 14.5px; padding: 10px 12px; background: var(--asfalt-2); border-left: 3px solid var(--tabela); }
+#sumMeta b { color: var(--tabela); }
+#loading, #fatal { background: var(--asfalt); display: grid; place-items: center; text-align: center; padding: 20px; }
+#loading .keys { width: 190px; margin: 16px auto; animation: keys 1.1s linear infinite; }
+#loading.veil { background: rgba(21,23,26,.82); }
+@keyframes keys { to { background-position: 18px 0; } }
+.load-title { font: 900 clamp(40px, 9vh, 76px)/.9 var(--f-display); color: var(--cizgi); }
+#loadText, #fatalText { font-weight: 600; color: var(--tabela); letter-spacing: .06em; }
+#fatal .btn-dir { margin-top: 16px; }
+
+/* dar ve dik ekran (telefon dikey): tek sütun, kaydırılır */
+@media (max-width: 900px) and (orientation: portrait) {
+  #hangar, #service { display: block; overflow-y: auto; background: rgba(21,23,26,.88); }
+  .hg-left, .hg-right { background: none; padding: var(--pad); display: flex; }
+  .hg-scroll { overflow: visible; flex: none; }
+  .hg-mid { display: none; }
+  .brand h1 { font-size: clamp(40px, 13vw, 84px); }
+  .brand h1 br { display: none; }
+}
+/* dar ve yatık ekran (telefon yatay): iki sıkışık sütun, KALKIŞ hep görünür */
+@media (max-width: 900px) and (orientation: landscape) {
+  #hangar, #service { grid-template-columns: minmax(270px, 44%) 1fr; background: rgba(21,23,26,.86); }
+  .hg-left, .hg-right { background: none; padding: 12px 14px; gap: 8px; }
+  .hg-mid, .brand-kicker, .brand .keys, .brand-tag, #sectorDesc, .hg-left .hd { display: none; }
+  .brand h1, #service .brand h1 { font-size: 30px; margin: 0; line-height: 1; }
+  .brand h1 br { display: none; }
+  .hg-scroll { gap: 8px; }
+  .pilot { padding: 7px 10px 8px; gap: 4px; }
+  .pilot-bank b { font-size: 21px; }
+  .svc { padding: 8px 10px; gap: 6px; }
+  .svc-ammo div { padding: 4px 8px; gap: 2px; }
+  #service .pilot { padding: 5px 10px 6px; gap: 3px; }
+  .sec { min-height: 84px; padding: 7px 7px 6px; }
+  .sec-code { font-size: 32px; }
+  .btn-go { font-size: 26px; padding: 8px 14px 6px; }
+  .hg-foot { gap: 7px; }
+  .btn { padding: 7px 12px; }
+}
+@media (max-width: 900px) {
+  .keys2, .binds { grid-template-columns: 1fr; }
+  .garage { padding: 9px 9px 10px; }
+  .slot { width: 62px; }
+  .slot kbd { display: none; }
+  #hudFocus { bottom: 96px; }
+  .hud-tl { max-width: max(150px, calc(50vw - 150px)); }
+  #hudMissionText { font-size: 13px; }
+}
+@media (max-width: 699px) {
+  .hud-tl { max-width: calc(100vw - 118px); }
+  .hud-bl { bottom: 86px; }
+  #hudHint { bottom: 150px; }
+  #hudFocus { bottom: 170px; }
+  body.touch .hud-bl { left: 14px; bottom: 250px; transform: none; width: 150px; }
+  body.touch #tBoost { left: 14px; bottom: 176px; }
+  body.touch #hudFocus { display: none; }
+  body.touch .chips { position: fixed; right: auto; left: 16px; top: 148px; align-items: flex-start; }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  #hudBanner { top: 212px; }
+  #hudBoss { top: 84px; width: 150px; }
+}
+@media (max-height: 700px) and (min-width: 901px) {
+  .brand-tag, .brand .keys { display: none; }
+  .brand h1 { margin-bottom: 0; }
+  .hg-left, .hg-right { gap: 10px; padding-top: 16px; padding-bottom: 14px; }
+}
+@media (max-height: 520px) {
+  #hudFocus { display: none; }
+  .card { padding: 14px 16px 12px; gap: 9px; }
+  .card h2 { font-size: 26px; }
+  .card.long { padding-bottom: 0; }
+  .card.long .row.end { margin: 0 -16px; padding: 6px 16px 10px; }
+  .keylist { gap: 4px 12px; font-size: 13.5px; }
+  .keys2 { gap: 10px 18px; }
+  .opt { padding: 4px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hudBanner, .btn-go .arrow { transition: none; }
+  #loading .keys, .buy.nope { animation: none; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl"></canvas>
+  <canvas id="hud"></canvas>
+
+  <div id="flightUi" hidden>
+    <div id="hudVignette"></div>
+    <div class="hud-tl">
+      <div id="hudMission" class="plate"><span id="hudMissionTag" class="plate-tag">SERBEST AV</span><span id="hudMissionText"></span><span id="hudMissionCount" class="num"></span></div>
+      <div id="hudThreat"><span class="lbl">Tehdit</span><span id="hudThreatPips"></span></div>
+    </div>
+    <div class="hud-tr">
+      <div class="lbl">Puan</div>
+      <div id="hudScore" class="num">0</div>
+      <div class="chips"><span id="chipCombo" class="chip"><span id="chipComboTxt">KOMBO</span></span><span id="chipLow" class="chip">ALÇAK UÇUŞ ×1,5</span><span id="chipBase" class="chip"></span></div>
+    </div>
+    <div id="hudBanner"><div id="hudBannerTitle"></div><div id="hudBannerSub"></div></div>
+    <div id="hudBoss" hidden><span class="lbl" id="hudBossT">Zeplin</span><div class="bar"><i id="hudBossFill"></i></div></div>
+    <div id="hudFocus" hidden><span id="hudFocusName" class="lbl"></span><div class="bar"><i id="hudFocusFill"></i></div></div>
+    <div class="hud-bl">
+      <div id="hudHull" class="meter"><span class="lbl">Gövde</span><div class="bar"><i id="hudHullFill"></i></div><span id="hudHullN" class="num">100</span></div>
+      <div id="hudFuel" class="meter"><span class="lbl" id="hudFuelT">Art yakıcı</span><div class="bar"><i id="hudFuelFill"></i></div><kbd>Shift</kbd></div>
+    </div>
+    <div class="hud-br">
+      <div id="slotGun" class="slot"><b id="slotGunT">TOP</b><span id="slotGunN" class="num">∞</span><kbd>Sol tık</kbd><i id="slotGunLoad" class="load"></i></div>
+      <div id="slotRocket" class="slot"><b id="slotRocketT">ROKET</b><span id="slotRocketN" class="num">—</span><kbd>R</kbd><i id="slotRocketLoad" class="load"></i></div>
+      <div id="slotMissile" class="slot"><b id="slotMissileT">FÜZE</b><span id="slotMissileN" class="num">—</span><kbd>Sağ tık</kbd><i id="slotMissileLoad" class="load"></i></div>
+      <div id="slotBomb" class="slot"><b id="slotBombT">BOMBA</b><span id="slotBombN" class="num">—</span><kbd>B</kbd><i id="slotBombLoad" class="load"></i></div>
+    </div>
+    <div id="hudHint" hidden></div>
+    <div id="formBar" aria-hidden="true"></div>
+    <div id="hudCam" hidden></div>
+    <div id="popups"></div>
+  </div>
+
+  <div id="touchUi">
+    <div id="tJoy"><div id="tKnob"></div></div>
+    <button id="tBoost" class="tbtn" type="button">HIZ</button>
+    <button id="tFire" class="tbtn" type="button">ATEŞ</button>
+    <button id="tRocket" class="tbtn" type="button">ROKET</button>
+    <button id="tMissile" class="tbtn" type="button">FÜZE</button>
+    <button id="tBomb" class="tbtn" type="button">BOMBA</button>
+    <button id="tPause" class="tbtn" type="button" aria-label="Duraklat">II</button>
+    <button id="tForm" class="tbtn" type="button" aria-label="Makine değiştir">DEĞİŞ</button>
+    <button id="tCam" class="tbtn" type="button" aria-label="Kamera">KAM</button>
+    <button id="tBase" class="tbtn" type="button" aria-label="Üsse dön">ÜS</button>
+  </div>
+
+  <div id="hangar" class="overlay" hidden>
+    <section class="hg-left">
+      <header class="brand">
+        <p class="brand-kicker">KARADA, DENİZDE, HAVADA</p>
+        <h1>ALÇAK <br>İRTİFA</h1>
+        <div class="keys" aria-hidden="true"></div>
+        <p class="brand-tag">Tek makine, dokuz biçim: istediğin an dönüştür.</p>
+      </header>
+      <div class="hg-scroll" id="hangarScroll">
+        <div class="pilot plate">
+          <div class="pilot-row"><span class="lbl">Rütbe</span><b id="pilotRank">Çaylak</b></div>
+          <div class="bar"><i id="pilotRankFill"></i></div>
+          <div id="pilotNext" class="dim"></div>
+          <div class="pilot-bank"><span class="lbl">Harcanabilir puan</span><b id="pilotBank" class="num">0</b></div>
+        </div>
+        <h2 class="hd">SEKTÖR</h2>
+        <div id="sectorList" class="sectors"></div>
+        <p id="sectorDesc" class="dim"></p>
+      </div>
+      <div class="hg-foot">
+        <button id="btnTakeoff" class="btn-go" type="button"><span id="goText">KALKIŞ</span><span class="arrow" aria-hidden="true">→</span></button>
+        <button id="btnEvents" class="btn-ev" type="button"><span>ETKİNLİKLER</span><span class="ev-n"><i class="md m3" aria-hidden="true"></i><span id="evCount" class="num"></span></span></button>
+        <div class="row">
+          <button id="btnControls" class="btn" type="button">Kontroller</button>
+          <button id="btnPads" class="btn" type="button">Direksiyon</button>
+          <button id="btnSettings" class="btn" type="button">Ayarlar</button>
+          <claude-share></claude-share>
+        </div>
+      </div>
+    </section>
+    <div class="hg-mid" id="hangarMid">
+      <div id="garage" class="garage">
+        <div class="gr-top"><h2 class="hd">MAKİNE</h2><span id="mkDesc" class="gr-desc"></span></div>
+        <div id="mkList" class="mk-list"></div>
+        <div class="gr-cond">
+          <button id="btnTime" class="cond" type="button"><span class="lbl">Saat</span><b id="condTime"></b></button>
+          <button id="btnWx" class="cond" type="button"><span class="lbl">Hava</span><b id="condWx"></b></button>
+          <div id="mkPaint" class="paints" role="group" aria-label="Araba boyası" hidden></div>
+        </div>
+      </div>
+    </div>
+    <section class="hg-right">
+      <div class="hg-head"><h2 class="hd">HANGAR · YÜKSELTMELER</h2><p id="hangarNote" class="note" role="status"></p></div>
+      <div class="hg-scroll"><div id="upgradeList" class="uplist"></div></div>
+    </section>
+  </div>
+
+  <div id="service" class="overlay" hidden>
+    <section class="hg-left">
+      <header class="brand">
+        <p class="brand-kicker">YER EKİBİ İŞ BAŞINDA</p>
+        <h1>ÜS BAKIMI</h1>
+        <div class="keys" aria-hidden="true"></div>
+      </header>
+      <div class="hg-scroll">
+        <div class="svc plate">
+          <div id="svcState" role="status"></div>
+          <div class="meter"><span class="lbl">Gövde</span><div class="bar"><i id="svcHullFill"></i></div><span id="svcHullN" class="num"></span></div>
+          <div class="meter"><span class="lbl">Art yakıcı</span><div class="bar"><i id="svcFuelFill"></i></div><span id="svcFuelN" class="num"></span></div>
+          <div class="svc-ammo">
+            <div><span class="lbl">Roket</span><b id="svcRocket" class="num"></b></div>
+            <div><span class="lbl">Füze</span><b id="svcMissile" class="num"></b></div>
+            <div><span class="lbl">Bomba</span><b id="svcBomb" class="num"></b></div>
+          </div>
+        </div>
+        <div class="pilot plate">
+          <div class="pilot-row"><span class="lbl">Bu sortide</span><b id="svcScore" class="num">0</b></div>
+          <div class="pilot-bank"><span class="lbl">Harcanabilir puan</span><b id="svcBank" class="num">0</b></div>
+        </div>
+        <p class="dim">Sorti sürüyor: puanın, görevin ve tehdit seviyen korunur.</p>
+      </div>
+      <div class="hg-foot">
+        <button id="btnRelaunch" class="btn-go" type="button"><span>KALKIŞ</span><span class="arrow" aria-hidden="true">→</span></button>
+        <div class="row">
+          <button id="btnServiceQuit" class="btn" type="button">Sortiyi bitir</button>
+          <button id="btnServiceControls" class="btn" type="button">Kontroller</button>
+          <button id="btnServiceSettings" class="btn" type="button">Ayarlar</button>
+        </div>
+      </div>
+    </section>
+    <div class="hg-mid"></div>
+    <section class="hg-right">
+      <div class="hg-head"><h2 class="hd">YÜKSELTMELER</h2><p id="serviceNote" class="note" role="status"></p></div>
+      <div class="hg-scroll"><div id="svcUpgrades" class="uplist"></div></div>
+    </section>
+  </div>
+
+  <div id="pause" class="overlay scrim" hidden>
+    <div class="card">
+      <h2>DURAKLATILDI</h2>
+      <p class="dim" id="pauseInfo"></p>
+      <div class="row">
+        <button id="btnResume" class="btn-dir" type="button">Devam et</button>
+        <button id="btnPauseControls" class="btn" type="button">Kontroller</button>
+        <button id="btnPausePads" class="btn" type="button">Direksiyon</button>
+        <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
+        <button id="btnPauseEvents" class="btn" type="button">Etkinlikler</button>
+        <button id="btnEvAgain" class="btn" type="button" hidden>Yeniden başlat</button>
+        <button id="btnEvQuit" class="btn" type="button" hidden>Etkinliği bırak</button>
+        <button id="btnQuit" class="btn" type="button">Sortiyi bitir</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="summary" class="overlay scrim" hidden>
+    <div class="card">
+      <h2 id="sumTitle">SORTİ RAPORU</h2>
+      <div><div class="lbl">Bu sortide kazanılan</div><div id="sumScore" class="num">0</div></div>
+      <dl id="sumList"></dl>
+      <div id="sumMeta"></div>
+      <div class="row">
+        <button id="btnAgain" class="btn-dir" type="button">Tekrar kalk</button>
+        <button id="btnHangar" class="btn" type="button">Hangara dön</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="evEnd" class="overlay" hidden>
+    <section class="ev-res">
+      <p id="evName" class="brand-kicker"></p>
+      <h2 id="evTitle"></h2>
+      <div class="ev-top"><i id="evMedal" class="md big" aria-hidden="true"></i><div><div id="evMedalT" class="ev-mt"></div><div id="evVal" class="num"></div><div id="evRec"></div></div></div>
+      <ol id="evRows"></ol>
+      <div class="ev-pay"><span class="lbl">Ödül</span><b id="evPay" class="num"></b></div>
+      <p id="evTier" class="dim"></p>
+      <div class="row">
+        <button id="btnEvRetry" class="btn-dir" type="button">Tekrarla</button>
+        <button id="btnEvOther" class="btn" type="button">Etkinlikler</button>
+        <button id="btnEvFree" class="btn" type="button">Serbest dolaş</button>
+        <button id="btnEvHangar" class="btn" type="button">Hangara dön</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="panelEvents" class="overlay scrim" hidden>
+    <div class="card long wide">
+      <div class="ev-head"><h2>ETKİNLİKLER</h2><span id="evSum" class="num"></span></div>
+      <p class="dim">Haritada sarı ışık sütunlarına girip Enter tuşuyla da başlatabilirsin. Etkinliğe uygun makine kendiliğinden gelir.</p>
+      <div id="evList"></div>
+      <div class="row end"><button id="evAll" class="btn" type="button" hidden>Bütün etkinlikler</button><button id="btnEventsClose" class="btn-dir" type="button">Kapat</button></div>
+    </div>
+  </div>
+
+  <div id="panelControls" class="overlay scrim" hidden>
+    <div class="card long wide">
+      <h2>KONTROLLER</h2>
+      <div id="ctlTabs" class="tabs"></div>
+      <div class="keys2">
+        <div><h3>BU MAKİNEDE</h3><dl id="ctlKeys" class="keylist"></dl></div>
+        <div><h3>HER ZAMAN</h3><dl id="ctlAll" class="keylist"></dl></div>
+      </div>
+      <ul id="ctlTips" class="tips"></ul>
+      <p class="dim">Dokunmatik ekranda sol alttaki çubukla yönlendirilir. Oyun kolu ve direksiyon takınca kendiliğinden tanınır.</p>
+      <div class="row end"><button id="btnControlsClose" class="btn-dir" type="button">Tamam</button></div>
+    </div>
+  </div>
+
+  <div id="panelPads" class="overlay scrim" hidden>
+    <div class="card long">
+      <h2>DİREKSİYON VE KOL</h2>
+      <div class="pad-live">
+        <div id="padName" role="status"></div>
+        <div class="ax"><span class="lbl">Direksiyon</span><div class="bar mid"><i id="axSteer"></i></div></div>
+        <div class="ax"><span class="lbl">Gaz</span><div class="bar"><i id="axGas"></i></div></div>
+        <div class="ax"><span class="lbl">Fren</span><div class="bar"><i id="axBrake"></i></div></div>
+        <div class="ax"><span class="lbl">Debriyaj</span><div class="bar"><i id="axClutch"></i></div></div>
+      </div>
+      <div class="row">
+        <button id="btnWizard" class="btn" type="button">Direksiyonu ve pedalları tanıt</button>
+        <button id="btnPadReset" class="btn" type="button">Varsayılana dön</button>
+      </div>
+      <div id="padWizard" class="wiz" hidden>
+        <span id="wizStep" class="num"></span><b id="wizText" role="status"></b>
+        <span class="row"><button id="wizSkip" class="btn sm" type="button">Geç</button><button id="wizCancel" class="btn sm" type="button">Vazgeç</button></span>
+      </div>
+      <div>
+        <label class="opt" for="optWheel"><span>Direksiyon hassasiyeti<small id="optWheelT"></small></span><input id="optWheel" type="range" min="10" max="50" step="1" value="22"></label>
+        <label class="opt" for="optFfb"><span>Kuvvet geri beslemesi<small id="ffbT"></small></span><input id="optFfb" type="checkbox"></label>
+        <label class="opt" for="optFfbGain"><span>Kuvvetin gücü</span><input id="optFfbGain" type="range" min="20" max="180" step="5" value="100"></label>
+        <label class="opt" for="optRumble"><span>Kol titreşimi</span><input id="optRumble" type="checkbox"></label>
+      </div>
+      <div id="padBinds" class="binds"></div>
+      <div class="row end"><button id="btnPadsClose" class="btn-dir" type="button">Tamam</button></div>
+    </div>
+  </div>
+
+  <div id="panelSettings" class="overlay scrim" hidden>
+    <div class="card long" style="max-width:560px">
+      <h2>AYARLAR</h2>
+      <div>
+        <label class="opt" for="optQuality"><span>Grafik kalitesi<small>Otomatik: kare hızı düşerse kendiliğinden kısılır</small></span>
+          <select id="optQuality"><option value="auto">Otomatik</option><option value="ultra">Ultra (güçlü ekran kartı)</option>
+<option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük</option></select></label>
+        <label class="opt" for="optInvert"><span>Dikey ekseni çevir<small>Klavye ve dokunmatik çubuk için: açıkken W / ↑ burnu kaldırır</small></span><input id="optInvert" type="checkbox"></label>
+        <label class="opt" for="optMouse"><span>Fareyle uçuş<small>Uçak imlecin gösterdiği yere döner. Kapalıyken W A S D ile uçulur</small></span><input id="optMouse" type="checkbox"></label>
+        <label class="opt" for="optExpert"><span>Serbest yatış (uzman)<small>Kendiliğinden düzelme kapanır; tam tono ve ters uçuş yapılabilir</small></span><input id="optExpert" type="checkbox"></label>
+        <label class="opt" for="optVol"><span>Ses düzeyi</span><input id="optVol" type="range" min="0" max="100" step="5" value="80"></label>
+        <label class="opt" for="optMute"><span>Sesi kapat</span><input id="optMute" type="checkbox"></label>
+      </div>
+      <div class="row">
+        <button id="btnFullscreen" class="btn" type="button">Tam ekran</button>
+        <button id="btnReset" class="btn danger" type="button">İlerlemeyi sıfırla</button>
+      </div>
+      <div class="row end"><button id="btnSettingsClose" class="btn-dir" type="button">Tamam</button></div>
+    </div>
+  </div>
+
+  <div id="loading" class="overlay">
+    <div>
+      <div class="load-title">ALÇAK İRTİFA</div>
+      <div class="keys" aria-hidden="true"></div>
+      <div id="loadText">Şehir kuruluyor…</div>
+    </div>
+  </div>
+
+  <div id="fatal" class="overlay" hidden>
+    <div>
+      <div class="load-title">ALÇAK İRTİFA</div>
+      <p id="fatalText" style="margin-top:14px"></p>
+      <button id="btnReload" class="btn-dir" type="button">Yeniden yükle</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
+<script src="js/util.js?v=12241031"></script>
+<script src="js/config.js?v=12241031"></script>
+<script src="js/save.js?v=12241031"></script>
+<script src="js/audio.js?v=12241031"></script>
+<script src="js/sky.js?v=12241031"></script>
+<script src="js/gfx.js?v=12241031"></script>
+<script src="js/mats.js?v=12241031"></script>
+<script src="js/textures.js?v=12241031"></script>
+<script src="js/effects.js?v=12241031"></script>
+<script src="js/sea.js?v=12241031"></script>
+<script src="js/deep.js?v=12241031"></script>
+<script src="js/scatter.js?v=12241031"></script>
+<script src="js/city.js?v=12241031"></script>
+<script src="js/terrain.js?v=12241031"></script>
+<script src="js/trackside.js?v=12241031"></script>
+<script src="js/models.js?v=12241031"></script>
+<script src="js/jet.js?v=12241031"></script>
+<script src="js/base.js?v=12241031"></script>
+<script src="js/world.js?v=12241031"></script>
+<script src="js/input.js?v=12241031"></script>
+<script src="js/pads.js?v=12241031"></script>
+<script src="js/veh.js?v=12241031"></script>
+<script src="js/dash.js?v=12241031"></script>
+<script src="js/trim.js?v=12241031"></script>
+<script src="js/forms.js?v=12241031"></script>
+<script src="js/cockpit.js?v=12241031"></script>
+<script src="js/car.js?v=12241031"></script>
+<script src="js/tank.js?v=12241031"></script>
+<script src="js/boat.js?v=12241031"></script>
+<script src="js/mech.js?v=12241031"></script>
+<script src="js/dragon.js?v=12241031"></script>
+<script src="js/ufo.js?v=12241031"></script>
+<script src="js/weather.js?v=12241031"></script>
+<script src="js/traffic.js?v=12241031"></script>
+<script src="js/colossus.js?v=12241031"></script>
+<script src="js/race.js?v=12241031"></script>
+<script src="js/events.js?v=12241031"></script>
+<script src="js/player.js?v=12241031"></script>
+<script src="js/garage.js?v=12241031"></script>
+<script src="js/panels.js?v=12241031"></script>
+<script src="js/hud.js?v=12241031"></script>
+<script src="js/ui.js?v=12241031"></script>
+<script src="js/main.js?v=12241031"></script>
+</body>
+</html>

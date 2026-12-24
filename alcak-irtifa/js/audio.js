@@ -1,0 +1,229 @@
+'use strict';
+/* Ses: tüm efektler WebAudio ile anında üretilir (ses dosyası yok) */
+
+const Sfx = (() => {
+  let ctx = null, master = null, noise = null, eng = null, mot = null, sk = null, verb = null;
+  const last = { gun: 0, hit: 0, enemy: 0, boom: 0, big: 0 };
+
+  function level() { return Save.opt.mute ? 0 : Save.opt.vol; }
+
+  /* Yalnızca bir tıklama/tuş olayının içinden çağrılmalı */
+  function init() {
+    if (ctx) { resume(); return; }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = level();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
+      master.connect(comp); comp.connect(ctx.destination);
+      const len = ctx.sampleRate * 2;
+      noise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      /* şehir yankısı: üretilmiş kısa bir yankı izi */
+      const ir = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 1.7), ctx.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) { const u = i / q.length; q[i] = (Math.random() * 2 - 1) * Math.pow(1 - u, 3.2) * (i < 900 ? 0.2 : 1); } }
+      const cv = ctx.createConvolver(); cv.buffer = ir; verb = ctx.createGain(); verb.gain.value = 0.2; verb.connect(cv); cv.connect(master);
+      startEngine(); startMotor();
+      resume();
+    } catch (e) { ctx = null; }
+  }
+  function resume() { if (ctx && ctx.state === 'suspended') { try { ctx.resume().catch(() => {}); } catch (e) { /* yok say */ } } }
+  function ok() { return ctx && ctx.state === 'running'; }
+  function applyVolume() { if (ctx && master) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05); }
+
+  function startEngine() {
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+    o1.type = 'sawtooth'; o2.type = 'sawtooth'; o1.frequency.value = 50; o2.frequency.value = 75.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 200; lp.Q.value = 0.7;
+    const og = ctx.createGain(); og.gain.value = 0;
+    o1.connect(lp); o2.connect(lp); lp.connect(og); og.connect(master);
+    const nz = ctx.createBufferSource(); nz.buffer = noise; nz.loop = true;
+    const nf = ctx.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 700; nf.Q.value = 0.6;
+    const ng = ctx.createGain(); ng.gain.value = 0;
+    nz.connect(nf); nf.connect(ng); ng.connect(master);
+    o1.start(); o2.start(); nz.start();
+    eng = { o1, o2, lp, og, nf, ng };
+  }
+
+  /* Motor uğultusu: k = hız oranı (0..1.5) */
+  function engine(on, k, boost) {
+    if (!eng || !ctx) return;
+    const t = ctx.currentTime;
+    eng.og.gain.setTargetAtTime(on ? 0.045 + 0.03 * k + (boost ? 0.05 : 0) : 0, t, 0.15);
+    eng.o1.frequency.setTargetAtTime(42 + 30 * k + (boost ? 14 : 0), t, 0.2);
+    eng.o2.frequency.setTargetAtTime(63 + 46 * k + (boost ? 22 : 0), t, 0.2);
+    eng.lp.frequency.setTargetAtTime(170 + 260 * k + (boost ? 520 : 0), t, 0.2);
+    eng.ng.gain.setTargetAtTime(on ? 0.03 + 0.05 * k + (boost ? 0.1 : 0) : 0, t, 0.15);
+    eng.nf.frequency.setTargetAtTime(480 + 900 * k + (boost ? 900 : 0), t, 0.2);
+  }
+
+  /* Kara/deniz araçlarının motoru: ateşleme sırasının üç katmanı + bozulma + emiş gürültüsü */
+  const MOTOR = {
+    v8: { f0: 34, f1: 262, lp0: 260, lp1: 3100, g: 0.17, n0: 0.004, n1: 0.05, nf: 1500, dist: 1 }, tank: { f0: 24, f1: 58, lp0: 170, lp1: 700, g: 0.24, n0: 0.03, n1: 0.07, nf: 420, dist: 1 }, flak: { f0: 28, f1: 74, lp0: 190, lp1: 820, g: 0.2, n0: 0.02, n1: 0.05, nf: 520, dist: 1 },
+    boat: { f0: 30, f1: 104, lp0: 200, lp1: 1150, g: 0.19, n0: 0.02, n1: 0.13, nf: 700, dist: 1 }, sub: { f0: 26, f1: 44, lp0: 120, lp1: 260, g: 0.17, n0: 0.02, n1: 0.04, nf: 240, dist: 0 }, mech: { f0: 32, f1: 52, lp0: 150, lp1: 520, g: 0.17, n0: 0.012, n1: 0.03, nf: 380, dist: 1 },
+    dragon: { f0: 38, f1: 86, lp0: 180, lp1: 1000, g: 0.12, n0: 0.03, n1: 0.12, nf: 620, dist: 1 }, ufo: { f0: 92, f1: 210, lp0: 700, lp1: 1900, g: 0.07, n0: 0.0, n1: 0.012, nf: 2600, dist: 0 }
+  };
+  function startMotor() {
+    const mk = (harm) => { const n = harm.length, re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let i = 0; i < n; i++) im[i + 1] = harm[i]; return ctx.createPeriodicWave(re, im); };
+    const w1 = mk([1, 0.75, 0.42, 0.9, 0.3, 0.34, 0.16, 0.42, 0.1, 0.12, 0.06, 0.16]), sh = ctx.createWaveShaper(), cu = new Float32Array(513); for (let i = 0; i < 513; i++) { const x = i / 256 - 1; cu[i] = Math.tanh(x * 2.6) * 0.8; } sh.curve = cu;
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), o3 = ctx.createOscillator(); o1.setPeriodicWave(w1); o2.setPeriodicWave(w1); o3.type = 'sawtooth'; const g3 = ctx.createGain(); g3.gain.value = 0.35;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.value = 200; const g = ctx.createGain(); g.gain.value = 0; o1.connect(sh); o2.connect(sh); o3.connect(g3); g3.connect(sh); sh.connect(lp); lp.connect(g); g.connect(master); g.connect(verb);
+    const nz = ctx.createBufferSource(); nz.buffer = noise; nz.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; const ng = ctx.createGain(); ng.gain.value = 0; nz.connect(bp); bp.connect(ng); ng.connect(master);
+    const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 5.2; vg.gain.value = 0; vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency); for (const o of [o1, o2, o3, nz, vib]) o.start(); mot = { o1, o2, o3, lp, g, bp, ng, vg, kind: null };
+    const sn = ctx.createBufferSource(); sn.buffer = noise; sn.loop = true; const sb = ctx.createBiquadFilter(); sb.type = 'bandpass'; sb.Q.value = 6; sb.frequency.value = 900; const sg = ctx.createGain(); sg.gain.value = 0; sn.connect(sb); sb.connect(sg); sg.connect(master);
+    const wn = ctx.createBufferSource(); wn.buffer = noise; wn.loop = true; wn.playbackRate.value = 0.7; const wb = ctx.createBiquadFilter(); wb.type = 'lowpass'; wb.frequency.value = 500; const wg = ctx.createGain(); wg.gain.value = 0; wn.connect(wb); wb.connect(wg); wg.connect(master); const rn = ctx.createBufferSource(); rn.buffer = noise; rn.loop = true; rn.playbackRate.value = 1.3; const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 5200; const rh = ctx.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 380; const rg = ctx.createGain(); rg.gain.value = 0; rn.connect(rh); rh.connect(rf); rf.connect(rg); rg.connect(master); rn.start(); sn.start(); wn.start(); sk = { sb, sg, wb, wg, rf, rg };
+  }
+  /* kind: MOTOR anahtarı ya da null (sustur); k: devir oranı 0..1.1; thr: gaz 0..1 */
+  function motor(kind, k, thr) {
+    if (!mot || !ctx) return; const t = ctx.currentTime; if (!kind) { mot.g.gain.setTargetAtTime(0, t, 0.08); mot.ng.gain.setTargetAtTime(0, t, 0.08); return; }
+    const p = MOTOR[kind], f = lerp(p.f0, p.f1, clamp(k, 0, 1.15)), c = 0.025; mot.o1.frequency.setTargetAtTime(f, t, c); mot.o2.frequency.setTargetAtTime(f * 1.006 + 0.7, t, c); mot.o3.frequency.setTargetAtTime(f * (kind === 'ufo' ? 1.5 : 0.5), t, c);
+    mot.lp.frequency.setTargetAtTime(lerp(p.lp0, p.lp1, clamp(k * 0.65 + thr * 0.42, 0, 1.1)), t, 0.04); mot.g.gain.setTargetAtTime(p.g * (0.42 + 0.34 * k + 0.4 * thr), t, 0.04); mot.bp.frequency.setTargetAtTime(p.nf * (0.6 + k), t, 0.05); mot.ng.gain.setTargetAtTime(p.n0 + p.n1 * k * (0.4 + 0.6 * thr), t, 0.05); mot.vg.gain.setTargetAtTime(kind === 'ufo' ? 9 : 0, t, 0.1);
+  }
+  /* Yakındaki rakip: ayrı ve yönlü motor sesi; k uzaklık payı, r devir 0..1, pan -1..1 */
+  let rv = null;
+  function rival(k, r, pan, kind) {
+    if (!ctx || !mot) return; const t = ctx.currentTime; if (!rv) { if (!(k > 0.01)) return; const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), pn = ctx.createStereoPanner ? ctx.createStereoPanner() : null; o1.type = 'sawtooth'; o2.type = 'square'; lp.type = 'lowpass'; lp.Q.value = 1.1; g.gain.value = 0; const g2 = ctx.createGain(); g2.gain.value = 0.4; o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); if (pn) { g.connect(pn); pn.connect(master); } else g.connect(master); o1.start(); o2.start(); rv = { o1, o2, lp, g, pn }; }
+    if (!(k > 0.01)) { rv.g.gain.setTargetAtTime(0, t, 0.1); return; } const f = kind === 'boat' ? 34 + 70 * r : 44 + 240 * r; rv.o1.frequency.setTargetAtTime(f, t, 0.03); rv.o2.frequency.setTargetAtTime(f * 0.503, t, 0.03); rv.lp.frequency.setTargetAtTime(260 + 2300 * r * k, t, 0.05); rv.g.gain.setTargetAtTime(0.085 * k, t, 0.06); if (rv.pn) rv.pn.pan.setTargetAtTime(clamp(pan, -1, 1) * 0.8, t, 0.05);
+  }
+  /* Lastik cıyaklaması ve rüzgâr */
+  function tyres(sl, sp) { if (!sk || !ctx) return; const t = ctx.currentTime; sk.sg.gain.setTargetAtTime(sl > 0.12 ? Math.min(0.2, sl * 0.24) : 0, t, 0.04); sk.sb.frequency.setTargetAtTime(760 + Math.min(500, sp * 9) + Math.random() * 60, t, 0.05); sk.wg.gain.setTargetAtTime(Math.min(0.16, sp * sp * 0.000022), t, 0.12); sk.wb.frequency.setTargetAtTime(300 + sp * 14, t, 0.12); }
+
+  /* Süzülmüş gürültü patlaması */
+  function burst(o) {
+    if (!ok()) return;
+    const t = ctx.currentTime + (o.delay || 0);
+    const src = ctx.createBufferSource(); src.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = o.type || 'lowpass'; f.Q.value = o.q || 0.8;
+    f.frequency.setValueAtTime(o.f0, t);
+    if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + o.dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, o.gain), t + (o.attack || 0.004));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+    src.connect(f); f.connect(g); g.connect(master); if (o.wet && verb) { const w = ctx.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(verb); }
+    src.start(t, Math.random() * 1.4, o.dur + 0.05);
+  }
+
+  /* Tek osilatörlü kısa ton */
+  function tone(o) {
+    if (!ok()) return;
+    const t = ctx.currentTime + (o.delay || 0);
+    const osc = ctx.createOscillator(); osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.f0, t);
+    if (o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + o.dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(Math.max(0.0002, o.gain), t + (o.attack || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+    osc.connect(g); g.connect(master); if (o.wet && verb) { const w = ctx.createGain(); w.gain.value = o.wet; g.connect(w); w.connect(verb); }
+    osc.start(t); osc.stop(t + o.dur + 0.03);
+  }
+
+  function att(dist) { const k = dist / 260; return 1 / (1 + k * k); }
+  function gate(key, ms) { const n = performance.now(); if (n - last[key] < ms) return false; last[key] = n; return true; }
+
+  return {
+    init, resume, applyVolume, engine, motor, tyres, burst, tone, get ctx() { return ctx; }, get out() { return master; }, get verb() { return verb; },
+    /* biçim değiştirme: yükselen metalik dönüşüm + kilitlenme vuruşu */
+    morph(i) { tone({ f0: 90, f1: 760, dur: 0.42, type: 'sawtooth', gain: 0.07, attack: 0.05, wet: 1.4 }); tone({ f0: 1900, f1: 240, dur: 0.5, type: 'triangle', gain: 0.05, wet: 1.4 }); burst({ dur: 0.5, f0: 500, f1: 5200, type: 'bandpass', q: 2.4, gain: 0.15, attack: 0.09, wet: 1 }); for (let k = 0; k < 5; k++) burst({ dur: 0.045, f0: 2200 + 500 * k, type: 'bandpass', q: 7, gain: 0.2, delay: 0.1 + k * 0.075 }); tone({ f0: 74 + i * 3, f1: 36, dur: 0.4, type: 'sine', gain: 0.42, delay: 0.5 }); burst({ dur: 0.22, f0: 1500, f1: 200, type: 'lowpass', gain: 0.28, delay: 0.5, wet: 1 }); },
+    shift(hard) { burst({ dur: hard ? 0.13 : 0.07, f0: hard ? 900 : 1500, f1: 260, type: 'bandpass', q: 1.2, gain: hard ? 0.22 : 0.07 }); },
+    thud(k) { tone({ f0: 110, f1: 38, dur: 0.24, type: 'sine', gain: 0.5 * k }); burst({ dur: 0.2, f0: 1700, f1: 240, type: 'lowpass', q: 0.8, gain: 0.4 * k, wet: 0.5 }); if (k > 0.45) burst({ dur: 0.5, f0: 5200, f1: 2600, type: 'bandpass', q: 3, gain: 0.12 * k, delay: 0.03 }); },
+    horn(k, p) { for (const f of [392, 494]) tone({ f0: f * (p || 1), dur: 0.55, type: 'sawtooth', gain: 0.07 * (k || 1), attack: 0.02, wet: 1 }); },
+    cannon() { tone({ f0: 120, f1: 26, dur: 0.75, type: 'sine', gain: 0.85, wet: 0.8 }); burst({ dur: 0.65, f0: 2600, f1: 60, type: 'lowpass', q: 0.6, gain: 0.95, wet: 1.6 }); burst({ dur: 0.09, f0: 3600, type: 'highpass', q: 0.5, gain: 0.45 }); },
+    reload() { burst({ dur: 0.06, f0: 1300, type: 'bandpass', q: 5, gain: 0.22 }); burst({ dur: 0.09, f0: 700, type: 'bandpass', q: 5, gain: 0.26, delay: 0.17 }); tone({ f0: 210, f1: 120, dur: 0.07, type: 'square', gain: 0.05, delay: 0.17 }); },
+    flak() { if (!gate('gun', 42)) return; burst({ dur: 0.11, f0: 1700, f1: 200, type: 'lowpass', q: 1, gain: 0.42, wet: 0.5 }); tone({ f0: 150, f1: 52, dur: 0.09, type: 'square', gain: 0.12 }); },
+    airburst(dist) { const a = att(dist); if (a < 0.05 || !gate('big', 40)) return; burst({ dur: 0.3, f0: 900, f1: 90, type: 'lowpass', q: 0.7, gain: 0.32 * a, wet: 0.7 }); },
+    splash(k) { burst({ dur: 0.7 + 0.5 * k, f0: 1400, f1: 260, type: 'lowpass', q: 0.4, gain: Math.min(0.5, 0.3 * k), attack: 0.02 }); },
+    torpedo() { burst({ dur: 0.7, f0: 240, f1: 900, type: 'bandpass', q: 1, gain: 0.4, attack: 0.04 }); tone({ f0: 74, f1: 150, dur: 0.6, type: 'sawtooth', gain: 0.05 }); },
+    sonar(k) { tone({ f0: 1240, dur: 1.5, type: 'sine', gain: 0.05 * (k || 1), attack: 0.01, wet: 3 }); },
+    step(k) { tone({ f0: 62, f1: 26, dur: 0.42, type: 'sine', gain: 0.6 * k }); burst({ dur: 0.34, f0: 480, f1: 70, type: 'lowpass', q: 0.8, gain: 0.45 * k, wet: 0.6 }); burst({ dur: 0.12, f0: 2300, type: 'bandpass', q: 6, gain: 0.05 * k, delay: 0.05 }); },
+    servo() { tone({ f0: 160 + Math.random() * 60, f1: 330, dur: 0.24, type: 'sawtooth', gain: 0.018 }); },
+    punch() { burst({ dur: 0.2, f0: 400, f1: 2400, type: 'bandpass', q: 1.4, gain: 0.2, attack: 0.05 }); },
+    laser() { if (!gate('gun', 60)) return; tone({ f0: 1500, f1: 190, dur: 0.17, type: 'sawtooth', gain: 0.07, wet: 0.8 }); tone({ f0: 760, f1: 90, dur: 0.14, type: 'square', gain: 0.04 }); },
+    beam() { if (!gate('hit', 90)) return; tone({ f0: 230 + Math.random() * 40, f1: 420, dur: 0.16, type: 'sawtooth', gain: 0.045, wet: 0.7 }); },
+    roar() { for (let i = 0; i < 3; i++) tone({ f0: 74 + i * 31, f1: 48 + i * 12, dur: 1.5, type: 'sawtooth', gain: 0.12, attack: 0.14, wet: 1.4 }); burst({ dur: 1.5, f0: 720, f1: 190, type: 'bandpass', q: 1.6, gain: 0.5, attack: 0.12, wet: 1.6 }); burst({ dur: 0.9, f0: 2300, f1: 700, type: 'bandpass', q: 2.4, gain: 0.14, attack: 0.2, wet: 1 }); },
+    flame() { if (!gate('hit', 70)) return; burst({ dur: 0.24, f0: 760, f1: 330, type: 'bandpass', q: 0.6, gain: 0.26, attack: 0.03 }); },
+    flap() { burst({ dur: 0.34, f0: 210, f1: 80, type: 'lowpass', q: 0.8, gain: 0.34, attack: 0.07 }); },
+    warp() { tone({ f0: 180, f1: 2600, dur: 0.24, type: 'sine', gain: 0.14, wet: 2 }); tone({ f0: 2600, f1: 120, dur: 0.34, type: 'triangle', gain: 0.09, delay: 0.16, wet: 2 }); },
+    rival, medal(n) { [523, 659, 784, 1047, 1319].slice(0, 2 + n).forEach((f, i) => { tone({ f0: f, dur: 0.34, type: 'triangle', gain: 0.1, delay: i * 0.11, wet: 1 }); tone({ f0: f * 2, dur: 0.2, type: 'sine', gain: 0.03, delay: i * 0.11 }); }); },
+    beep(go) { tone({ f0: go ? 1046 : 523, dur: go ? 0.55 : 0.16, type: 'square', gain: 0.07, wet: 0.6 }); },
+    gate2() { tone({ f0: 880, dur: 0.08, type: 'triangle', gain: 0.1 }); tone({ f0: 1320, dur: 0.14, type: 'triangle', gain: 0.1, delay: 0.06 }); },
+    /* yağmur sesi (sürekli) ve gök gürültüsü */
+    rain(k, inside) { if (!sk || !sk.rg || !ctx) return; const t = ctx.currentTime; sk.rg.gain.setTargetAtTime(k * (inside ? 0.11 : 0.075), t, 0.3); sk.rf.frequency.setTargetAtTime(inside ? 900 : 5200, t, 0.2); },
+    thunder(d) { const a = clamp(1.25 - d / 2600, 0.25, 1.1); burst({ dur: 0.5, f0: 2600 * a, f1: 160, type: 'lowpass', q: 0.6, gain: 0.55 * a * a, attack: 0.01, wet: 1.5 }); burst({ dur: 3.6, f0: 420, f1: 40, type: 'lowpass', q: 0.5, gain: 0.75 * a, attack: 0.12, wet: 2 }); burst({ dur: 2.2, f0: 240, f1: 46, type: 'lowpass', q: 0.7, gain: 0.5 * a, attack: 0.3, delay: 0.7, wet: 2 }); },
+    shutter() { burst({ dur: 0.04, f0: 4200, type: 'highpass', q: 0.6, gain: 0.2 }); burst({ dur: 0.05, f0: 2600, type: 'bandpass', q: 2, gain: 0.2, delay: 0.07 }); },
+    gun() {
+      if (!gate('gun', 48)) return;
+      burst({ dur: 0.07, f0: 2600, f1: 520, type: 'bandpass', q: 1.1, gain: 0.15 });
+      tone({ f0: 180, f1: 70, dur: 0.05, type: 'square', gain: 0.045 });
+    },
+    enemyShot(dist) {
+      const a = att(dist); if (a < 0.03 || !gate('enemy', 90)) return;
+      burst({ dur: 0.12, f0: 950, f1: 300, type: 'bandpass', q: 1.4, gain: 0.1 * a });
+      tone({ f0: 520, f1: 170, dur: 0.12, type: 'sawtooth', gain: 0.03 * a });
+    },
+    rocket() { burst({ dur: 0.5, f0: 650, f1: 3200, type: 'bandpass', q: 0.7, gain: 0.2, attack: 0.02 }); },
+    missile() {
+      burst({ dur: 0.85, f0: 420, f1: 2600, type: 'bandpass', q: 0.7, gain: 0.24, attack: 0.03 });
+      tone({ f0: 300, f1: 900, dur: 0.3, type: 'sawtooth', gain: 0.03 });
+    },
+    bomb() { tone({ f0: 980, f1: 320, dur: 0.7, type: 'sine', gain: 0.05 }); },
+    explosion(size, dist) {
+      const a = att(dist) * clamp(size, 0.3, 3); if (a < 0.02 || !gate('boom', 35)) return;
+      burst({ dur: 0.45 + 0.4 * size, f0: 900 + 260 * size, f1: 45, type: 'lowpass', q: 0.6, gain: Math.min(0.9, 0.42 * a) });
+      tone({ f0: 95, f1: 32, dur: 0.35 + 0.25 * size, type: 'sine', gain: Math.min(0.7, 0.4 * a) });
+      burst({ dur: 0.12, f0: 3200, type: 'highpass', q: 0.5, gain: Math.min(0.3, 0.12 * a) });
+    },
+    hit() { if (gate('hit', 55)) burst({ dur: 0.035, f0: 3400, type: 'highpass', q: 0.6, gain: 0.05 }); },
+    playerHit() {
+      burst({ dur: 0.2, f0: 1300, f1: 180, type: 'lowpass', q: 1, gain: 0.3 });
+      tone({ f0: 150, f1: 60, dur: 0.16, type: 'square', gain: 0.08 });
+    },
+    lock(done) { tone({ f0: done ? 1320 : 880, dur: 0.06, type: 'square', gain: 0.035 }); },
+    warn() { tone({ f0: 640, dur: 0.11, type: 'square', gain: 0.05 }); },
+    ui() { tone({ f0: 520, f1: 760, dur: 0.07, type: 'triangle', gain: 0.07 }); },
+    buy() {
+      tone({ f0: 660, dur: 0.09, type: 'triangle', gain: 0.08 });
+      tone({ f0: 880, dur: 0.09, type: 'triangle', gain: 0.08, delay: 0.08 });
+      tone({ f0: 1320, dur: 0.16, type: 'triangle', gain: 0.08, delay: 0.16 });
+    },
+    gear(down) {
+      burst({ dur: 0.9, f0: down ? 260 : 420, f1: down ? 520 : 240, type: 'bandpass', q: 3, gain: 0.09, attack: 0.08 });
+      tone({ f0: 95, f1: 70, dur: 0.12, type: 'square', gain: 0.07, delay: 0.85 });
+    },
+    touch() {
+      burst({ dur: 0.34, f0: 2300, f1: 900, type: 'bandpass', q: 5, gain: 0.26, attack: 0.01 });
+      burst({ dur: 0.3, f0: 1900, f1: 800, type: 'bandpass', q: 5, gain: 0.18, attack: 0.01, delay: 0.16 });
+      tone({ f0: 70, f1: 38, dur: 0.3, type: 'sine', gain: 0.35 });
+    },
+    deny() { tone({ f0: 170, f1: 120, dur: 0.14, type: 'square', gain: 0.06 }); },
+    levelUp() {
+      [523, 659, 784, 1047].forEach((f, i) => tone({ f0: f, dur: 0.14, type: 'triangle', gain: 0.07, delay: i * 0.09 }));
+    },
+    mission() {
+      tone({ f0: 784, dur: 0.12, type: 'triangle', gain: 0.07 });
+      tone({ f0: 1175, dur: 0.22, type: 'triangle', gain: 0.07, delay: 0.11 });
+    },
+    threat() {
+      tone({ f0: 110, dur: 0.5, type: 'sawtooth', gain: 0.07 });
+      tone({ f0: 165, dur: 0.5, type: 'sawtooth', gain: 0.05, delay: 0.05 });
+    },
+    crash() {
+      burst({ dur: 0.9, f0: 1400, f1: 50, type: 'lowpass', q: 0.7, gain: 0.7 });
+      tone({ f0: 80, f1: 28, dur: 0.6, type: 'sine', gain: 0.5 });
+      burst({ dur: 0.25, f0: 2400, type: 'bandpass', q: 3, gain: 0.2 });
+    },
+    collapse(dist) {
+      const a = att(dist * 0.6); if (a < 0.02) return;
+      burst({ dur: 2.3, f0: 320, f1: 40, type: 'lowpass', q: 0.5, gain: Math.min(0.7, 0.55 * a), attack: 0.25 });
+      tone({ f0: 55, f1: 28, dur: 1.6, type: 'sine', gain: Math.min(0.5, 0.35 * a), attack: 0.2 });
+    },
+    pop(dist) {
+      const a = att(dist); if (a < 0.03) return;
+      tone({ f0: 720, f1: 190, dur: 0.09, type: 'triangle', gain: 0.14 * a });
+      burst({ dur: 0.08, f0: 2600, type: 'highpass', q: 0.5, gain: 0.1 * a });
+    }
+  };
+})();

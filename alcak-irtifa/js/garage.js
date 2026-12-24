@@ -1,0 +1,77 @@
+'use strict';
+/* Hangar: çıkılacak makine, saat, hava ve boya seçimi. Seçilen makine apronda, gerçek modeliyle durur; seçim değişince küplere ayrılıp yeni biçimini alır */
+
+const Garage = (() => {
+  /* Yandan görünüş simgeleri (48×20) */
+  const ICON = {
+    jet: 'M2 12 L12 9 L20 8 L24 3 L28 3 L27 8 L38 8 L43 3 L46 3 L45 11 L46 13 L34 14 L22 14 L10 14 Z',
+    car: 'M2 14 Q2 10 9 9 L17 8 Q22 4 29 4 Q35 4 39 8 L45 9 Q47 11 46 15 L42 15 A4 4 0 0 0 34 15 L16 15 A4 4 0 0 0 8 15 L3 15 Z M8.6 15.4 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 M34.6 15.4 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0',
+    tank: 'M1 6 L19 6 L20 4 L33 4 L35 8 L44 9 L46 12 L43 17 Q42 18 40 18 L9 18 Q7 18 6 17 L3 12 L5 9 L18 8 L18 7.4 L1 7.4 Z',
+    flak: 'M6 1 L20 6 L21 4.6 L31 4.6 L33 8 L43 9 L45 12 L42 17 Q41 18 39 18 L10 18 Q8 18 7 17 L4 12 L6 9 L19 9 L19 8 L5.4 2.6 Z M27 0 L30 0 L30 4 L27 4 Z',
+    boat: 'M2 12 L14 12 L16 8 L22 8 L24 4 L25 1 L26 4 L31 8 L36 9 L37 12 L46 11 L42 18 L6 18 Z',
+    sub: 'M2 13 Q3 9 9 9 L20 9 L21 4 L23 4 L23 1 L24 1 L24 4 L28 4 L29 9 L36 9 L43 6 L44 6 L44 11 L46 13 L44 15 L44 18 L43 18 L36 16 L9 16 Q3 16 2 13 Z',
+    mech: 'M20 0 L28 0 L28 3 L34 4 L36 11 L33 11 L31 7 L30 11 L32 14 L32 20 L27 20 L27 15 L24 12 L21 15 L21 20 L16 20 L16 14 L18 11 L17 7 L15 11 L12 11 L14 4 L20 3 Z',
+    dragon: 'M1 9 L8 6 L12 7 L17 9 L24 1 L33 0 L28 4 L31 6 L27 8 L36 10 L45 7 L47 9 L38 14 L26 15 L23 19 L21 15 L14 12 L8 10 L3 11 Z',
+    ufo: 'M17 7 Q18 1 24 1 Q30 1 31 7 Q46 9 46 12 Q40 16 24 16 Q8 16 2 12 Q2 9 17 7 Z M20 17 L28 17 L31 20 L17 20 Z'
+  };
+  const GO = { air: 'KALKIŞ', land: 'YOLA ÇIK', sea: 'DENİZE AÇIL' };
+  let shown = 0, placed = false, home = null, orbitR = 25, lookY = 0;
+
+  const cur = () => (Forms.impl[Save.opt.start] || Save.opt.start === 0 ? Save.opt.start : 0);
+
+  /* Makinenin apronda (deniz araçlarının üs kıyısında) duracağı yer */
+  function spotFor(i) {
+    const h = Base.HOME; if (Forms.LIST[i].dom === 'sea') return { x: 846, z: 2222, y: WATER_Y + 1, yaw: 2.6 };
+    return { x: h.x, z: h.z, y: 0, yaw: h.yaw };
+  }
+  function place(i) {
+    const P = Player, h = home = spotFor(i), F = i ? Forms.get(i) : null; P.form = i; P.F = Forms.LIST[i];
+    P.pos.set(h.x, h.y, h.z); P.x = h.x; P.y = h.y; P.z = h.z; P.vx = P.vy = P.vz = 0; P.speed = 0; P.alive = true; P.cam = 0;
+    if (F) { F.enter({ x: h.x, y: h.y, z: h.z, vx: 0, vy: 0, vz: 0, yaw: h.yaw, speed: 0, from: 0 }); Forms.settle(F, i === 8 ? 5.5 : i === 7 ? 2.6 : 0, h); }
+    orbitR = i ? Math.max(9, (F.camD || 10) * 1.12) : 25; lookY = i === 6 ? 7.5 : i === 7 ? 2 : i ? Math.min(2, F.size * 0.5) : 0.5; placed = true; shown = i;
+  }
+  function pick(i, quiet) {
+    if (i === shown && placed) { Save.opt.start = i; Save.saveOpt(); render(); return; }
+    Save.opt.start = i; Save.saveOpt(); const old = Forms.groupOf(shown); Forms.get(i);
+    if (Game.state === 'menu') { Forms.startMorph(old, 0.75); old.visible = false; Sfx.morph(i); }
+    if (shown && Forms.impl[shown].leave) Forms.impl[shown].leave(); place(i); if (!quiet) render();
+  }
+  /* Hangar ekranında her kare: makine yerinde hafifçe soluk alır, kamera çevresinde döner */
+  function show(dt, a) {
+    if (!placed || shown !== cur()) place(cur()); if (!shown) return false;
+    const F = Forms.impl[shown], h = home, P = Player; let y = 0;
+    if (F.info.dom === 'sea') y = Sea.height(h.x, h.z) + (shown === 5 ? 0.35 : 0.25); else if (shown === 7) y = 2.6 + Math.sin(a * 9) * 0.35; else if (shown === 8) y = 5.5 + Math.sin(a * 11) * 0.3; else y = F.restY === undefined ? 0 : F.restY;
+    const q = F.S; if (shown === 7) { q.ph += dt * 3; q.amp = 0.42; } else if (shown === 8) { q.ring += dt * 1.6; q.chase += dt * 2.4; q.spin += dt * 0.8; }
+    Forms.settle(F, y, h); P.speed = 0; P.phase = 'parked'; Base.floodAt(h.x, h.z); Gfx.fx.blur = 0; Sfx.motor(null); Sfx.tyres(0, 0);
+    const c = Gfx.camera; if (Math.abs(c.fov - 44) > 0.05) { c.fov = 44; c.updateProjectionMatrix(); }
+    const R = orbitR * 1.35, ph = 0.16 + Math.sin(a * 1.7) * 0.06; c.position.set(h.x + Math.sin(a) * R, Math.max(P.y + lookY + R * ph, (F.info.dom === 'sea' ? WATER_Y : 0) + 1.2), h.z + Math.cos(a) * R); c.up.set(0, 1, 0); c.lookAt(h.x, P.y + lookY * 0.8 - R * 0.075, h.z); return true;
+  }
+  function reset() { placed = false; }
+  /* Kalkış: seçilen makineyle doğru yerden başla */
+  function launch() {
+    placed = false; const i = cur(); if (!i) return; const P = Player, d = Forms.LIST[i].dom; let x = 601.8, z = 1800, y = 0.6;
+    if (d === 'sea') { x = 880; z = 1900; y = WATER_Y + 1; } else if (d === 'air') { x = 600; z = 1760; y = 46; } else if (i !== 1) z = 1520;
+    P.pos.set(x, y, z); P.x = x; P.y = y; P.z = z; P.fx = 0; P.fy = 0; P.fz = -1; P.speed = d === 'air' ? 24 : 0; P.vx = P.vy = 0; P.vz = -P.speed; Forms.go(i, { force: true, quiet: true }); P.inv = 4; P.phase = 'drive';
+  }
+
+  /* ---------------- arayüz ---------------- */
+  function render() {
+    const i = cur(), L = Forms.LIST; let h = '';
+    L.forEach((f, k) => { if (k && !f.impl) return; h += '<button type="button" id="mk-' + k + '" class="mk' + (k === i ? ' sel' : '') + '" data-i="' + k + '" aria-pressed="' + (k === i) + '"><kbd>' + (k + 1) + '</kbd><svg viewBox="0 0 48 20" aria-hidden="true"><path fill-rule="evenodd" d="' + ICON[f.id] + '"/></svg><b>' + f.name + '</b></button>'; });
+    $('mkList').innerHTML = h; $('mkDesc').textContent = L[i].desc; $('goText').textContent = GO[L[i].dom];
+    $('condTime').textContent = Weather.label('time'); $('condWx').textContent = Weather.label('weather');
+    $('mkPaint').hidden = i !== 1; if (i === 1) { let p = ''; Car.PAINTS.forEach((c, k) => { p += '<button type="button" class="dot' + (k === Save.opt.paint ? ' sel' : '') + '" id="pt-' + k + '" data-i="' + k + '" aria-label="Boya ' + (k + 1) + '" aria-pressed="' + (k === Save.opt.paint) + '" style="--c:#' + c.toString(16).padStart(6, '0') + '"></button>'; }); $('mkPaint').innerHTML = p; }
+  }
+  /* Dar ekranda seçim, sol sütunun kaydırılan bölümüne taşınır */
+  function dock() { const m = $('garage'), small = window.matchMedia('(max-width: 1180px)').matches, to = small ? $('hangarScroll') : $('hangarMid'); if (m.parentNode !== to) to.insertBefore(m, to.firstChild); }
+  function init() {
+    const keep = (id) => { render(); UI.focusOn(id); };
+    $('mkList').addEventListener('click', (e) => { const b = e.target.closest('.mk'); if (!b) return; Sfx.init(); Sfx.ui(); const i = Number(b.dataset.i); pick(i); UI.focusOn('mk-' + i); });
+    $('mkPaint').addEventListener('click', (e) => { const b = e.target.closest('.dot'); if (!b) return; Sfx.init(); Sfx.ui(); Car.paint(Number(b.dataset.i)); Save.saveOpt(); keep('pt-' + b.dataset.i); });
+    $('btnTime').addEventListener('click', () => { Sfx.init(); Sfx.ui(); step('time', Weather.TIMES); keep('btnTime'); }); $('btnWx').addEventListener('click', () => { Sfx.init(); Sfx.ui(); step('weather', Weather.KINDS); keep('btnWx'); });
+    window.addEventListener('resize', dock); dock();
+  }
+  function step(k, L) { const c = L.findIndex(x => x[0] === (Save.opt[k] || '')); Weather.pick(k, L[(c + 1) % L.length][0]); }
+
+  return { init, render, show, reset, launch, pick, get shown() { return shown; }, cur, ICON };
+})();

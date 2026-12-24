@@ -1,0 +1,76 @@
+# Alçak İrtifa
+
+Tarayıcıda oynanan üç boyutlu oyun. Kurulum, hesap ve reklam yok.
+
+**Oyna: https://tahap0l.github.io/alcak-irtifa/**
+
+![Çelik Dev'e karşı robot](gorseller/duello.jpg)
+
+Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla başka bir makineye dönüşüyorsun: sokakta araba, denizde hücumbot, gökdelenlerin arasında ejder. Hepsinin kendi iç kamerası, sesi ve silahları var.
+
+Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
+
+## Dokuz makine
+
+| Tuş | Makine | Ne yapar |
+|---|---|---|
+| 1 | Jet | Fareyle uçuş, top, roket, güdümlü füze, bomba; piste iniş ve bakım |
+| 2 | Araba | Yedi vites, nitro, el freniyle kayma, arkayı gerçekten gösteren aynalar |
+| 3 | Tank | 120 mm top, makineli tüfek, nişangâh |
+| 4 | Uçaksavar | Radarlı ikiz top; hedefin önüne kendisi nişan alır |
+| 5 | Hücumbot | İkiz top, torpido, dalgalı denizde sürüş |
+| 6 | Denizaltı | Dalış, torpido, periskop |
+| 7 | Dev robot | Göğüs lazeri, yumruk, zıplayıp süzülme |
+| 8 | Mekanik ejder | Alev, ateş güllesi, kükreme |
+| 9 | UFO | Çekim ışınıyla araçları yutar, ışınlanır |
+
+## Etkinlikler
+
+Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listeden seç. On dört etkinliğin her birinde bronz, gümüş ve altın madalya var.
+
+- **Kartal Adası:** 7,5 km'lik dağ yolunda Ada Yarışı, 12 arabalık Büyük Ödül, silahlı Kuralsız Yarış, kendi hayaletine karşı Zamana Karşı, Kayma Gösterisi
+- **Deniz:** ada çevresinde tekne yarışı Lodos Kupası, denizaltıyla Derin Pusu
+- **Hava:** 26 halkalı uçuş parkuru, Ejder Avı
+- **Şehir:** Şehir Kuryesi, Zırhlı Meydan, UFO ile Kaçırma, Çelik Dev'e karşı Devlerin Düellosu
+- **Köprü:** uçaksavarla Hava Savunma
+
+| | |
+|---|---|
+| ![Dağ yarışı](gorseller/yaris.jpg) | ![Gece şehirde UFO](gorseller/ufo.jpg) |
+| ![Yağmurlu gece](gorseller/gece.jpg) | ![Kokpit](gorseller/kokpit.jpg) |
+| ![Ejder](gorseller/ejder.jpg) | ![Tekne yarışı](gorseller/tekne.jpg) |
+
+## Temel tuşlar
+
+| Tuş | İş |
+|---|---|
+| Fare | Uçak imlece döner; öteki makinelerde nişan |
+| W A S D | Kara ve deniz araçlarında sürüş |
+| Sol tık, sağ tık, R, B | Top, füze, roket, özel silah |
+| Shift | Art yakıcı, nitro, turbo |
+| Boşluk | Arabada el freni, robotta zıplama, denizaltıda dalış |
+| C | İç kamera, nişangâh |
+| 1 … 9 | Makine değiştir |
+| G | Üsse otomatik iniş; yarışta yola dön |
+| T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
+| P | Duraklat |
+
+Her makinenin tam listesi oyundaki **Kontroller** penceresinde.
+
+## Direksiyon, oyun kolu, telefon
+
+- Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer. Bu bölüm henüz gerçek bir direksiyonla denenmedi.
+- Oyun kolu desteklenir, titreşim dahil.
+- Telefon ve tablette dokunmatik düğmeler çıkar.
+
+## Hız ayarı
+
+Oyun ilk açılışta bilgisayarı ölçüp kaliteyi kendisi seçer. İki ekran kartı olan dizüstülerde tarayıcı çoğunlukla zayıf olanı kullanır. Windows'ta **Ayarlar > Sistem > Ekran > Grafik** bölümünden tarayıcına "Yüksek performans" verirsen Ultra kalite açılır.
+
+## Bilgisayarında çalıştırma
+
+Klasörü indir, `index.html` dosyasını aç. Derleme adımı ve sunucu gerekmez. İlerleme tarayıcında saklanır.
+
+## Kullanılan açık kaynak
+
+[three.js](https://threejs.org) r160, MIT lisansı (`lib/three-lisans.txt`). Yazı tipleri Google Fonts'tan yüklenir: Big Shoulders Stencil, Barlow Semi Condensed ve B612 Mono (SIL Open Font License).

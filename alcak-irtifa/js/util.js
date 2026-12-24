@@ -1,0 +1,328 @@
+'use strict';
+/* Alçak İrtifa — ortak yardımcılar: matematik, rastgelelik, gürültü, geometri kurucu, doku araçları */
+
+const TAU = Math.PI * 2;
+const DEG = Math.PI / 180;
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function smoothstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+/* Kare hızından bağımsız yumuşatma */
+function damp(cur, target, lambda, dt) { return cur + (target - cur) * (1 - Math.exp(-lambda * dt)); }
+function fmtNum(n) { return Math.round(n).toLocaleString('tr-TR'); }
+function $(id) { return document.getElementById(id); }
+
+/* Tohumlu rastgele sayı üreteci (mulberry32) */
+class RNG {
+  constructor(seed) { this.s = (seed | 0) || 1; }
+  next() {
+    this.s = (this.s + 0x6D2B79F5) | 0;
+    let t = Math.imul(this.s ^ (this.s >>> 15), 1 | this.s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  range(a, b) { return a + (b - a) * this.next(); }
+  int(a, b) { return a + Math.floor(this.next() * (b - a + 1)); }
+  pick(arr) { return arr[Math.floor(this.next() * arr.length)]; }
+  chance(p) { return this.next() < p; }
+  sign() { return this.next() < 0.5 ? -1 : 1; }
+}
+
+/* Tamsayı kafes gürültüsü */
+function hash2(x, y, seed) {
+  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function vnoise(x, y, seed) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed);
+  const c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v);
+}
+function fbm2(x, y, seed, oct) {
+  let s = 0, a = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f, seed + i * 17); a *= 0.5; f *= 2; }
+  return s;
+}
+
+/* sRGB onaltılık renk -> doğrusal [r,g,b] (köşe renkleri doğrusal uzayda saklanır) */
+const _hexTmp = new THREE.Color();
+function lin(hex) { _hexTmp.set(hex); return [_hexTmp.r, _hexTmp.g, _hexTmp.b]; }
+function linMul(c, k) { return [c[0] * k, c[1] * k, c[2] * k]; }
+
+/* ---------- Geometri kurucu: birçok parçayı tek BufferGeometry'de toplar ---------- */
+const _gbV = new THREE.Vector3(), _gbA = new THREE.Vector3(), _gbB = new THREE.Vector3(), _gbC = new THREE.Vector3();
+const _gbN = new THREE.Matrix3();
+
+class GeoBuilder {
+  constructor(withGlow) {
+    this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = [];
+    this.glow = withGlow ? [] : null;
+    this.n = 0;
+    this.mesh = null;
+  }
+
+  /* Dört köşe (dışarıdan bakınca saat yönünün tersine: sol-alt, sağ-alt, sağ-üst, sol-üst) */
+  quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, u0, v0, u1, v1, r, g, b, glow) {
+    const i = this.n;
+    this.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
+    this.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    this.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    this.col.push(r, g, b, r, g, b, r, g, b, r, g, b);
+    if (this.glow) { const q = glow || 0; this.glow.push(q, q, q, q); }
+    this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+    this.n += 4;
+  }
+
+  /* Kutunun dört yan yüzü; u yatayda, v dikeyde metre başına ölçeklenir */
+  sides(x0, y0, z0, x1, y1, z1, us, vs, uo, vo, r, g, b, glow) {
+    const w = (x1 - x0) * us, d = (z1 - z0) * us, h = (y1 - y0) * vs;
+    this.quad(x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1, uo, vo, uo + w, vo + h, r, g, b, glow);
+    this.quad(x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0, 0, -1, uo, vo, uo + w, vo + h, r, g, b, glow);
+    this.quad(x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0, uo, vo, uo + d, vo + h, r, g, b, glow);
+    this.quad(x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1, 0, 0, uo, vo, uo + d, vo + h, r, g, b, glow);
+  }
+
+  /* Yukarı bakan yatay yüz */
+  top(x0, z0, x1, z1, y, u0, v0, u1, v1, r, g, b, glow) {
+    this.quad(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0, 0, 1, 0, u0, v0, u1, v1, r, g, b, glow);
+  }
+
+  /* Düz renkli kutu (alt yüz isteğe bağlı) */
+  box(x0, y0, z0, x1, y1, z1, c, glow, bottom) {
+    this.sides(x0, y0, z0, x1, y1, z1, 0, 0, 0, 0, c[0], c[1], c[2], glow);
+    this.top(x0, z0, x1, z1, y1, 0, 0, 0, 0, c[0], c[1], c[2], glow);
+    if (bottom) this.quad(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, 0, -1, 0, 0, 0, 0, 0, c[0], c[1], c[2], glow);
+  }
+
+  /* Hazır three.js geometrisini dönüştürüp ekler */
+  add(geom, m, c, glow) {
+    const pa = geom.attributes.position, na = geom.attributes.normal, ua = geom.attributes.uv;
+    const base = this.n;
+    if (m) _gbN.getNormalMatrix(m);
+    for (let i = 0; i < pa.count; i++) {
+      _gbV.fromBufferAttribute(pa, i); if (m) _gbV.applyMatrix4(m);
+      this.pos.push(_gbV.x, _gbV.y, _gbV.z);
+      if (na) { _gbV.fromBufferAttribute(na, i); if (m) _gbV.applyMatrix3(_gbN).normalize(); this.nor.push(_gbV.x, _gbV.y, _gbV.z); }
+      else this.nor.push(0, 1, 0);
+      if (ua) this.uv.push(ua.getX(i), ua.getY(i)); else this.uv.push(0, 0);
+      this.col.push(c[0], c[1], c[2]);
+      if (this.glow) this.glow.push(glow || 0);
+    }
+    const flip = m ? m.determinant() < 0 : false;
+    const cnt = geom.index ? geom.index.count : pa.count;
+    for (let i = 0; i < cnt; i += 3) {
+      const a = geom.index ? geom.index.getX(i) : i;
+      const b = geom.index ? geom.index.getX(i + 1) : i + 1;
+      const d = geom.index ? geom.index.getX(i + 2) : i + 2;
+      if (flip) this.idx.push(base + a, base + d, base + b); else this.idx.push(base + a, base + b, base + d);
+    }
+    this.n += pa.count;
+  }
+
+  /* Başka bir kurucunun bütün parçalarını dönüştürüp ekler */
+  addBuilder(o, m) {
+    const base = this.n; if (m) _gbN.getNormalMatrix(m);
+    for (let i = 0; i < o.n; i++) { _gbV.set(o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]); if (m) _gbV.applyMatrix4(m); this.pos.push(_gbV.x, _gbV.y, _gbV.z); _gbV.set(o.nor[i * 3], o.nor[i * 3 + 1], o.nor[i * 3 + 2]); if (m) _gbV.applyMatrix3(_gbN).normalize(); this.nor.push(_gbV.x, _gbV.y, _gbV.z); if (this.glow) this.glow.push(o.glow ? o.glow[i] : 0); }
+    for (const v of o.uv) this.uv.push(v); for (const v of o.col) this.col.push(v); for (const v of o.idx) this.idx.push(base + v); this.n += o.n;
+  }
+
+  _v(x, y, z, m, c, glow) {
+    _gbV.set(x, y, z); if (m) _gbV.applyMatrix4(m);
+    this.pos.push(_gbV.x, _gbV.y, _gbV.z); this.nor.push(0, 1, 0); this.uv.push(0, 0);
+    this.col.push(c[0], c[1], c[2]); if (this.glow) this.glow.push(glow || 0);
+    return this.n++;
+  }
+  _flatTri(a, b, c) {
+    /* Üç ayrı köşe için düz yüz normali yazar */
+    const p = this.pos;
+    _gbA.set(p[a * 3], p[a * 3 + 1], p[a * 3 + 2]); _gbB.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); _gbC.set(p[c * 3], p[c * 3 + 1], p[c * 3 + 2]);
+    _gbB.sub(_gbA); _gbC.sub(_gbA); _gbB.cross(_gbC).normalize();
+    for (const i of [a, b, c]) { this.nor[i * 3] = _gbB.x; this.nor[i * 3 + 1] = _gbB.y; this.nor[i * 3 + 2] = _gbB.z; }
+    this.idx.push(a, b, c);
+  }
+
+  /* Dışbükey çokgen tabanlı prizma. pts: [[x,z],...]; y0..y1 arası; m: isteğe bağlı dönüşüm */
+  prism(pts, y0, y1, c, m, glow) {
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; }
+    const P = area > 0 ? pts.slice().reverse() : pts;
+    const n = P.length;
+    for (let i = 1; i < n - 1; i++) {
+      const a = this._v(P[0][0], y1, P[0][1], m, c, glow), b = this._v(P[i][0], y1, P[i][1], m, c, glow), d = this._v(P[i + 1][0], y1, P[i + 1][1], m, c, glow);
+      this._flatTri(a, b, d);
+      const e = this._v(P[0][0], y0, P[0][1], m, c, glow), f = this._v(P[i + 1][0], y0, P[i + 1][1], m, c, glow), h = this._v(P[i][0], y0, P[i][1], m, c, glow);
+      this._flatTri(e, f, h);
+    }
+    for (let i = 0; i < n; i++) {
+      const p = P[i], q = P[(i + 1) % n];
+      const a = this._v(p[0], y0, p[1], m, c, glow), b = this._v(q[0], y0, q[1], m, c, glow), d = this._v(q[0], y1, q[1], m, c, glow);
+      this._flatTri(a, b, d);
+      const e = this._v(p[0], y0, p[1], m, c, glow), f = this._v(q[0], y1, q[1], m, c, glow), h = this._v(p[0], y1, p[1], m, c, glow);
+      this._flatTri(e, f, h);
+    }
+  }
+
+  /* Halkalar arasında gövde (loft). rings: [{z, rx, ry, cy}], burun -z'den kuyruğa +z'ye sıralı */
+  loft(rings, seg, c, m, glow) {
+    const base = this.n;
+    for (let i = 0; i < rings.length; i++) {
+      const R = rings[i];
+      for (let k = 0; k < seg; k++) {
+        const a = k / seg * TAU;
+        const ex = R.pw || 1;
+        const cs = Math.cos(a), sn = Math.sin(a);
+        const x = R.rx * Math.sign(cs) * Math.pow(Math.abs(cs), ex);
+        const y = (R.cy || 0) + R.ry * Math.sign(sn) * Math.pow(Math.abs(sn), ex);
+        this._v(x, y, R.z, m, R.c || c, glow);
+      }
+    }
+    for (let i = 0; i < rings.length - 1; i++) {
+      for (let k = 0; k < seg; k++) {
+        const k2 = (k + 1) % seg;
+        const A = base + i * seg + k, B = base + i * seg + k2, C = base + (i + 1) * seg + k2, D = base + (i + 1) * seg + k;
+        this.idx.push(A, B, C, A, C, D);
+      }
+    }
+    return base;
+  }
+
+  /* Izgara yüzey. rows[i][j] = [x, y, z, u, v, renk?]. Normaller yalnızca bu yüzeyin içinde yumuşatılır (aynı konumdaki
+     köşeler birleşik sayılır); böylece komşu parçalarla arasındaki kenar keskin kalır. */
+  patch(rows, c, glow, flip) {
+    const base = this.n, m = rows[0].length, n = rows.length, acc = new Map(), keys = [], P = this.pos;
+    for (const row of rows) for (const p of row) {
+      this.pos.push(p[0], p[1], p[2]); this.nor.push(0, 1, 0); this.uv.push(p[3] || 0, p[4] || 0);
+      const q = p[5] || c;
+      this.col.push(q[0], q[1], q[2]);
+      if (this.glow) this.glow.push(glow || 0);
+      const k = Math.round(p[0] * 1000) + ',' + Math.round(p[1] * 1000) + ',' + Math.round(p[2] * 1000);
+      let s = acc.get(k);
+      if (!s) { s = [0, 0, 0]; acc.set(k, s); }
+      keys.push(s);
+      this.n++;
+    }
+    const tri = (a, b, d) => {
+      const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
+      const ux = P[b * 3] - ax, uy = P[b * 3 + 1] - ay, uz = P[b * 3 + 2] - az, vx = P[d * 3] - ax, vy = P[d * 3 + 1] - ay, vz = P[d * 3 + 2] - az;
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (nx * nx + ny * ny + nz * nz < 1e-14) return;
+      this.idx.push(a, b, d);
+      for (const i of [a, b, d]) { const s = keys[i - base]; s[0] += nx; s[1] += ny; s[2] += nz; }
+    };
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) {
+      const A = base + i * m + j, B = A + 1, C = A + m + 1, D = A + m;
+      if (flip) { tri(A, C, B); tri(A, D, C); } else { tri(A, B, C); tri(A, C, D); }
+    }
+    for (let i = 0; i < keys.length; i++) {
+      const s = keys[i], l = Math.hypot(s[0], s[1], s[2]) || 1, o = (base + i) * 3;
+      this.nor[o] = s[0] / l; this.nor[o + 1] = s[1] / l; this.nor[o + 2] = s[2] / l;
+    }
+    return base;
+  }
+
+  build(smooth) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.glow) g.setAttribute('aGlow', new THREE.Float32BufferAttribute(this.glow, 1));
+    g.setIndex(this.idx);
+    if (smooth) g.computeVertexNormals();
+    g.computeBoundingSphere();
+    g.computeBoundingBox();
+    return g;
+  }
+}
+
+/* ---------- Kanat biçimli parçalar ---------- */
+/* Kanat kesitinin yarım kalınlığı (en çok 0,5); c = hücum kenarından firar kenarına 0..1 */
+function foilT(c) { return 5 * (0.2969 * Math.sqrt(c) - 0.1260 * c - 0.3516 * c * c + 0.2843 * c * c * c - 0.1036 * c * c * c * c); }
+
+/* Kesitler arasında kanat yüzeyi kurar (alt ve üst yüz, uç kapağı, menteşe duvarı).
+   secs: [{ s: açıklık konumu, le, te: hücum/firar kenarı z'si, t: kalınlık (m), h: orta çizgi yüksekliği }]
+   o.at(s, h, z) -> [x, y, z]; o.uvU / o.uvL(s, z) -> [u, v] (üst / alt yüz); o.c0..o.c1: kirişin çizilen bölümü */
+function foil(g, secs, o) {
+  const n = o.n || 8, c0 = o.c0 || 0, c1 = o.c1 === undefined ? 1 : o.c1, col = o.c || [1, 1, 1], glow = o.glow || 0;
+  const zero = () => [0, 0], uvU = o.uvU || zero, uvL = o.uvL || uvU, cs = [];
+  for (let j = 0; j <= n; j++) { const t = j / n; cs.push(c0 + (c1 - c0) * (c0 === 0 ? 1 - Math.cos(t * Math.PI / 2) : t)); }
+  const pt = (q, c, sgn) => {
+    const z = q.le + (q.te - q.le) * c, p = o.at(q.s, (q.h || 0) + sgn * q.t * foilT(c), z), uv = (sgn > 0 ? uvU : uvL)(q.s, z);
+    return [p[0], p[1], p[2], uv[0], uv[1]];
+  };
+  g.patch(secs.map((q) => {
+    const row = [];
+    for (let j = n; j >= 0; j--) row.push(pt(q, cs[j], -1));
+    for (let j = 0; j <= n; j++) row.push(pt(q, cs[j], 1));
+    return row;
+  }), col, glow, o.flip);
+  const cap = (q, f) => g.patch([cs.map(c => pt(q, c, 1)), cs.map(c => pt(q, c, -1))], col, glow, f);
+  if (o.tip !== false) cap(secs[secs.length - 1], o.flip);
+  if (o.root) cap(secs[0], !o.flip);
+  if (c1 < 0.999) g.patch([secs.map(q => pt(q, c1, -1)), secs.map(q => pt(q, c1, 1))], col, glow, o.flip);
+  if (c0 > 0.001) g.patch([secs.map(q => pt(q, c0, 1)), secs.map(q => pt(q, c0, -1))], col, glow, o.flip);
+}
+
+/* ---------- Tuval ve doku araçları ---------- */
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+function canvasTexture(canvas, srgb, repeat, aniso) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  t.anisotropy = aniso || 1;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+/* Yumuşak dairesel doku (iz, is lekesi vb.) */
+function radialCanvas(size, stops) {
+  const c = makeCanvas(size, size), x = c.getContext('2d');
+  const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  for (const s of stops) g.addColorStop(s[0], s[1]);
+  x.fillStyle = g; x.fillRect(0, 0, size, size);
+  return c;
+}
+
+/* Matrix4 kısayolu: konum + Euler dönüş + ölçek */
+const _mkQ = new THREE.Quaternion(), _mkE = new THREE.Euler(), _mkP = new THREE.Vector3(), _mkS = new THREE.Vector3();
+function mat4(px, py, pz, rx, ry, rz, sx, sy, sz) {
+  _mkE.set(rx || 0, ry || 0, rz || 0, 'YXZ'); _mkQ.setFromEuler(_mkE);
+  _mkP.set(px || 0, py || 0, pz || 0);
+  _mkS.set(sx === undefined ? 1 : sx, sy === undefined ? (sx === undefined ? 1 : sx) : sy, sz === undefined ? (sx === undefined ? 1 : sx) : sz);
+  return new THREE.Matrix4().compose(_mkP, _mkQ, _mkS);
+}
+
+/* ---------- Kurucuya eklenen hazır parçalar ---------- */
+const Prim = (() => {
+  const RX = Math.PI / 2;
+  const _q = new THREE.Quaternion(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1), _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  return {
+    /* iki nokta arasında kare kesitli çubuk */
+    beam(g, ax, ay, az, bx, by, bz, th, col, glow) {
+      _d.set(bx - ax, by - ay, bz - az);
+      const len = _d.length(); _d.multiplyScalar(1 / len);
+      _q.setFromUnitVectors(_z, _d); _p.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); _s.set(th, th, len);
+      g.add(unitBox, _m.compose(_p, _q, _s), col, glow);
+    },
+    /* Z ekseni boyunca silindir: r0 ön (-Z) yarıçapı, r1 arka yarıçapı */
+    tube(g, x, y, z, r0, r1, len, seg, col, glow, open) { g.add(new THREE.CylinderGeometry(r1, r0, len, seg, 1, !!open), mat4(x, y, z, RX, 0, 0), col, glow); },
+    ball(g, x, y, z, r, col, glow, sx, sy, sz, ws, hs) {
+      g.add(new THREE.SphereGeometry(r, ws || 10, hs || 8), mat4(x, y, z, 0, 0, 0, sx === undefined ? 1 : sx, sy === undefined ? 1 : sy, sz === undefined ? 1 : sz), col, glow);
+    },
+    disc(g, x, y, z, r, col, glow, back, sy) { g.add(new THREE.CircleGeometry(r, 12), mat4(x, y, z, 0, back ? 0 : Math.PI, 0, 1, sy === undefined ? 1 : sy, 1), col, glow); },
+    bx(g, x0, y0, z0, x1, y1, z1, col, glow, bottom) {
+      g.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), col, glow, bottom);
+    },
+    /* Dikey (ya da eğik) yüzgeç: pts = [yükseklik, z]; cant = dikeyden sağa yatış açısı (radyan) */
+    fin(g, pts, th, x, y, cant, col, glow) { g.prism(pts, -th, th, col, mat4(x, y, 0, 0, 0, Math.PI / 2 - cant), glow); }
+  };
+})();

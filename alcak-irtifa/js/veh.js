@@ -1,0 +1,231 @@
+'use strict';
+/* Araç atölyesi: bütün kara/deniz/hava makinelerinin ortak malzemesi, yüzey örme araçları ve otomobil gövdeleri.
+   Köşe verisi: renk (tam beyaz = boya, örnek rengiyle çarpılır) · uv = (pürüzlülük, metallik) · aGlow = ışık (10+ far, 20+ fren, 30+ geri, 40+ sinyal) */
+
+const Veh = (() => {
+  const { beam, tube, ball, bx } = Prim, RX = Math.PI / 2, W1 = [1, 1, 1];
+  const C = {
+    black: lin('#0c0d0f'), rubber: lin('#141517'), plastic: lin('#1d1f22'), dark: lin('#2a2d31'), glass: lin('#0b1014'), chrome: lin('#c9ced2'), steel: lin('#8d949b'), alu: lin('#b4bac0'), gun: lin('#3b4046'),
+    disc: lin('#6c7075'), red: lin('#c01a16'), tail: lin('#ff1a0e'), head: lin('#f2f6ff'), amber: lin('#ff8a1a'), white: lin('#e8eaec'), leather: lin('#26211d'), tan: lin('#8a5a34'), carbon: lin('#17191c'), gold: lin('#c79a3a'), screen: lin('#58c8ff'), olive: lin('#4d5638'), sand: lin('#a8946a'), orange: lin('#ff7a1a')
+  };
+  /* fn içinde eklenen her köşeye pürüzlülük/metallik yazar */
+  function mt(g, r, m, fn) { const a = g.n; fn(); for (let i = a; i < g.n; i++) { g.uv[i * 2] = r; g.uv[i * 2 + 1] = m; } }
+  /* Yumuşak eğri: [[x, y], …] noktalarından geçer */
+  function curve(p) {
+    return (x) => {
+      let i = 0; while (i < p.length - 2 && x > p[i + 1][0]) i++;
+      const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)], h = c[0] - b[0], t = clamp((x - b[0]) / h, 0, 1), t2 = t * t, t3 = t2 * t;
+      const m0 = (c[1] - a[1]) / ((c[0] - a[0]) || 1) * h, m1 = (d[1] - b[1]) / ((d[0] - b[0]) || 1) * h;
+      return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m0 + (3 * t2 - 2 * t3) * c[1] + (t3 - t2) * m1;
+    };
+  }
+  /* Yüzey ör: f(u, v) → [x, y, z]; us, vs: örnek listeleri (0..1 ya da serbest); cls(u, v) → [renk, pürüz, metal, ışık] ya da null (delik).
+     Normaller yüzeyin eğiminden hesaplanır; flip: yüz yönünü çevirir */
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  function surf(g, us, vs, f, cls, flip) {
+    const nu = us.length, nv = vs.length, P = [], N = [], e = 1e-3;
+    const du = (us[nu - 1] - us[0]) * e, dv = (vs[nv - 1] - vs[0]) * e;
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const u = us[i], v = vs[j], p = f(u, v), u0 = i === nu - 1 ? u - du : u, u1 = i === nu - 1 ? u : u + du, v0 = j === nv - 1 ? v - dv : v, v1 = j === nv - 1 ? v : v + dv;
+      let a = f(u1, v), b = f(u0, v); _a.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]); a = f(u, v1); b = f(u, v0); _b.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      if (_a.lengthSq() < 1e-16) { a = f(u1, (v + vs[nv >> 1]) / 2); b = f(u0, (v + vs[nv >> 1]) / 2); _a.set(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+      _a.cross(_b).normalize(); if (flip) _a.multiplyScalar(-1); P.push(p); N.push([_a.x, _a.y, _a.z]);
+    }
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) {
+      const k = cls((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2, i, j); if (!k) continue;
+      const q = flip ? [i * nv + j, i * nv + j + 1, (i + 1) * nv + j + 1, (i + 1) * nv + j] : [i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1], s = g.n;
+      for (const n of q) { g.pos.push(P[n][0], P[n][1], P[n][2]); g.nor.push(N[n][0], N[n][1], N[n][2]); g.uv.push(k[1], k[2]); g.col.push(k[0][0], k[0][1], k[0][2]); g.glow.push(k[3] || 0); }
+      g.idx.push(s, s + 1, s + 2, s, s + 2, s + 3); g.n += 4;
+    }
+  }
+  const seq = (a, b, n) => { const o = []; for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; };
+  function lathe(g, pts, seg, m, cls) {                                       // pts: [yarıçap, y]; Y ekseni çevresinde döner
+    const n = pts.length; surf(g, seq(0, 1, seg), seq(0, n - 1, n - 1), (u, v) => { const i = Math.min(n - 2, Math.floor(v)), t = v - i, r = lerp(pts[i][0], pts[i + 1][0], t), y = lerp(pts[i][1], pts[i + 1][1], t), a = -u * TAU; _p.set(Math.cos(a) * r, y, Math.sin(a) * r); if (m) _p.applyMatrix4(m); return [_p.x, _p.y, _p.z]; }, (u, v) => cls(Math.floor(v), u));
+  }
+  const _p = new THREE.Vector3();
+
+  /* ---------------- malzeme ---------------- */
+  /* o.local: aracın çevresi canlı yansır (oyuncu aracı). Işık grupları uniform ile açılıp kapanır */
+  function material(o) {
+    o = o || {};
+    const L = { uPaint: { value: new THREE.Color(1, 1, 1) }, uLite: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeat: { value: 0 }, uIn: { value: o.inside ? 1 : 0 } }, camo = !!o.camo;
+    if (camo) { L.uCamA = { value: new THREE.Color(o.camo[0]) }; L.uCamB = { value: new THREE.Color(o.camo[1]) }; L.uDirt = { value: new THREE.Vector3(o.dirt === undefined ? 0.6 : o.dirt, o.dirtY || 1.3, o.camoK || 0.8) }; }
+    if (o.cut) L.uCut = { value: 0 };                                          // iç kamerada kabini dolduran dış gövde parçaları çizilmez: [yarı en, y0, y1, z0, z1]
+    const mat = Gfx.std({ vertexColors: true, roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }, { env: true, local: !!o.local, key: 'veh' + (o.inside ? 'i' : '') + (camo ? 'c' : '') + (o.inst ? 'n' : '') + (o.cut ? 'k' + o.cut.join('_') : ''), hook(sh) {
+      Object.assign(sh.uniforms, L);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGl; varying vec2 vRM; varying float vPt;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = aGlow; vRM = uv;')
+        .replace('#include <color_vertex>', 'vColor = color; vPt = step(0.995, color.r) * step(0.995, color.g) * step(0.995, color.b);\n#ifdef USE_INSTANCING_COLOR\nif (vPt > 0.5) vColor = instanceColor.rgb;\n#endif');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGl; varying vec2 vRM; varying float vPt; uniform vec3 uPaint; uniform vec4 uLite; uniform float uHeat, uIn;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\nif (vPt > 0.9) diffuseColor.rgb *= uPaint;')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(0.045, vRM.x);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          { float gk = vGl; if (gk > 39.5) gk = (gk - 40.0) * uLite.w; else if (gk > 29.5) gk = (gk - 30.0) * uLite.z; else if (gk > 19.5) gk = (gk - 20.0) * uLite.y; else if (gk > 9.5) gk = (gk - 10.0) * uLite.x; totalEmissiveRadiance += diffuseColor.rgb * gk; }`)
+        + '';
+      if (o.inst) {                                                          // trafik: ışıklar örnek başına; sinyal lambası tarafına göre yanar
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iLite; varying vec4 vLi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLi = iLite; vLi.w = iLite.w < 0.5 ? 0.0 : iLite.w < 1.5 ? 1.0 : iLite.w < 2.5 ? step(0.0, position.x) : step(position.x, 0.0);');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLi;').split('* uLite.').join('* vLi.');
+      }
+      if (camo) {                                                            // kamuflaj deseni ve alttan yukarı azalan toz
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vLp; uniform vec3 uCamA, uCamB, uDirt; float cmH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+          float cmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(cmH(i), cmH(i + vec3(1, 0, 0)), f.x), mix(cmH(i + vec3(0, 1, 0)), cmH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(cmH(i + vec3(0, 0, 1)), cmH(i + vec3(1, 0, 1)), f.x), mix(cmH(i + vec3(0, 1, 1)), cmH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+          .replace('if (vPt > 0.9) diffuseColor.rgb *= uPaint;', `if (vPt > 0.9) { vec3 q = vLp * uDirt.z; float w = fwidth(q.x) + fwidth(q.y) + fwidth(q.z) + 0.02, n1 = cmN(q + cmN(q * 2.7) * 0.5) - 0.56, n2 = cmN(q * 1.12 + 31.7 + cmN(q * 3.1 + 5.0) * 0.4) - 0.6; vec3 c = uPaint; c = mix(c, uCamA, smoothstep(-w, w, n1)); c = mix(c, uCamB, smoothstep(-w, w, n2)); diffuseColor.rgb *= c * (0.86 + 0.28 * cmN(vLp * 9.0)); }
+            { float dn = cmN(vLp * 3.0) * 0.6 + cmN(vLp * 11.0) * 0.4, dk = uDirt.x * smoothstep(uDirt.y, 0.0, vLp.y + (dn - 0.5) * 0.9); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.185, 0.14) * (0.7 + 0.6 * dn), dk * step(vGl, 0.01)); }`);
+      }
+      if (o.cut) { const q = o.cut.map(v => v.toFixed(3)); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut;').replace('#include <color_fragment>', 'if (uCut > 0.5 && abs(vLp.x) < ' + q[0] + ' && vLp.y > ' + q[1] + ' && vLp.y < ' + q[2] + ' && vLp.z > ' + q[3] + ' && vLp.z < ' + q[4] + ') discard;\n#include <color_fragment>'); }
+      if (o.inside) {                                                        // kabin içi: boyada dalgalanma, aşağı süzülen kir izleri
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLi3;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLi3 = position;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          varying vec3 vLi3; float inH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+          float inN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(inH(i), inH(i + vec3(1, 0, 0)), f.x), mix(inH(i + vec3(0, 1, 0)), inH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(inH(i + vec3(0, 0, 1)), inH(i + vec3(1, 0, 1)), f.x), mix(inH(i + vec3(0, 1, 1)), inH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+          .replace('#include <roughnessmap_fragment>', `float inA = inN(vLi3 * 5.3) * 0.6 + inN(vLi3 * 23.0) * 0.4, inD = inN(vec3(vLi3.x * 26.0, vLi3.y * 3.0, vLi3.z * 26.0)); if (vGl < 0.01) diffuseColor.rgb *= (0.80 + 0.40 * inA) * (1.0 - 0.22 * smoothstep(0.55, 0.9, inD));
+          float roughnessFactor = max(0.045, vRM.x);`).replace('float roughnessFactor = max(0.045, vRM.x);\n          float roughnessFactor', 'float roughnessFactor');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', 'aiOcc *= 0.42;\n#include <lights_fragment_begin>');
+      }
+    } });
+    mat.userData.L = L; return mat;
+  }
+  /* Cam: koyu, saydam, göğü yansıtan */
+  function glassMat(o) { return Gfx.std({ color: (o && o.color) || 0x0a1216, roughness: 0.04, metalness: 0, transparent: true, opacity: (o && o.opacity) || 0.42, side: THREE.DoubleSide, depthWrite: false }, { env: true, local: !!(o && o.local) }); }
+
+  /* Nazar boncuğu: ipinde sallanır. swing: aracın kendi eksenlerindeki görünür yerçekimi */
+  function charm(mat, L) {
+    const o = new THREE.Group(), g = new GeoBuilder(true), r = 0.021, y = -L - r; mt(g, 0.9, 0, () => g.add(new THREE.CylinderGeometry(0.0011, 0.0011, L, 6), mat4(0, -L / 2, 0), C.white));
+    mt(g, 0.07, 0.1, () => { Prim.ball(g, 0, y, 0, r, lin('#0a2fc4'), 0, 1, 1, 0.42, 26, 18); g.add(new THREE.TorusGeometry(0.0034, 0.0011, 8, 14), mat4(0, -L + 0.001, 0), C.gold); });
+    mt(g, 0.12, 0, () => { for (const s of [0, Math.PI]) [[0.66, C.white], [0.45, lin('#58b8f0')], [0.22, C.black]].forEach((q, i) => g.add(new THREE.CircleGeometry(r * q[0], 26), mat4(0, y, 0, 0, s, 0).multiply(mat4(0, 0, r * (0.425 + i * 0.018))), q[1])); });
+    const m = new THREE.Mesh(g.build(false), mat); o.add(m); let a = 0, b = 0, va = 0, vb = 0;
+    o.swing = (gx, gy, gz, dt) => { const ta = clamp(Math.atan2(gx, -gy), -2.4, 2.4), tb = clamp(Math.atan2(-gz, -gy), -2.4, 2.4), h = Math.min(dt, 0.033) / 2; for (let i = 0; i < 2; i++) { va += (81 * (ta - a) - 2.6 * va) * h; a += va * h; vb += (81 * (tb - b) - 2.6 * vb) * h; b += vb * h; } o.rotation.set(b, 0, a); };
+    return o;
+  }
+
+  /* ---------------- tekerlek ---------------- */
+  /* Merkez başlangıçta, eksen X; dış yüz +X */
+  function wheel(r, w, o) {
+    o = o || {}; const g = new GeoBuilder(true), m = mat4(0, 0, 0, 0, 0, -RX), rr = r * (o.rim || 0.72), seg = o.lo ? 16 : 36, hw = w / 2, rub = [C.rubber, 0.92, 0], rim = o.rimC || C.alu;
+    lathe(g, [[rr, -hw * 0.86], [r * 0.93, -hw], [r * 0.985, -hw * 0.82], [r, -hw * 0.5], [r, 0], [r, hw * 0.5], [r * 0.985, hw * 0.82], [r * 0.93, hw], [rr, hw * 0.86]], seg, m, (i, u) => (i > 1 && i < 6 && !o.lo && (Math.floor(u * 72) % 4 === 0) ? [C.black, 1, 0] : rub));
+    lathe(g, [[rr, -hw * 0.86], [rr * 0.93, -hw * 0.7], [rr * 0.9, hw * 0.5], [rr * 0.97, hw * 0.8], [rr, hw * 0.86]].reverse(), seg, m, () => [rim, 0.28, 0.9]);
+    if (o.lo) { lathe(g, [[rr * 0.95, hw * 0.55], [0.01, hw * 0.45]], 12, m, (i, u) => (Math.floor(u * 10) % 2 ? [C.dark, 0.6, 0.4] : [rim, 0.35, 0.8])); return g.build(false); }
+    if (o.solid) {                                                          // palet tekeri: boyalı çanak, göbek ve cıvatalar
+      lathe(g, [[rr * 0.95, hw * 0.62], [rr * 0.78, hw * 0.55], [rr * 0.5, hw * 0.3], [rr * 0.42, hw * 0.62], [rr * 0.2, hw * 0.78], [0.004, hw * 0.8]], 28, m, (i) => (i > 3 ? [C.gun, 0.5, 0.7] : [W1, 0.62, 0.25]));
+      mt(g, 0.5, 0.7, () => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.add(new THREE.CylinderGeometry(rr * 0.045, rr * 0.045, w * 0.06, 6), mat4(hw * 0.66, Math.cos(a) * rr * 0.31, Math.sin(a) * rr * 0.31, 0, 0, -RX), C.gun); } }); return g.build(false);
+    }
+    mt(g, 0.3, 0.9, () => {
+      const n = o.spokes || 5; for (let i = 0; i < n; i++) for (const q of [-1, 1]) { const a = i / n * TAU, at = (rad, da) => [Math.cos(a + da) * rad, Math.sin(a + da) * rad], P = [at(rr * 0.12, q * 0.1), at(rr * 0.5, q * 0.07), at(rr * 0.97, q * 0.2), at(rr * 0.97, q * 0.33), at(rr * 0.5, q * 0.26), at(rr * 0.12, q * 0.9)]; if (q > 0) P.reverse(); g.prism(P, hw * 0.52, hw * 0.74, rim, m); }
+      g.add(new THREE.CylinderGeometry(rr * 0.2, rr * 0.25, w * 0.13, 20), mat4(hw * 0.62, 0, 0, 0, 0, -RX), rim); for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * TAU; g.add(new THREE.CylinderGeometry(rr * 0.022, rr * 0.022, w * 0.03, 8), mat4(hw * 0.75, Math.cos(a) * rr * 0.13, Math.sin(a) * rr * 0.13, 0, 0, -RX), C.black); }
+    });
+    mt(g, 0.5, 0.2, () => g.add(new THREE.CylinderGeometry(rr * 0.075, rr * 0.075, w * 0.05, 14), mat4(hw * 0.76, 0, 0, 0, 0, -RX), o.capC || C.red));
+    mt(g, 0.42, 0.75, () => g.add(new THREE.CylinderGeometry(rr * 0.8, rr * 0.8, 0.028, 32), mat4(hw * 0.12, 0, 0, 0, 0, -RX), C.steel)); mt(g, 0.7, 0.3, () => g.add(new THREE.CylinderGeometry(rr * 0.42, rr * 0.42, 0.04, 20), mat4(hw * 0.12, 0, 0, 0, 0, -RX), C.dark));
+    return g.build(false);
+  }
+
+  /* ---------------- otomobil gövdesi ---------------- */
+  const SPEC = {
+    /* oyuncunun aracı: alçak, geniş, ortadan motorlu */
+    hero: { r: 0.35, fa: -1.36, ra: 1.36, low: 0.17, arch: 0.415, z0: -2.26, z1: 2.24, bulge: 0.2, tailB: 0.08,
+      belt: [[-2.5, 0.5], [-2.26, 0.55], [-1.9, 0.655], [-1.36, 0.79], [-0.85, 0.8], [0.2, 0.84], [0.9, 0.93], [1.36, 0.985], [1.9, 0.97], [2.3, 0.955]], width: [[-2.5, 0.72], [-2.26, 0.8], [-1.9, 0.94], [-1.36, 0.99], [-0.6, 0.935], [0.1, 0.92], [0.8, 0.965], [1.36, 1.0], [1.9, 0.965], [2.3, 0.9]],
+      crown: [[-2.5, 0.0], [-2.2, 0.02], [-1.4, 0.03], [-0.8, 0.1], [1.4, 0.05], [2.3, 0.01]], can: { z0: -1.02, z1: 1.72, h: [[-1.02, 0.0], [-0.5, 0.25], [-0.05, 0.395], [0.35, 0.415], [0.8, 0.355], [1.3, 0.19], [1.72, 0.0]], w: [[-1.02, 0.66], [-0.4, 0.765], [0.4, 0.77], [1.1, 0.66], [1.72, 0.42]], p: 0.72 } },
+    sedan: { r: 0.33, fa: -1.4, ra: 1.38, low: 0.2, arch: 0.385, z0: -2.28, z1: 2.32, bulge: 0.12, tailB: 0.05,
+      belt: [[-2.4, 0.66], [-2.28, 0.7], [-1.9, 0.79], [-1.0, 0.9], [0.4, 0.94], [1.5, 0.98], [2.32, 0.95]], width: [[-2.4, 0.74], [-2.28, 0.8], [-1.9, 0.88], [-1.3, 0.91], [0.4, 0.92], [1.4, 0.915], [1.95, 0.88], [2.32, 0.8]],
+      crown: [[-2.4, 0.01], [-2.0, 0.05], [-1.0, 0.07], [1.6, 0.05], [2.32, 0.02]], can: { z0: -1.08, z1: 1.78, h: [[-1.08, 0.0], [-0.7, 0.24], [-0.25, 0.46], [0.3, 0.51], [0.9, 0.47], [1.4, 0.26], [1.78, 0.0]], w: [[-1.08, 0.72], [-0.3, 0.8], [0.9, 0.79], [1.78, 0.7]], p: 0.46 } },
+    hatch: { r: 0.32, fa: -1.24, ra: 1.24, low: 0.2, arch: 0.37, z0: -1.98, z1: 1.86, bulge: 0.12, tailB: 0.06,
+      belt: [[-2.1, 0.68], [-1.98, 0.72], [-1.6, 0.83], [-0.9, 0.93], [0.6, 0.98], [1.86, 0.98]], width: [[-2.1, 0.72], [-1.98, 0.78], [-1.5, 0.87], [0.0, 0.89], [1.3, 0.885], [1.86, 0.8]],
+      crown: [[-2.1, 0.01], [-1.5, 0.05], [-0.9, 0.06], [1.86, 0.02]], can: { z0: -1.0, z1: 1.86, h: [[-1.0, 0.0], [-0.62, 0.28], [-0.2, 0.5], [0.4, 0.55], [1.2, 0.51], [1.62, 0.32], [1.86, 0.0]], w: [[-1.0, 0.7], [-0.2, 0.78], [1.2, 0.76], [1.86, 0.7]], p: 0.44 } },
+    suv: { r: 0.38, fa: -1.42, ra: 1.42, low: 0.32, arch: 0.45, z0: -2.26, z1: 2.3, bulge: 0.09, tailB: 0.05,
+      belt: [[-2.4, 0.92], [-2.26, 0.96], [-1.8, 1.05], [-1.0, 1.12], [0.6, 1.16], [2.3, 1.18]], width: [[-2.4, 0.82], [-2.26, 0.88], [-1.8, 0.95], [0, 0.97], [1.8, 0.955], [2.3, 0.88]],
+      crown: [[-2.4, 0.01], [-1.7, 0.05], [-1.0, 0.06], [2.3, 0.02]], can: { z0: -1.02, z1: 2.24, h: [[-1.02, 0.0], [-0.7, 0.28], [-0.32, 0.52], [0.3, 0.58], [1.6, 0.55], [1.95, 0.38], [2.24, 0.0]], w: [[-1.02, 0.78], [-0.3, 0.85], [1.6, 0.83], [2.24, 0.78]], p: 0.4 } },
+    van: { r: 0.36, fa: -1.6, ra: 1.65, low: 0.3, arch: 0.42, z0: -2.55, z1: 2.75, bulge: 0.08, tailB: 0.03,
+      belt: [[-2.7, 0.95], [-2.55, 1.0], [-2.1, 1.12], [-1.6, 1.24], [0.6, 1.26], [2.75, 1.26]], width: [[-2.7, 0.86], [-2.55, 0.9], [-2.0, 0.97], [0, 0.99], [2.4, 0.985], [2.75, 0.95]],
+      crown: [[-2.7, 0.01], [-2.0, 0.05], [2.75, 0.02]], can: { z0: -2.02, z1: 2.74, h: [[-2.02, 0.0], [-1.7, 0.42], [-1.3, 0.92], [-0.7, 1.02], [2.3, 1.02], [2.66, 0.96], [2.74, 0.0]], w: [[-2.02, 0.84], [-1.2, 0.93], [2.5, 0.93], [2.74, 0.92]], p: 0.28 }, cargo: true }
+  };
+  /* Gövde geometrisi. hi: oyuncu aracı ayrıntısı. part: 'body' dış gövde, 'glass' camlar (yalnız hi), 'in' kabin içi yüzeyler */
+  function car(name, hi) {
+    const S = SPEC[name], g = new GeoBuilder(true), glass = hi ? new GeoBuilder(true) : g, inn = hi ? new GeoBuilder(true) : null;
+    const belt = curve(S.belt), width = curve(S.width), crown = curve(S.crown), ch = curve(S.can.h), cw = curve(S.can.w), K = S.can, PT = [W1, hi ? 0.2 : 0.15, hi ? 0.62 : 0.3], DK = [C.plastic, 0.55, 0.1], GL = [C.glass, 0.05, 0.2];
+    const arch = (z) => { let y = S.low + 0.0; for (const a of [S.fa, S.ra]) { const d = z - a; if (Math.abs(d) < S.arch) y = Math.max(y, S.r + Math.sqrt(S.arch * S.arch - d * d)); } return y; };
+    const zs = []; { const add = (a, b, n) => { for (let i = 0; i < n; i++) zs.push(a + (b - a) * i / n); }, n = hi ? 22 : 9, arc = (a) => { for (let i = 0; i <= n; i++) zs.push(a - Math.cos(i / n * Math.PI) * S.arch * 0.9999); }; add(S.z0, S.fa - S.arch, hi ? 7 : 3); arc(S.fa); add(S.fa + S.arch + 0.02, S.ra - S.arch, hi ? 14 : 4); arc(S.ra); add(S.ra + S.arch + 0.02, S.z1, hi ? 6 : 3); zs.push(S.z1); }
+    const sx = (y, z) => { const b = belt(z), s = clamp((y - S.low) / (b - S.low), 0, 1); return width(z) * (0.945 + 0.055 * Math.sin(Math.min(1, s / 0.62) * RX) - 0.075 * Math.pow(s, 5) - (hi ? 0.022 * Math.exp(-Math.pow((s - 0.42) / 0.12, 2)) * smoothstep(-1.1, -0.2, z) * smoothstep(1.0, 0.2, z) : 0)); };
+    const vs = seq(0, 1, hi ? 12 : 5), vf = (v, z) => { const lo = arch(z); return lo + (belt(z) - lo) * (1 - Math.pow(1 - v, 1.25)); };
+    for (const s of [1, -1]) {
+      surf(g, zs, vs, (z, v) => { const y = vf(v, z); return [s * sx(y, z), y, z]; }, (z, v) => {
+        if (hi && z > 0.5 && z < 0.92 && v > 0.42 && v < 0.8) return [C.black, 0.9, 0];                 // yan hava girişi
+        if (v < 0.1 && !hi) return DK; return PT; }, s > 0);
+      /* davlumbaz içi */
+      for (const a of [S.fa, S.ra]) surf(g, seq(0.02, 0.98, hi ? 18 : 8), [0, 1], (u, v) => { const q = u * Math.PI, z = a - Math.cos(q) * S.arch, y = S.r + Math.sin(q) * S.arch; return [s * (sx(Math.min(y, belt(z)), z) - v * 0.52), y, z]; }, () => [C.black, 1, 0], s < 0);
+      /* marşpiyel */
+      mt(g, 0.5, 0.1, () => bx(g, s * (width(0) * 0.86), S.low - 0.05, S.fa + S.arch, s * (width(0) * 0.965), S.low + 0.03, S.ra - S.arch, C.plastic, 0, true));
+    }
+    mt(g, 1, 0, () => bx(g, -0.46, S.low + 0.02, S.fa - S.arch, 0.46, S.low + 0.36, S.ra + S.arch, C.black, 0, true));
+    const HB = S.bulge, zf = (x) => S.z0 - HB * (1 - x * x), zr = (x) => S.z1 + S.tailB * (1 - x * x);
+    const deck = (a, b, n, fr, bk) => surf(g, seq(0, 1, n), seq(-1, 1, hi ? 18 : 8), (u, k) => { const z0 = fr ? zf(k) : a, z1 = bk ? zr(k) : b, z = lerp(z0, z1, u), zz = clamp(z, S.z0 - 0.2, S.z1), w = sx(belt(zz), clamp(zz, S.z0, S.z1)); let y = belt(zz) + crown(zz) * (1 - Math.pow(Math.abs(k), 2.6)); if (hi && fr) y -= 0.035 * Math.exp(-Math.pow((Math.abs(k) - 0.42) / 0.16, 2)) * smoothstep(-2.3, -1.6, z); return [k * w, y, z]; }, (u, k) => {
+      if (hi && fr && Math.abs(k) > 0.24 && Math.abs(k) < 0.52 && u > 0.5 && u < 0.76) return [C.black, 0.85, 0]; return PT; }, false);
+    deck(0, K.z0 + 0.05, hi ? 16 : 5, true, false); deck(K.z1 - 0.06, 0, hi ? 8 : 3, false, true);
+    /* kapı üstü şerit: kemer çizgisi ile cam arası */
+    for (const s of [1, -1]) surf(g, seq(K.z0 + 0.04, K.z1 - 0.05, hi ? 24 : 6), [0, 1], (z, v) => { const y = belt(z), x0 = sx(y, z), x1 = cw(z) * 0.985; return [s * lerp(x0, x1, v), y + v * 0.02 + (v ? crown(z) * (1 - Math.pow(x1 / x0, 2.6)) : 0), z]; }, () => PT, s > 0);
+    /* burun ve kuyruk */
+    const yl = S.low, noseCls = (u, v) => { const a = Math.abs(u); if (hi) {
+      if (v > 0.58 && v < 0.86 && a > 0.5 && a < 0.95) return v > 0.78 || (a > 0.88 && v > 0.62) ? [C.head, 0.1, 0, 16] : (v < 0.62 ? [C.black, 0.12, 0.3] : [[0.02, 0.024, 0.03], 0.06, 0.5]); if (v > 0.1 && v < 0.5 && (a < 0.34 || (a > 0.5 && a < 0.9))) return [C.black, 0.85, 0]; if (v < 0.1) return [C.carbon, 0.4, 0.2]; return PT; }
+      if (v > 0.6 && v < 0.88 && a > 0.62 && a < 0.96) return v > 0.82 || a > 0.9 ? [C.head, 0.1, 0, 16] : [[0.045, 0.05, 0.056], 0.05, 0.4]; if (v > 0.42 && v < 0.84 && a < 0.5) return v < 0.6 && a < 0.17 ? [C.white, 0.5, 0] : [C.black, 0.45, 0.3]; if (v < 0.34) return a < 0.6 && v > 0.12 ? [C.black, 0.8, 0] : DK; return PT; };
+    const nv = hi ? [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.58, 0.66, 0.72, 0.78, 0.86, 0.94, 1] : [0, 0.12, 0.34, 0.42, 0.6, 0.83, 0.88, 1], nu = hi ? seq(-1, 1, 40) : [-1, -0.96, -0.91, -0.79, -0.62, -0.5, -0.17, 0.17, 0.5, 0.62, 0.79, 0.91, 0.96, 1];
+    surf(g, nu, nv, (u, v) => { const y = lerp(yl, belt(S.z0 - HB * (1 - u * u)) + crown(S.z0 - HB) * (1 - Math.pow(Math.abs(u), 2.6)), v), w = sx(Math.min(y, belt(S.z0)), S.z0), z = zf(u) - (0.05 * Math.sin(v * Math.PI) + (hi && v < 0.12 ? 0.09 : 0)) * (1 - Math.pow(Math.abs(u), 5)); return [u * w, y, z]; }, noseCls, true);
+    const tailCls = (u, v) => { const a = Math.abs(u); if (hi) { if (v < 0.46 && a > 0.72) return null; if (v > 0.7 && v < 0.79) return [C.tail, 0.2, 0, 24]; if (v > 0.6 && v < 0.88) return [C.black, 0.25, 0.3]; if (v < 0.36) return [C.carbon, 0.45, 0.2]; if (v < 0.56 && a < 0.8) return [C.black, 0.9, 0]; return PT; }
+      if (v > 0.58 && v < 0.86 && a > 0.6 && a < 0.97) return a > 0.86 ? [C.amber, 0.2, 0, 43] : a < 0.7 ? [C.white, 0.2, 0, 33] : [C.tail, 0.2, 0, 23]; if (v > 0.4 && v < 0.58 && a < 0.31) return v > 0.42 && v < 0.56 && a < 0.28 ? [C.white, 0.5, 0] : [C.black, 0.5, 0]; if (v < 0.3) return DK; return PT; };
+    surf(g, hi ? seq(-1, 1, 40) : [-1, -0.97, -0.86, -0.7, -0.6, -0.31, -0.28, 0.28, 0.31, 0.6, 0.7, 0.86, 0.97, 1], hi ? [0, 0.18, 0.36, 0.46, 0.56, 0.6, 0.7, 0.79, 0.88, 1] : [0, 0.3, 0.4, 0.42, 0.56, 0.58, 0.86, 1], (u, v) => { const y = lerp(yl + (hi ? 0.04 : 0), belt(S.z1) + crown(S.z1) * (1 - Math.pow(Math.abs(u), 2.6)), v), w = sx(Math.min(y, belt(S.z1)), S.z1); return [u * w, y, zr(u) + 0.03 * Math.sin(v * Math.PI) * (1 - Math.pow(Math.abs(u), 5))]; }, tailCls, false);
+    mt(g, 0.95, 0, () => g.quad(-0.86, yl, S.z1, 0.86, yl, S.z1, 0.86, yl, S.z0, -0.86, yl, S.z0, 0, -1, 0, 0, 0, 0, 0, 0.01, 0.01, 0.01, 0));
+    /* üst kabin: camlar, direkler, tavan */
+    const cf = (q) => (z, th) => { const w = cw(z) * q, h = ch(z) * (q < 1 ? q : 1), c = Math.cos(th), s = Math.sin(th), pw = K.p; return [w * Math.sign(c) * Math.pow(Math.abs(c), pw * (0.55 + 0.45 * (1 - ch(z) / 0.55))), belt(z) + 0.015 + h * Math.pow(Math.max(0, s), pw), z]; };
+    const zA = K.z0, zT = K.z1, cl = (z, th) => {
+      const e = Math.min(th, Math.PI - th), f = (z - zA) / (zT - zA);
+      if (hi) { const pa = lerp(zA + 0.34, zA + 1.02, Math.pow(e / RX, 0.8)); if (e < 0.05) return 1; if (Math.abs(z - pa) < 0.05 && e < 1.0) return 1; if (z > 0.62 + e * 0.12) return z > 1.0 && e > 0.55 ? 2 : 1; if (e > 1.02 && z > pa) return 2; return 0; }
+      if (e < 0.04) return 3; const hz = ch(z) / 0.5; if (S.cargo && z > zA + 1.75) return 1; const top = e > (S.cargo ? 0.62 : 0.5) && hz > (S.cargo ? 1.7 : 0.86); if (top) return 1;
+      const pa = zA + 0.62 * (e / 0.6), pb = lerp(zA, zT, 0.5), pc = zT - 0.72 + e * 0.1; if (e < 0.55 && (Math.abs(z - pa - 0.1) < 0.07 || Math.abs(z - pb) < 0.06 || Math.abs(z - pc) < 0.1)) return 1; return 0; };
+    /* oyuncu aracı: ızgara çizgileri cam direklerini izler, kenarlar pürüzsüz çıkar */
+    if (hi) {
+      const half = [0, 0.05, 0.14, 0.27, 0.41, 0.55, 0.7, 0.86, 1.02, 1.1, 1.2, 1.32, 1.45], ht = half.concat([RX], half.slice().reverse().map(x => Math.PI - x)), seg = [[10, (e) => zA, (e) => pa(e) - 0.03], [2, (e) => pa(e) - 0.03, (e) => pa(e) + 0.03], [10, (e) => pa(e) + 0.03, (e) => 0.62 + e * 0.12], [4, (e) => 0.62 + e * 0.12, () => 1.0], [9, () => 1.0, () => zT]], us = [];
+      const pa = (e) => lerp(zA + 0.34, zA + 1.02, Math.pow(e / RX, 0.8)); let c0 = 0; for (const s of seg) { s.o = c0; c0 += s[0]; } for (let i = 0; i <= c0; i++) us.push(i);
+      const sg = (u) => { for (const s of seg) if (u <= s.o + s[0] + 1e-6) return s; return seg[4]; }, zAt = (u, th) => { const e = Math.min(th, Math.PI - th), s = sg(u); return lerp(s[1](e), s[2](e), clamp((u - s.o) / s[0], 0, 1)); };
+      const kind = (u, th) => { const e = Math.min(th, Math.PI - th), i = seg.indexOf(sg(u)); if (e < 0.05) return 1; if (i === 0) return 0; if (i === 1) return e > 1.02 ? 2 : 1; if (i === 2) return e > 1.02 ? 2 : 0; if (i === 3) return 1; return e > 0.55 ? 2 : 1; };
+      const F = (q) => { const f = cf(q); return (u, th) => f(zAt(u, th), th); };
+      surf(g, us, ht, F(1), (u, t) => { const k = kind(u, t); return k === 0 ? null : k === 2 ? [C.carbon, 0.22, 0.3] : PT; }, true);
+      surf(glass, us, ht, F(0.998), (u, t) => (kind(u, t) === 0 ? GL : null), true); surf(inn, us, ht, F(0.972), (u, t) => (kind(u, t) === 0 ? null : [lin('#4b4f54'), 0.95, 0]), false);
+      heroDetail(g, S, belt, width); return { body: g, glass, inn, S };
+    }
+    const cz = seq(zA, zT, hi ? 40 : 18), ct = hi ? seq(0, Math.PI, 40) : [0, 0.04, 0.25, 0.5, 0.62, 0.9, 1.2, RX, Math.PI - 1.2, Math.PI - 0.9, Math.PI - 0.62, Math.PI - 0.5, Math.PI - 0.25, Math.PI - 0.04, Math.PI];
+    surf(g, cz, ct, cf(1), (z, t) => { const k = cl(z, t); return k === 0 ? GL : k === 3 ? [C.black, 0.4, 0.1] : PT; }, true);
+    seams(g, S, belt, width, crown, sx);
+    mt(g, 0.5, 0.2, () => { for (const s of [-1, 1]) { const z = K.z0 + 0.55; bx(g, s * (width(z) * 0.93), belt(z) + 0.02, z - 0.09, s * (width(z) + 0.15), belt(z) + 0.17, z + 0.05, W1, 0, true); } });
+    return g;
+  }
+
+  /* Trafik araçlarının kapı aralıkları, kolları, kaput ve bagaj çizgileri, silecekleri, tamponları */
+  function seams(g, S, belt, width, crown, sx) {
+    const K = S.can, L = [0.012, 0.012, 0.014], hw = 0.0055, line = (P, W, n) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], o = 0.004, q = [[a[0] - W[0], a[1] - W[1], a[2] - W[2]], [b[0] - W[0], b[1] - W[1], b[2] - W[2]], [b[0] + W[0], b[1] + W[1], b[2] + W[2]], [a[0] + W[0], a[1] + W[1], a[2] + W[2]]].map(p => [p[0] + n[0] * o, p[1] + n[1] * o, p[2] + n[2] * o]), ux = q[1][0] - q[0][0], uy = q[1][1] - q[0][1], uz = q[1][2] - q[0][2], vx = q[3][0] - q[0][0], vy = q[3][1] - q[0][1], vz = q[3][2] - q[0][2], f = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2]; if (f < 0) q.reverse(); g.quad(...q[0], ...q[1], ...q[2], ...q[3], n[0], n[1], n[2], 0.9, 0, 0.9, 0, L[0], L[1], L[2], 0); } };
+    const y0 = S.low + 0.09, zf = Math.max(K.z0 + 0.24, S.fa + S.arch + 0.06), zr = S.cargo ? 0.42 : Math.min(K.z1 - 0.34, S.ra - S.arch * 0.5), zm = S.cargo ? null : lerp(zf, zr, 0.54), lat = (z, yb) => seq(yb, belt(z) - 0.004, 5).map(y => [sx(y, z), y, z]);
+    for (const s of [-1, 1]) {
+      const m = (p) => [p[0] * s, p[1], p[2]], n = [s, 0, 0]; for (const z of [zf, zm, zr]) if (z !== null) line(lat(z, z === zr && !S.cargo ? S.r + S.arch * 0.9 : y0).map(m), [0, 0, hw], n); line(seq(zf, Math.min(zr, S.ra - S.arch - 0.02), 5).map(z => m([sx(y0, z), y0, z])), [0, hw, 0], n);
+      mt(g, 0.25, 0.7, () => { for (const z of S.cargo ? [zr - 0.16] : [zm - 0.17, zr - 0.2]) { const y = belt(z) - 0.13; bx(g, s * sx(y, z) - (s > 0 ? 0.004 : 0.026), y - 0.013, z - 0.09, s * sx(y, z) + (s > 0 ? 0.026 : 0.004), y + 0.013, z + 0.09, C.steel || C.alu, 0, true); } });
+      const dk = (z, k) => { const zz = clamp(z, S.z0, S.z1), y = belt(zz) + crown(zz) * (1 - Math.pow(Math.abs(k), 2.6)); return [k * sx(belt(zz), zz), y, z]; }; line(seq(S.z0 + 0.1, K.z0 + 0.03, 6).map(z => dk(z, s * 0.86)), [hw, 0, 0], [0, 1, 0]); if (S.z1 - K.z1 > 0.3) line(seq(K.z1 + 0.04, S.z1 - 0.03, 3).map(z => dk(z, s * 0.82)), [hw, 0, 0], [0, 1, 0]);
+      line([dk(S.z0 + 0.1, 0), dk(S.z0 + 0.1, s * 0.45), dk(S.z0 + 0.1, s * 0.86)], [0, 0, hw], [0, 1, 0]);
+    }
+    mt(g, 0.6, 0.1, () => { const z = K.z0 + 0.07, y = belt(z) + crown(z) + 0.03; beam(g, -0.5, y, z, 0.04, y + 0.05, z + 0.07, 0.018, C.black); beam(g, 0.08, y, z, 0.6, y + 0.04, z + 0.07, 0.018, C.black); });
+  }
+
+  function heroDetail(g, S, belt, width) {
+    /* ön dudak, difüzör kanatları, egzozlar, aynalar, arka kanat, kapı izi */
+    mt(g, 0.5, 0, () => {
+      g.prism([[-0.84, -2.36], [-0.6, -2.52], [0.6, -2.52], [0.84, -2.36], [0.9, -1.9], [-0.9, -1.9]], S.low - 0.05, S.low - 0.02, C.carbon);
+      for (let i = -3; i <= 3; i++) g.prism([[i * 0.18 - 0.008, 1.9], [i * 0.18 + 0.008, 1.9], [i * 0.18 + 0.008, 2.36], [i * 0.18 - 0.008, 2.36]], S.low - 0.05, S.low + 0.16, C.carbon);
+      for (const s of [-1, 1]) {
+        beam(g, s * 0.66, 0.95, 2.02, s * 0.66, 1.19, 2.12, 0.035, C.carbon);
+        const zM = -0.62; beam(g, s * 0.86, belt(zM) + 0.03, zM, s * 1.03, belt(zM) + 0.14, zM - 0.02, 0.028, C.carbon);
+      }
+      g.prism([[-0.92, 1.96], [0.92, 1.96], [0.92, 2.3], [-0.92, 2.3]], 1.19, 1.215, C.carbon, mat4(0, 0, 0, 0.0, 0, 0));
+      for (const s of [-1, 1]) g.prism([[s * 0.92 - 0.012, 1.9], [s * 0.92 + 0.012, 1.9], [s * 0.92 + 0.012, 2.34], [s * 0.92 - 0.012, 2.34]], 1.06, 1.26, C.carbon);
+    });
+    mt(g, 0.25, 0.5, () => { for (const s of [-1, 1]) { ball(g, s * 1.08, belt(-0.62) + 0.17, -0.716, 0.1, W1, 0, 1.2, 0.74, 0.7, 18, 12); g.prism([[s * 1.08 - 0.098, -0.68], [s * 1.08 + 0.098, -0.68], [s * 1.08 + 0.092, -0.632], [s * 1.08 - 0.092, -0.632]], belt(-0.62) + 0.117, belt(-0.62) + 0.223, W1); } }); mt(g, 0.03, 1, () => { for (const s of [-1, 1]) bx(g, s * 1.08 - 0.084, belt(-0.62) + 0.127, -0.6315, s * 1.08 + 0.084, belt(-0.62) + 0.213, -0.6305, C.chrome); });
+    mt(g, 0.18, 1, () => { for (const x of [-0.3, -0.17, 0.17, 0.3]) g.add(new THREE.CylinderGeometry(0.052, 0.046, 0.2, 18, 1, true), mat4(x, 0.47, 2.3, RX, 0, 0), C.chrome); });
+    mt(g, 0.9, 0, () => { for (const x of [-0.3, -0.17, 0.17, 0.3]) g.add(new THREE.CircleGeometry(0.045, 16), mat4(x, 0.47, 2.27), C.black); });
+  }
+  return { C, mt, curve, surf, seq, lathe, material, charm, glassMat, wheel, car, SPEC, W1 };
+})();
