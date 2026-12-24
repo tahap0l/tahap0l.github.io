@@ -63,7 +63,8 @@ const Sfx = (() => {
   const MOTOR = {
     v8: { f0: 34, f1: 262, lp0: 260, lp1: 3100, g: 0.17, n0: 0.004, n1: 0.05, nf: 1500, dist: 1 }, tank: { f0: 24, f1: 58, lp0: 170, lp1: 700, g: 0.24, n0: 0.03, n1: 0.07, nf: 420, dist: 1 }, flak: { f0: 28, f1: 74, lp0: 190, lp1: 820, g: 0.2, n0: 0.02, n1: 0.05, nf: 520, dist: 1 },
     boat: { f0: 30, f1: 104, lp0: 200, lp1: 1150, g: 0.19, n0: 0.02, n1: 0.13, nf: 700, dist: 1 }, sub: { f0: 26, f1: 44, lp0: 120, lp1: 260, g: 0.17, n0: 0.02, n1: 0.04, nf: 240, dist: 0 }, mech: { f0: 32, f1: 52, lp0: 150, lp1: 520, g: 0.17, n0: 0.012, n1: 0.03, nf: 380, dist: 1 },
-    dragon: { f0: 38, f1: 86, lp0: 180, lp1: 1000, g: 0.12, n0: 0.03, n1: 0.12, nf: 620, dist: 1 }, ufo: { f0: 92, f1: 210, lp0: 700, lp1: 1900, g: 0.07, n0: 0.0, n1: 0.012, nf: 2600, dist: 0 }
+    dragon: { f0: 38, f1: 86, lp0: 180, lp1: 1000, g: 0.12, n0: 0.03, n1: 0.12, nf: 620, dist: 1 }, ufo: { f0: 92, f1: 210, lp0: 700, lp1: 1900, g: 0.07, n0: 0.0, n1: 0.012, nf: 2600, dist: 0 },
+    heli: { f0: 15, f1: 25, lp0: 260, lp1: 1050, g: 0.24, n0: 0.05, n1: 0.09, nf: 1100, dist: 1 }
   };
   function startMotor() {
     const mk = (harm) => { const n = harm.length, re = new Float32Array(n + 1), im = new Float32Array(n + 1); for (let i = 0; i < n; i++) im[i + 1] = harm[i]; return ctx.createPeriodicWave(re, im); };

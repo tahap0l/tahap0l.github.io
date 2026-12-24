@@ -10,7 +10,7 @@ Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla
 
 Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
 
-## Dokuz makine
+## On makine
 
 | Tuş | Makine | Ne yapar |
 |---|---|---|
@@ -23,6 +23,7 @@ Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla
 | 7 | Dev robot | Göğüs lazeri, yumruk, zıplayıp süzülme |
 | 8 | Mekanik ejder | Alev, ateş güllesi, kükreme |
 | 9 | UFO | Çekim ışınıyla araçları yutar, ışınlanır |
+| 0 | Helikopter | Olduğu yerde asılı kalır; döner top, roket ve araba kaldıran mıknatıslı vinç |
 
 ## Etkinlikler
 
@@ -52,15 +53,23 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 | Shift | Art yakıcı, nitro, turbo |
 | Boşluk | Arabada el freni, robotta zıplama, denizaltıda dalış |
 | C | İç kamera, nişangâh |
-| 1 … 9 | Makine değiştir |
+| 1 … 0 | Makine değiştir |
 | G | Üsse otomatik iniş; yarışta yola dön |
 | T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
-| Tab | Harita: bir yere tıkla, makinenle oraya ışınlan |
+| Tab | Canlı 3D harita: döndür, yaklaş, bir yere tıkla, makinenle oraya ışınlan |
 | O | Fotoğraf modu |
 | Y | Müzik istasyonunu değiştir |
 | P | Duraklat |
 
 Her makinenin tam listesi oyundaki **Kontroller** penceresinde.
+
+## Üç boyutlu göstergeler
+
+Menü bir vitrin: seçtiğin makine pistte gerçek modeliyle durur. Uçarken köşedeki radar şehrin küçük bir maketi, hedefler ve sen onun üstünde kendi yüksekliğinizde görünürsünüz. Puan yazıları, duyurular, hız kadranı, start ışıkları ve madalya da kabartma parçalar. Düz göstergeleri tercih edersen ayarlardan kapatabilirsin.
+
+| | |
+|---|---|
+| ![Helikopter ve 3D göstergeler](gorseller/heli.jpg) | ![Etkinlik sonunda madalya](gorseller/madalya.jpg) |
 
 ## Müzik, fotoğraf, harita
 

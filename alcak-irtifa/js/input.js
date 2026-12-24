@@ -10,7 +10,7 @@ const Input = (() => {
     hand: ['Space'], gearUp: ['KeyE'], gearDn: ['KeyQ'], horn: ['KeyH'], lights: ['KeyL'], time: ['KeyT'], weather: ['KeyN'], photo: ['KeyO'], flip: ['KeyK'],
     event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], map: ['Tab'], radio: ['KeyY']
   };
-  for (let i = 1; i <= 9; i++) ACT['f' + i] = ['Digit' + i, 'Numpad' + i];
+  for (let i = 1; i <= 10; i++) ACT['f' + i] = ['Digit' + i % 10, 'Numpad' + i % 10];
   const BY = Object.create(null);
   for (const a in ACT) for (const c of ACT[a]) (BY[c] || (BY[c] = [])).push(a);
   let enabled = false, mLeft = false, dev = 'mouse', spaceFire = true, grid = null, override = null, safety = false;

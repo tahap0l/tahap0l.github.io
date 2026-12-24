@@ -71,8 +71,9 @@ const Traffic = (() => {
 
   /* ---------------- sektör ---------------- */
   const cell = (x, z) => Math.floor((x + 3000) / CELL) * 512 + Math.floor((z + 3000) / CELL);
+  const left = [];                                                          // yerinden oynatılmış park araçları: yeni sortide yerlerine döner
   function sector() {
-    init(); live.length = 0; cells.clear(); dirtyPark = true; parkX = 1e9; for (const p of City.parkSpots) { const n = p.k < 0.4 ? 'sedan' : p.k < 0.66 ? 'hatch' : p.k < 0.9 ? 'suv' : 'van', c = mk(n, p.c); c.st = 'park'; c.x = p.x; c.z = p.z; c.y = 0; c.yaw = p.yaw; const k = cell(p.x, p.z); let a = cells.get(k); if (!a) cells.set(k, a = []); c.cell = a; a.push(c); }
+    init(); live.length = left.length = 0; cells.clear(); dirtyPark = true; parkX = 1e9; for (const p of City.parkSpots) { const n = p.k < 0.4 ? 'sedan' : p.k < 0.66 ? 'hatch' : p.k < 0.9 ? 'suv' : 'van', c = mk(n, p.c); c.st = 'park'; c.x = p.x; c.z = p.z; c.y = 0; c.yaw = p.yaw; const k = cell(p.x, p.z); let a = cells.get(k); if (!a) cells.set(k, a = []); c.cell = a; a.push(c); }
   }
   function mk(name, col) { const t = T[name]; return { isCar: true, alive: true, t, st: 'drive', x: 0, y: 0, z: 0, yaw: 0, col: col || City.PAL.car[Math.floor(Math.random() * City.PAL.car.length)], hp: t.hp, flat: 0, fire: 0, dead: false, haz: 0, spin: Math.random() * 6, br: 0, r: 2, lift: 0, i: 0, j: 0, d: 0, ln: 0, u: 0, off: 0, v: 0, v0: 12, mv: 0, turn: 0, wait: 0, pit: 0, rol: 0, grow: 1, dist: 0 }; }
 
@@ -141,7 +142,7 @@ const Traffic = (() => {
   /* ---------------- serbest fizik ---------------- */
   /* Aracı şeritten koparır: bundan sonra katı cisim */
   function loosen(c, vx, vy, vz) {
-    if (c.st === 'park') { const i = c.cell.indexOf(c); if (i >= 0) c.cell.splice(i, 1); dirtyPark = true; live.push(c); }
+    if (c.st === 'park') { const i = c.cell.indexOf(c); if (i >= 0) c.cell.splice(i, 1); dirtyPark = true; live.push(c); left.push([c.t.name, c.col, c.x, c.z, c.yaw, c.cell]); }
     if (c.st !== 'loose') { if (c.st === 'drive') { c.vx = -Math.sin(c.yaw) * c.v; c.vz = -Math.cos(c.yaw) * c.v; } else c.vx = c.vz = 0; c.vy = 0; if (!c.q) { c.q = new THREE.Quaternion(); c.w = new THREE.Vector3(); } if (c.st !== 'still') { _e.set(c.pit, c.yaw, c.rol); c.q.setFromEuler(_e); c.cg = c.t.h * 0.36; c.y += c.cg; } c.w.set(0, 0, 0); c.st = 'loose'; c.sleep = 0; c.haz = 1; c.v = 0; c.turn = 0; }
     c.vx += vx || 0; c.vy += vy || 0; c.vz += vz || 0; c.sleep = 0; return c;
   }
@@ -150,7 +151,7 @@ const Traffic = (() => {
   }
   const PT = []; for (const s of [-1, 1]) for (const f of [-1, 1]) { PT.push([s * 0.9, 0, f * 0.62], [s, 0.25, f], [s * 0.78, 1, f * 0.42]); }
   function stepLoose(c, dt) {
-    const t = c.t; if (c.lift > 0) { c.lift -= dt; c.vx = c.vy = c.vz = 0; c.lx = c.lx || 0; _e.set(Math.sin(time * 1.3 + c.spin) * 0.3, c.yaw, Math.sin(time * 1.7 + c.spin) * 0.35); c.q.setFromEuler(_e); c.sleep = 0; if (c.lift <= 0) { c.vx = c.lx || 0; c.vz = c.lz || 0; c.w.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); } return; }
+    const t = c.t; if (c.lift > 0) { c.lift -= dt; c.vx = c.vy = c.vz = 0; c.lx = c.lx || 0; if (c.hang) { _e.set(0, c.yaw, 0); c.q.setFromEuler(_e).premultiply(c.hang); } else { _e.set(Math.sin(time * 1.3 + c.spin) * 0.3, c.yaw, Math.sin(time * 1.7 + c.spin) * 0.35); c.q.setFromEuler(_e); } c.sleep = 0; if (c.lift <= 0) { c.vx = c.lx || 0; c.vz = c.lz || 0; c.w.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)); } return; }
     const n = c.vy < -15 || c.vx * c.vx + c.vz * c.vz > 300 ? 3 : 2, h = dt / n; let hitv = 0; for (let s = 0; s < n; s++) {
       c.vy -= G * h; c.x += c.vx * h; c.y += c.vy * h; c.z += c.vz * h; const wl = c.w.length(); if (wl > 1e-4) { _q.setFromAxisAngle(_v.copy(c.w).multiplyScalar(1 / wl), wl * h); c.q.premultiply(_q).normalize(); } c.w.multiplyScalar(Math.exp(-0.5 * h)); let deep = 0;
       for (const p of PT) { _v.set(p[0] * t.hw, p[1] * t.h * (1 - c.flat * 0.6) - c.cg, p[2] * t.hl).applyQuaternion(c.q); const px = c.x + _v.x, py = c.y + _v.y, pz = c.z + _v.z, g = City.floorAt(px, pz, py + 0.4), d = g - py; if (d <= 0 || d > 2.2) continue; if (g <= WATER_Y + 0.1) continue; deep = Math.max(deep, d); _w.copy(c.w).cross(_v); const vx = c.vx + _w.x, vy = c.vy + _w.y, vz = c.vz + _w.z; const rr = (_v.x * _v.x + _v.z * _v.z), me = t.m / (1 + rr / (t.hl * t.hl * 0.42)), jn = Math.max(0, -vy * 1.12 + Math.min(1.5, d * 7)) * me * 0.42; if (-vy > hitv) hitv = -vy; const vt = Math.hypot(vx, vz), jf = vt > 0.02 ? Math.min(0.62 * jn, vt * me * 0.3) / vt : 0; kick(c, px, py, pz, -vx * jf, jn, -vz * jf); }
@@ -207,6 +208,8 @@ const Traffic = (() => {
     });
   }
   function grab(x, z, rad) { let best = null, bd = 1e9; near(x, z, rad, (c) => { if (c.lift > 0 || c.t.hl > 5) return; const d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < bd && d < rad * rad) { bd = d; best = c; } }); if (!best) return null; loosen(best); best.lift = 0.12; best.y += 0.3; best.haz = 1; return best; }
+  /* Mıknatıs: (x, z) altındaki, çatısı y'ye yakın araç */
+  function under(x, z, rad, y, dy) { let b = null, bd = 1e9; near(x, z, rad, (c) => { if (c.lift > 0 || c.t.hl > 5 || c.fire > 0) return; const d = Math.hypot(c.x - x, c.z - z), h = y - (c.st === 'loose' || c.st === 'still' ? c.y - (c.cg || 0) : c.y) - c.t.h; if (d > rad || h > dy || h < -2 || d > bd) return; bd = d; b = c; }); if (b) { loosen(b); b.haz = 1; } return b; }
   function absorb(c) { const i = live.indexOf(c); if (i >= 0) live.splice(i, 1); c.alive = false; if (World.active) { Hud.popup(c.x, c.y, c.z, '+60', (TR[c.t.name] || 'OTOMOBİL') + ' YUTULDU'); World.points ? World.points(60) : World.bonus(60); } }
 
   /* ---------------- güncelleme ---------------- */
@@ -254,6 +257,6 @@ const Traffic = (() => {
     for (let ring = 0; ring <= q; ring++) for (let i = -ring; i <= ring; i++) for (let j = -ring; j <= ring; j++) { if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue; const a = cells.get((cx + i) * 512 + cz + j); if (!a) continue; for (const c of a) { const dx = c.x - cam.x, dz = c.z - cam.z, d2 = dx * dx + dz * dz + cam.y * cam.y; if (d2 > R * R) continue; if (d2 < nr * nr && nn < 260) { nearPark.push(c); nn++; continue; } const m = c.t.park; _q.setFromAxisAngle(YA, c.yaw); _p.set(c.x, c.y, c.z); _m.compose(_p, _q, S1); push(m, _m, c.col, null); } }
     for (const n in cnt) { const m = T[n].park; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
-  function reset() { for (let i = live.length - 1; i >= 0; i--) live.splice(i, 1); panicT = 0; dirtyPark = true; }
-  return { init, sector, update, draw, reset, blast, shot, burn, crush, bump, grab, absorb, near, live, get moving() { let n = 0; for (const c of live) if (c.st === 'drive') n++; return n; }, get count() { return count; }, get group() { return group; }, conf };
+  function reset() { for (let i = live.length - 1; i >= 0; i--) live.splice(i, 1); panicT = 0; dirtyPark = true; for (const p of left) { const c = mk(p[0], p[1]); c.st = 'park'; c.x = p[2]; c.z = p[3]; c.yaw = p[4]; c.cell = p[5]; p[5].push(c); } left.length = 0; }
+  return { init, sector, update, draw, reset, blast, shot, burn, crush, bump, grab, under, loosen, harm, absorb, near, live, get moving() { let n = 0; for (const c of live) if (c.st === 'drive') n++; return n; }, get count() { return count; }, get group() { return group; }, conf };
 })();

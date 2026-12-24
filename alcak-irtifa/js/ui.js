@@ -166,7 +166,7 @@ const UI = (() => {
 
   function syncSettings() {
     const o = Save.opt;
-    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert;
+    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false;
     $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute; $('optMusic').value = String(Math.round(o.music * 100)); $('optRadio').value = o.radio;
   }
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
@@ -181,7 +181,7 @@ const UI = (() => {
   function showSummary(dead, record) {
     const S = World.S, d = Save.data, i = City.sectorIdx;
     hideAll();
-    $('sumTitle').textContent = dead ? 'UÇAK DÜŞTÜ' : 'SORTİ TAMAM';
+    $('sumTitle').textContent = dead ? (Player.form ? Forms.LIST[Player.form].name + ({ sea: ' BATTI', air: ' DÜŞTÜ' }[Forms.LIST[Player.form].dom] || ' PARÇALANDI') : 'UÇAK DÜŞTÜ') : 'SORTİ TAMAM';
     $('sumScore').textContent = fmtNum(S.score);
     let h = '';
     for (const k of ORDER) if (S.kills[k]) h += '<dt>' + NAMES[k] + '</dt><dd>' + S.kills[k] + '</dd>';
@@ -218,7 +218,7 @@ const UI = (() => {
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
     $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel);
-    Garage.init(); Panels.init();
+    Garage.init(); Vitrin.init(); Panels.init();
     $('btnPauseControls').addEventListener('click', () => panel('panelControls'));
     $('btnPauseSettings').addEventListener('click', () => panel('panelSettings'));
     $('btnControlsClose').addEventListener('click', closePanel);
@@ -239,6 +239,7 @@ const UI = (() => {
     $('optMusic').addEventListener('input', (e) => { Save.opt.music = clamp(Number(e.target.value) / 100, 0, 1); Save.saveOpt(); Sfx.init(); });
     $('optRadio').addEventListener('change', (e) => { Save.opt.radio = e.target.value; Save.saveOpt(); Sfx.init(); });
     { const wake = () => { Sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
+    $('optHud3').addEventListener('change', (e) => { Save.opt.hud3 = e.target.checked; Save.saveOpt(); document.body.classList.toggle('h3', Hud3D.on); if (!e.target.checked) Hud3D.off(); });
     $('optMute').addEventListener('change', (e) => { Save.opt.mute = e.target.checked; Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });
     $('btnFullscreen').addEventListener('click', () => {
       /* Sayfa bir çerçevenin içindeyse tarayıcı tam ekranı reddedebilir: düğmenin üstünde söyle (hangar notu panelin arkasında kalır) */

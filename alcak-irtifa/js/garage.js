@@ -12,6 +12,7 @@ const Garage = (() => {
     sub: 'M2 13 Q3 9 9 9 L20 9 L21 4 L23 4 L23 1 L24 1 L24 4 L28 4 L29 9 L36 9 L43 6 L44 6 L44 11 L46 13 L44 15 L44 18 L43 18 L36 16 L9 16 Q3 16 2 13 Z',
     mech: 'M20 0 L28 0 L28 3 L34 4 L36 11 L33 11 L31 7 L30 11 L32 14 L32 20 L27 20 L27 15 L24 12 L21 15 L21 20 L16 20 L16 14 L18 11 L17 7 L15 11 L12 11 L14 4 L20 3 Z',
     dragon: 'M1 9 L8 6 L12 7 L17 9 L24 1 L33 0 L28 4 L31 6 L27 8 L36 10 L45 7 L47 9 L38 14 L26 15 L23 19 L21 15 L14 12 L8 10 L3 11 Z',
+    heli: 'M3 2 L41 2 L41 3.4 L23 3.4 L23 5 L27 5.4 Q30 6 31 8 L42 7 L45 2.5 L47 2.5 L46.4 10 L43 10.6 L31 12.4 Q28 15 22 15 L12 15 Q6 15 4 11.5 Q6 7 13 5.4 L21 5 L21 3.4 L3 3.4 Z M8 17 L30 17 L30 18.4 L9 18.4 Q6.6 18.4 6 16.8 Z M13 15 L15 15 L15 17 L13 17 Z M24 15 L26 15 L26 17 L24 17 Z',
     ufo: 'M17 7 Q18 1 24 1 Q30 1 31 7 Q46 9 46 12 Q40 16 24 16 Q8 16 2 12 Q2 9 17 7 Z M20 17 L28 17 L31 20 L17 20 Z'
   };
   const GO = { air: 'KALKIŞ', land: 'YOLA ÇIK', sea: 'DENİZE AÇIL' };
@@ -27,7 +28,7 @@ const Garage = (() => {
   function place(i) {
     const P = Player, h = home = spotFor(i), F = i ? Forms.get(i) : null; P.form = i; P.F = Forms.LIST[i];
     P.pos.set(h.x, h.y, h.z); P.x = h.x; P.y = h.y; P.z = h.z; P.vx = P.vy = P.vz = 0; P.speed = 0; P.alive = true; P.cam = 0;
-    if (F) { F.enter({ x: h.x, y: h.y, z: h.z, vx: 0, vy: 0, vz: 0, yaw: h.yaw, speed: 0, from: 0 }); Forms.settle(F, i === 8 ? 5.5 : i === 7 ? 2.6 : 0, h); }
+    if (F) { F.enter({ x: h.x, y: h.y, z: h.z, vx: 0, vy: 0, vz: 0, yaw: h.yaw, speed: 0, from: 0 }); Forms.settle(F, i === 8 ? 5.5 : i === 7 ? 2.6 : F.restY || 0, h); }
     orbitR = i ? Math.max(9, (F.camD || 10) * 1.12) : 25; lookY = i === 6 ? 7.5 : i === 7 ? 2 : i ? Math.min(2, F.size * 0.5) : 0.5; placed = true; shown = i;
   }
   function pick(i, quiet) {
@@ -41,10 +42,9 @@ const Garage = (() => {
     if (!placed || shown !== cur()) place(cur()); if (!shown) return false;
     const F = Forms.impl[shown], h = home, P = Player; let y = 0;
     if (F.info.dom === 'sea') y = Sea.height(h.x, h.z) + (shown === 5 ? 0.35 : 0.25); else if (shown === 7) y = 2.6 + Math.sin(a * 9) * 0.35; else if (shown === 8) y = 5.5 + Math.sin(a * 11) * 0.3; else y = F.restY === undefined ? 0 : F.restY;
-    const q = F.S; if (shown === 7) { q.ph += dt * 3; q.amp = 0.42; } else if (shown === 8) { q.ring += dt * 1.6; q.chase += dt * 2.4; q.spin += dt * 0.8; }
+    const q = F.S; if (shown === 7) { q.ph += dt * 3; q.amp = 0.42; } else if (shown === 8) { q.ring += dt * 1.6; q.chase += dt * 2.4; q.spin += dt * 0.8; } else if (shown === 9) { q.rpm = damp(q.rpm, 0.14, 1.2, dt); q.near = 1; }
     Forms.settle(F, y, h); P.speed = 0; P.phase = 'parked'; Base.floodAt(h.x, h.z); Gfx.fx.blur = 0; Sfx.motor(null); Sfx.tyres(0, 0);
-    const c = Gfx.camera; if (Math.abs(c.fov - 44) > 0.05) { c.fov = 44; c.updateProjectionMatrix(); }
-    const R = orbitR * 1.35, ph = 0.16 + Math.sin(a * 1.7) * 0.06; c.position.set(h.x + Math.sin(a) * R, Math.max(P.y + lookY + R * ph, (F.info.dom === 'sea' ? WATER_Y : 0) + 1.2), h.z + Math.cos(a) * R); c.up.set(0, 1, 0); c.lookAt(h.x, P.y + lookY * 0.8 - R * 0.075, h.z); return true;
+    Vitrin.cam(dt, h.x, F.info.dom === 'sea' ? WATER_Y : shown === 7 ? 2.6 : shown === 8 ? 5.5 : 0, h.z, orbitR * 1.35, lookY * 0.8, F.info.dom === 'sea' ? WATER_Y : 0); return true;
   }
   function reset() { placed = false; }
   /* Kalkış: seçilen makineyle doğru yerden başla */
@@ -57,8 +57,8 @@ const Garage = (() => {
   /* ---------------- arayüz ---------------- */
   function render() {
     const i = cur(), L = Forms.LIST; let h = '';
-    L.forEach((f, k) => { if (k && !f.impl) return; h += '<button type="button" id="mk-' + k + '" class="mk' + (k === i ? ' sel' : '') + '" data-i="' + k + '" aria-pressed="' + (k === i) + '"><kbd>' + (k + 1) + '</kbd><svg viewBox="0 0 48 20" aria-hidden="true"><path fill-rule="evenodd" d="' + ICON[f.id] + '"/></svg><b>' + f.name + '</b></button>'; });
-    $('mkList').innerHTML = h; $('mkDesc').textContent = L[i].desc; $('goText').textContent = GO[L[i].dom];
+    L.forEach((f, k) => { if (k && !f.impl) return; h += '<button type="button" id="mk-' + k + '" class="mk' + (k === i ? ' sel' : '') + '" data-i="' + k + '" aria-pressed="' + (k === i) + '"><kbd>' + (k + 1) % 10 + '</kbd><svg viewBox="0 0 48 20" aria-hidden="true"><path fill-rule="evenodd" d="' + ICON[f.id] + '"/></svg><b>' + (f.short || f.name) + '</b></button>'; });
+    $('mkList').innerHTML = h; for (const b of $('mkList').children) Vitrin.dress(b, Number(b.dataset.i)); $('mkDesc').textContent = L[i].desc; $('goText').textContent = GO[L[i].dom];
     $('condTime').textContent = Weather.label('time'); $('condWx').textContent = Weather.label('weather');
     $('mkPaint').hidden = i !== 1; if (i === 1) { let p = ''; Car.PAINTS.forEach((c, k) => { p += '<button type="button" class="dot' + (k === Save.opt.paint ? ' sel' : '') + '" id="pt-' + k + '" data-i="' + k + '" aria-label="Boya ' + (k + 1) + '" aria-pressed="' + (k === Save.opt.paint) + '" style="--c:#' + c.toString(16).padStart(6, '0') + '"></button>'; }); $('mkPaint').innerHTML = p; }
   }

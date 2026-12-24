@@ -735,7 +735,7 @@ const Player = (() => {
     sync(); P.lowAlt = false;
     mesh.visible = true;
     Base.floodAt(h.x, h.z);
-    orbitCam(dt, menuA, 25, 4.4 + Math.sin(menuA * 1.7) * 2);
+    Vitrin.cam(dt, h.x, 0, h.z, 27, 1.6, 0);
   }
 
   /* Kalite ölçümü için sabit görüş: şehir merkezinin üstü (oyundaki en ağır görüntülerden biri) */

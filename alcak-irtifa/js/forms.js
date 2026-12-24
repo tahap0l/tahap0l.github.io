@@ -11,8 +11,9 @@ const Forms = (() => {
     { id: 'boat', name: 'HÜCUMBOT', dom: 'sea', desc: 'Dalgada 160 km/sa' },
     { id: 'sub', name: 'DENİZALTI', dom: 'sea', desc: 'Torpido, su altı' },
     { id: 'mech', name: 'DEV ROBOT', dom: 'land', desc: '16 metre, yumruk, lazer' },
-    { id: 'dragon', name: 'MEKANİK EJDER', dom: 'air', desc: 'Kanat çırpar, alev püskürtür' },
-    { id: 'ufo', name: 'UFO', dom: 'air', desc: 'Çekim ışını, ışınlanma' }
+    { id: 'dragon', name: 'MEKANİK EJDER', short: 'EJDER', dom: 'air', desc: 'Kanat çırpar, alev püskürtür' },
+    { id: 'ufo', name: 'UFO', dom: 'air', desc: 'Çekim ışını, ışınlanma' },
+    { id: 'heli', name: 'HELİKOPTER', short: 'HELİ', dom: 'air', desc: 'Döner top, roket, mıknatıslı vinç' }
   ];
   const impl = [null], _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Color();
   let ready = false, inScene = null, inCam = null, proxies = [], insideOf = null;
@@ -114,7 +115,7 @@ const Forms = (() => {
     st.blend = 1; P.inv = Math.max(P.inv, 2); P.invHit = false; Sfx.warp(); Gfx.flash(x, y + 2, z, 60, 0.5, 0x80e0ff); Input.flush(); World.wake(); return true;
   }
   function next(d) { let i = Player.form; for (let k = 0; k < LIST.length; k++) { i = (i + d + LIST.length) % LIST.length; if (i === 0 || impl[i]) break; } go(i); }
-  function keys() { if (Events.on) { let n = 0; for (let i = 1; i <= 9; i++) if (Input.take('f' + i)) n++; if (Input.take('fnext')) n++; if (Input.take('fprev')) n++; if (n && Events.E.phase === 'run') { Sfx.deny(); Hud.banner('MAKİNE KİLİTLİ', 'Etkinlikte biçim değişmez', 'warn'); } return; } for (let i = 0; i < 9; i++) if (Input.take('f' + (i + 1))) { if (i === Player.form) continue; if (i && !impl[i]) continue; go(i); } if (Input.take('fnext')) next(1); if (Input.take('fprev')) next(-1); }
+  function keys() { if (Events.on) { let n = 0; for (let i = 1; i <= 10; i++) if (Input.take('f' + i)) n++; if (Input.take('fnext')) n++; if (Input.take('fprev')) n++; if (n && Events.E.phase === 'run') { Sfx.deny(); Hud.banner('MAKİNE KİLİTLİ', 'Etkinlikte biçim değişmez', 'warn'); } return; } for (let i = 0; i < 10; i++) if (Input.take('f' + (i + 1))) { if (i === Player.form) continue; if (i && !impl[i]) continue; go(i); } if (Input.take('fnext')) next(1); if (Input.take('fprev')) next(-1); }
 
   /* ---------------- her kare ---------------- */
   function update(dt) {
@@ -149,7 +150,7 @@ const Forms = (() => {
   function enterInside(F) { if (insideOf === F) return; outside(); insideOf = F; if (F.group.parent !== inScene) inScene.add(F.group); if (F.proxy) F.proxy.visible = true; if (F.inside) F.inside(true); Gfx.inner.on = true; }
   function outside() { if (!insideOf) return; const F = insideOf; insideOf = null; Gfx.scene.add(F.group); if (F.proxy) F.proxy.visible = false; if (F.inside) F.inside(false); Gfx.inner.on = false; }
   /* Gece kabin ışığı: arabada mavi, tankta ve denizde kırmızı, robotta kehribar, kokpitte yeşil */
-  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05] };
+  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05], heli: [0.3, 1, 0.55, 0, -0.25, -0.45, 0.06] };
   function cabLight() {
     const u = Gfx.shared.uCabP.value, n = Sky.st.night, c = insideOf && CAB[insideOf.info ? insideOf.info.id : 'jet']; if (!c || n < 0.04) { u.w = 0; return; }
     const cam = Gfx.camera; cam.updateMatrixWorld(); _cv.set(c[3], c[4], c[5]).applyQuaternion(insideOf.turMesh ? cam.quaternion : insideOf.group.quaternion).add(cam.position).applyMatrix4(cam.matrixWorldInverse);

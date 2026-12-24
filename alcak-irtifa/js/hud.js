@@ -35,7 +35,7 @@ const Hud = (() => {
     let pips = '';
     for (let i = 0; i < 10; i++) pips += '<i></i>';
     el.hudThreatPips.innerHTML = pips;
-    el.formBar.innerHTML = Forms.LIST.map((f, i) => '<div class="fm"><kbd>' + (i + 1) + '</kbd><b>' + f.name + '</b></div>').join('');
+    el.formBar.innerHTML = Forms.LIST.map((f, i) => '<div class="fm"><kbd>' + (i + 1) % 10 + '</kbd><b>' + f.name + '</b></div>').join('');
     resize();
   }
 
@@ -143,7 +143,10 @@ const Hud = (() => {
   /* Yazılar sıraya alınır ve karenin sonunda topluca çizilir: araya girmedikleri için dikdörtgenler tek seferde çizilebilir */
   const texts = [];
   let nt = 0;
+  /* Büyük yazılar 3D göstergelerde kabartma harf olur (yazı tipi → harf yüksekliği, şablon mu) */
+  const BIG3 = () => big3 || (big3 = new Map([[F_SPD, [33]], [F_SPD2, [24]], [F_BIG, [16]], [F_WARN, [24, 1]], [HK.F_HEAD, [17, 1]]])); let big3 = null, tx3 = false;
   function txt(s, x, y, color, font, al) {
+    if (tx3) { const q = BIG3().get(font); if (q) { Hud3D.text(s, x, y, q[0], color, al, q[1]); return; } }
     const o = texts[nt] || (texts[nt] = { s: '', x: 0, y: 0, c: '', f: '', a: 1, l: 'center' });
     nt++;
     o.s = s; o.x = x; o.y = y; o.c = color; o.f = font; o.a = ctx.globalAlpha; o.l = al || 'center';
@@ -193,6 +196,7 @@ const Hud = (() => {
   function distText(d) { return d >= 1000 ? (d / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(d / 10) * 10 + ' m'; }
 
   function popup(x, y, z, text, sub, low) {
+    if (Hud3D.on) { Hud3D.popup(x, y, z, text, sub, low); return; }
     let slot = null;
     for (const p of popEls) if (!p.used) { slot = p; break; }
     if (!slot) { const old = pops.shift(); if (!old) return; slot = old.slot; }
@@ -244,7 +248,7 @@ const Hud = (() => {
   function reset() {
     for (const p of pops) { p.slot.used = false; p.slot.d.hidden = true; }
     formChange(); formT = 7; camT = 0; pops.length = 0; banners.length = 0; bannerT = 0; bannerAge = 0; layT = 0; hitT = 0; shownScore = 0; pullUp = false; hintT = 0; readyT = 0; ready = ''; armed = false;
-    if (el.hudBanner) el.hudBanner.classList.remove('on');
+    if (el.hudBanner) el.hudBanner.classList.remove('on'); Hud3D.reset();
     if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
   }
 
@@ -260,11 +264,11 @@ const Hud = (() => {
     set('hudScore', fmtNum(shownScore));
 
     /* bildirim şeridi */
-    if (bannerT > 0) { bannerT -= dt; bannerAge += dt; if (bannerT <= 0) el.hudBanner.classList.remove('on'); }
+    if (bannerT > 0) { bannerT -= dt; bannerAge += dt; if (bannerT <= 0) { el.hudBanner.classList.remove('on'); if (Hud3D.on) Hud3D.bannerOff(); } }
     else if (banners.length) {
       const b = banners.shift();
       el.hudBannerTitle.textContent = b.title; el.hudBannerSub.textContent = b.sub;
-      el.hudBanner.className = 'on ' + b.tone;
+      el.hudBanner.className = 'on ' + b.tone; if (Hud3D.on) Hud3D.banner(b.title, b.sub, b.tone);
       bannerT = banners.length ? 1.5 : 2.7; bannerAge = 0;
     }
 
@@ -340,7 +344,7 @@ const Hud = (() => {
 
     if (hintT > 0) {
       hintT -= 0.08;
-      set('hudHint', P.form ? (Forms.impl[P.form].hint || '') : Input.pad ? 'A ateş · Haç tuşu makine değiştirir · Y kamera · Menü duraklat' : Input.mouse ? '1-9 makine değiştir · C kamera · Uçak imleci izler · Sol tık ateş · Sağ tık füze · Shift art yakıcı · G üsse dön · P duraklat' : 'W/S burun · A/D dönüş · Boşluk ateş · Shift art yakıcı · G üsse dön · P duraklat');
+      set('hudHint', P.form ? (Forms.impl[P.form].hint || '') : Input.pad ? 'A ateş · Haç tuşu makine değiştirir · Y kamera · Menü duraklat' : Input.mouse ? '1-0 makine değiştir · C kamera · Uçak imleci izler · Sol tık ateş · Sağ tık füze · Shift art yakıcı · G üsse dön · P duraklat' : 'W/S burun · A/D dönüş · Boşluk ateş · Shift art yakıcı · G üsse dön · P duraklat');
       show('hudHint', true);
     } else show('hudHint', false);
     layT -= 0.08;
@@ -367,7 +371,7 @@ const Hud = (() => {
     focal = H / (2 * Math.tan(cam.fov * DEG / 2));
     ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.textBaseline = 'middle';
     const cx = W / 2, cy = H / 2;
-    const small = W < 700;
+    const small = W < 700, h3 = Hud3D.on; if (h3) Hud3D.begin(W, H); tx3 = h3;
 
     const F = P.form ? Forms.impl[P.form] : null, drive = !!F, cabin = P.cam === 1;
     /* ufuk çizgileri; kokpitte yalnızca HUD camının içinde, yeşil */
@@ -408,11 +412,11 @@ const Hud = (() => {
       o.r = clamp(Math.max(e.r, e.K.h * 0.5) * 1.25 * focal / d, 8, e.kind === 'boss' ? 150 : 64);
       if (e === aim) { o.a = 1; o.c = COL.yellow; o.w = 2; hot = o; }
       else { o.a = clamp(1.25 - d / (air ? 1700 : 1000), 0.25, 0.9); o.c = air ? COL.red : COL.orange; o.w = 1.4; }
+      if (h3) Hud3D.box(e.x, ey, e.z, o.r * d / focal, e === aim ? time * 0.9 : e.yaw || 0, o.c, o.a, o.w * 0.7 * d / focal);
     }
     /* önce bütün koyu kenarlar, sonra renkli çizgiler: hepsi dikdörtgen, tek seferde çizilir */
     ctx.fillStyle = COL.dark;
-    for (let i = 0; i < nb; i++) { const o = boxes[i]; ctx.globalAlpha = o.a; corners(o.x, o.y, o.r, o.w, 1); }
-    for (let i = 0; i < nb; i++) { const o = boxes[i]; ctx.globalAlpha = o.a; ctx.fillStyle = o.c; corners(o.x, o.y, o.r, o.w, 0); }
+    if (!h3) { for (let i = 0; i < nb; i++) { const o = boxes[i]; ctx.globalAlpha = o.a; corners(o.x, o.y, o.r, o.w, 1); } for (let i = 0; i < nb; i++) { const o = boxes[i]; ctx.globalAlpha = o.a; ctx.fillStyle = o.c; corners(o.x, o.y, o.r, o.w, 0); } }
     ctx.globalAlpha = 1;
     if (hot) txt(distText(hot.d), hot.x, hot.y + hot.r + 11, COL.yellow, F_TXT);
 
@@ -429,9 +433,8 @@ const Hud = (() => {
         const inside = front && SX > 30 && SX < W - 30 && SY > 60 && SY < H - 60;
         if (inside) {
           const r = clamp(Math.max(t.r || 10, 6) * 1.25 * focal / Math.max(-VZ, 1), 10, 64);
-          const yy = SY - r - 14;
-          const gx = SX;
-          gem(gx, yy, 6.6);
+          let yy = SY - r - 14, gx = SX;
+          if (h3) { const k = -VZ / focal, gy2 = ty + (r + 15) * k; Hud3D.gem(t.x, gy2, t.z, 8 * k); if (view(t.x, gy2 + 5 * k, t.z)) { gx = SX; yy = SY - 1; } } else gem(gx, yy, 6.6);
           txt(distText(d), gx, yy - 15, COL.yellow, F_TXT);
         } else {
           let ux = VX, uy = -VY;
@@ -440,10 +443,7 @@ const Hud = (() => {
           if (l < 0.001) { ux = 0; uy = 1; }
           const tc = Input.touch, rx = tc && W >= 700 ? W / 2 - 222 : W / 2 - 46, ry = tc ? (W < 700 ? H / 2 - 262 : H / 2 - 84) : H / 2 - 70, k = 1 / Math.max(Math.abs(ux) / rx, Math.abs(uy) / ry);
           const ax = cx + ux * k, ay = cy + uy * k;
-          const A = arrowSprite();
-          turn(ax, ay, Math.atan2(uy, ux));
-          ctx.drawImage(A.c, -A.w / 2, -A.h / 2, A.w, A.h);
-          base();
+          if (h3) Hud3D.arrow(ax, ay, VX / d, VY / d, VZ / d); else { const A = arrowSprite(); turn(ax, ay, Math.atan2(uy, ux)); ctx.drawImage(A.c, -A.w / 2, -A.h / 2, A.w, A.h); base(); }
           txt(distText(d), ax - ux * 30, ay - uy * 22, COL.yellow, F_TXT);
         }
       }
@@ -453,10 +453,12 @@ const Hud = (() => {
       /* füze kilidi */
       if (lock && lock.alive && view(lock.x, World.aimY(lock), lock.z)) {
         const r = lerp(44, 20, P.lockProg), h = r * Math.SQRT1_2, lw = P.locked ? 2.4 : 1.6, lx = SX, ly = SY;
-        turn(lx, ly, Math.PI / 4 + (P.locked ? 0 : time * 4));          // baklava = 45° dönmüş kare çerçeve
-        ctx.fillStyle = COL.dark; frameRects(0, 0, h, lw, 1);
-        ctx.fillStyle = COL.red; frameRects(0, 0, h, lw, 0);
-        base();
+        if (h3) Hud3D.lock(lock.x, World.aimY(lock), lock.z, r * 1.12 * -VZ / focal, P.locked, P.lockProg); else {
+          turn(lx, ly, Math.PI / 4 + (P.locked ? 0 : time * 4));          // baklava = 45° dönmüş kare çerçeve
+          ctx.fillStyle = COL.dark; frameRects(0, 0, h, lw, 1);
+          ctx.fillStyle = COL.red; frameRects(0, 0, h, lw, 0);
+          base();
+        }
         if (P.locked) txt('KİLİT', lx, ly - r - 12, COL.red, F_TXT);
       }
 
@@ -464,7 +466,7 @@ const Hud = (() => {
       const c = P.ccip;
       if (c.valid && view(c.x, c.y, c.z)) {
         const bx = SX, by = SY;
-        stamp(ccipSprite(), bx, by);
+        if (h3) Hud3D.bomb(c.x, c.y, c.z, (Save.stat('bomb') || { rad: 40 }).rad * 0.5); else stamp(ccipSprite(), bx, by);
         txt('BOMBA', bx, by + 22, COL.sky, F_TXT);
       }
 
@@ -492,7 +494,7 @@ const Hud = (() => {
       /* hız ve irtifa */
       if (F && F.gauge) F.gauge(HK, small, dt); else if (G) {
         const yy = (gy0 + gy1) / 2 - 6, c = '#8dffb8'; txt(String(Math.round(P.speed * 3.6)), gx0 + 32, yy, P.boosting ? COL.yellow : c, F_NUM); txt('km/sa', gx0 + 32, yy + 15, c, F_TXT); txt(String(Math.max(0, Math.round(P.agl))), gx1 - 32, yy, P.lowAlt ? COL.yellow : c, F_NUM); txt(P.lowAlt ? 'ALÇAK' : 'm', gx1 - 32, yy + 15, P.lowAlt ? COL.yellow : c, F_TXT);
-      } else {
+      } else if (h3 && !Input.touch && !small) { const en = Save.stat('engine'); Hud3D.dial(Math.round(P.speed * 3.6), 'km/sa', clamp(P.speed / (en.boost * 1.04), 0, 1), Math.max(0, Math.round(P.agl)) + 'm', 0.94); } else {
         const off = Math.min(230, W * 0.24), fB = small ? F_NUM : F_BIG, dy = small ? 15 : 19;
         txt(String(Math.round(P.speed * 3.6)), cx - off, cy, P.boosting ? COL.yellow : COL.line, fB);
         txt('km/sa', cx - off, cy + dy, COL.line, F_TXT);
@@ -503,7 +505,7 @@ const Hud = (() => {
       /* pusula: görev levhasıyla çakışmayacak kadar daralır; yer kalmazsa çizilmez (kuzey radarda da görünür) */
       const px = small ? 2.6 : 3.2, top = 28;
       const half = Math.min(46 * px, cx - plateR - 16);
-      if (half >= 56 && !Events.on) {
+      if (half >= 56 && !Events.on && h3) Hud3D.compass(clamp(half * (W < 1000 ? 0.9 : 1.05), 52, 165)); else if (half >= 56 && !Events.on) {
         const span = half / px;
         const h0 = Math.ceil((P.heading - span) / 5) * 5;
         ctx.fillStyle = COL.dark;
@@ -546,8 +548,10 @@ const Hud = (() => {
       }
     }
 
-    if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2, 96 + s / 2, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
+    if (h3) { const tc = Input.touch || small, R = tc ? 50 : H < 640 ? 68 : 90, rc = !!(Events.race && !Race.R.plain); if (tc) Hud3D.radar(W - R * 1.26 - 8, 92 + R, R, rc); else Hud3D.radar(R * 1.26 + 18, H - 90 - R * 0.92, R, rc); if (!Events.on) Hud3D.score(shownScore); }
+    else if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2, 96 + s / 2, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
     Events.hud(HK, small);
+    if (h3) Hud3D.end(dt); tx3 = false;
     flushText();
   }
 
@@ -625,10 +629,11 @@ const Hud = (() => {
   }
 
   /* Makinelerin kendi göstergeleri için çizim takımı */
-  const HK = { get W() { return W; }, get H() { return H; }, get g() { return ctx; }, get time() { return time; }, txt, line, stamp, sprite, outline, turn, base, view, get sx() { return SX; }, get sy() { return SY; }, COL, F_TXT, F_NUM, F_BIG, F_WARN, rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
-    clock(s, x, y, c, font, w) { let t = 0; for (const h of s) t += h === ':' || h === ',' ? w * 0.52 : w; let u = x - t / 2; for (const h of s) { const k = h === ':' || h === ',' ? w * 0.52 : w; txt(h, u + k / 2 + (h === ':' ? w * 0.27 : h === ',' ? w * 0.17 : 0), y, c, font); u += k; } },
+  const HK = { get W() { return W; }, get H() { return H; }, get g() { return ctx; }, get time() { return time; }, txt, line, stamp, sprite, outline, turn, base, view, get sx() { return SX; }, get sy() { return SY; }, COL, F_TXT, F_NUM, F_BIG, F_WARN, get h3() { return tx3; }, rect(x, y, w, h, c) { if (tx3 && c.startsWith('rgba(8,10,12')) { Hud3D.plate(x, y, w, h); return; } ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
+    clock(s, x, y, c, font, w) { if (tx3) { Hud3D.text(s, x, y, 19, c, 'center'); return; } let t = 0; for (const h of s) t += h === ':' || h === ',' ? w * 0.52 : w; let u = x - t / 2; for (const h of s) { const k = h === ':' || h === ',' ? w * 0.52 : w; txt(h, u + k / 2 + (h === ':' ? w * 0.27 : h === ',' ? w * 0.17 : 0), y, c, font); u += k; } },
     /* dijital kadran: hız, vites/birim ve devir şeridi (sağ altta, silahların üstünde) */
     dial(sp, unit, k, tag, red) {
+      if (Hud3D.on && !Input.touch) { Hud3D.dial(sp, unit, k, tag, red); return; }
       /* dokunmatikte kadran, soldaki küçük düğmelerin altına; dik ekranda sağ alttaki düğmelerin üstüne geçer */
       const touch = Input.touch, tall = touch && W < 700, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 : W - 26 - n * w * s, y = touch ? (tall ? H - 206 : 148 + 66 * s) : H - 126;
       ctx.fillStyle = 'rgba(8,10,12,.5)'; ctx.fillRect(x0 - 10, y - 66 * s, n * w * s + 20, 78 * s + 8);
@@ -638,15 +643,20 @@ const Hud = (() => {
   const F_SPD = '700 44px "B612 Mono", monospace', F_SPD2 = '700 32px "B612 Mono", monospace';
   HK.F_SPD = F_SPD; HK.F_SPD2 = F_SPD2; HK.F_HEAD = '900 21px "Big Shoulders Stencil", "Barlow Semi Condensed", sans-serif';
 
+  /* Makine şeridine modellerin gerçek resimleri (menüde çekilmişse) */
+  function pics() { const k = el.formBar.children; for (let i = 0; i < k.length; i++) { if (k[i].querySelector('canvas')) continue; const c = Vitrin.photo(i); if (c) { k[i].insertBefore(c, k[i].lastChild); k[i].classList.add('pic'); } } }
+  /* Levhalar makinenin yatışına ve hızlanmasına göre hafifçe salınır */
+  let hx = 0, hy = 0, lv = 0, sx = '';
+  function sway(dt) { if (!Hud3D.on || Input.touch) return; const P = Player, a = clamp((P.speed - lv) / Math.max(dt, 1e-3) / 40, -1, 1); lv = P.speed; hx = damp(hx, clamp(-P.rollDeg / 45, -1, 1), 4, dt); hy = damp(hy, clamp(a + P.pitchDeg / 60, -1, 1), 3, dt); const s = hx.toFixed(2) + '|' + hy.toFixed(2); if (s !== sx) { sx = s; el.flightUi.style.setProperty('--hx', hx.toFixed(2)); el.flightUi.style.setProperty('--hy', hy.toFixed(2)); } }
   function frame(dt) {
     time += dt;
-    dom(dt);
+    dom(dt); sway(dt);
     draw(dt);
   }
 
   /* keep: sorti sürüyor (üs bakımı); puan sayacı ve bekleyen duyurular korunur */
   function visible(on, keep) {
-    show('flightUi', on);
+    show('flightUi', on); if (on) { document.body.classList.toggle('h3', Hud3D.on); pics(); } else Hud3D.off();
     if (!on && !keep) reset();
     if (!on && ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
   }

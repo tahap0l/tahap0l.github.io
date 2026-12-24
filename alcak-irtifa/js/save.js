@@ -52,7 +52,7 @@ const Save = (() => {
   }
 
   let data = fresh();
-  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, time: '', weather: '', rumble: true, ffb: false, ffbGain: 1, wheelGain: 2.2, pads: null };
+  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ffbGain: 1, wheelGain: 2.2, pads: null };
 
   function load() {
     for (const k of [OLD_KEY, KEY]) { const o = stored(k); if (o && !beats(data, o)) data = o; }      // hangisi daha ilerideyse o
@@ -68,8 +68,8 @@ const Save = (() => {
           if (isFinite(o.vol)) opt.vol = clamp(Number(o.vol), 0, 1);
           const nr = (k, lo, hi) => { if (typeof o[k] === 'number' && isFinite(o[k])) opt[k] = clamp(o[k], lo, hi); };
           nr('music', 0, 1); nr('ffbGain', 0.2, 1.8); nr('wheelGain', 1, 5); nr('paint', 0, 7); opt.paint = Math.floor(opt.paint); if (['gecis', 'gece', 'ada', 'dev', 'safak', 'off'].includes(o.radio)) opt.radio = o.radio;
-          if (typeof SKY[o.time] === 'object') opt.time = o.time; if (['clear', 'cloud', 'rain', 'storm', 'fog'].includes(o.weather)) opt.weather = o.weather; nr('start', 0, 8); opt.start = Math.floor(opt.start);
-          opt.rumble = o.rumble !== false; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
+          if (typeof SKY[o.time] === 'object') opt.time = o.time; if (['clear', 'cloud', 'rain', 'storm', 'fog'].includes(o.weather)) opt.weather = o.weather; nr('start', 0, 9); opt.start = Math.floor(opt.start);
+          opt.rumble = o.rumble !== false; opt.hud3 = o.hud3 !== false; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
           if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;
         }
       }

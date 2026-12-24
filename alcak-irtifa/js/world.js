@@ -543,10 +543,17 @@ const World = (() => {
 
   /* UFO'nun yuttuğu düşman: patlamadan yok olur, puanı yazılır */
   function take(e) { if (!e.alive) return; e.alive = false; if (e.site) e.site.used = false; award(e.K.pts, e.x, e.y + 2, e.z, e.K.name + ' kaçırıldı'); countKill(e.kind); }
+  /* Yerinden sökülen düşman: artık bir binaya ya da mevziye bağlı değildir */
+  function pluck(e) { if (e.yg === undefined) e.yg = e.y; e.fv = 0; e.b = null; if (e.site) { e.site.used = false; e.site = null; } }
+  /* Yere inen devriye aracı en yakın caddeye döner; cadde uzaksa indiği yerde kalır */
+  function reseat(e) {
+    if (e.kind !== 'truck' && e.kind !== 'armor') return; e.stuck = false; let best = null; for (const ax of [0, 1]) { const u = ax ? e.x : e.z, k = Math.round((u + HALF) / PITCH), d = u - (-HALF + k * PITCH); if (Math.abs(d) < 15 && e.y < 1.5 && Math.abs(e.x) < HALF - 40 && Math.abs(e.z) < HALF - 40 && lineOk(ax, k) && (!best || Math.abs(d) < Math.abs(best.d))) best = { ax, k, d }; }
+    if (!best) { e.stuck = true; e.vx = e.vz = 0; return; } const x = e.x, z = e.z; e.axis = best.ax; e.line = best.k; e.dir = (best.ax ? -best.d : best.d) < 0 ? -1 : 1; e.p = best.ax ? e.z : e.x; placeTruck(e); e.rx = x - e.x; e.rz = z - e.z; e.ro = 1;
+  }
   /* Çekim ışınındaki ya da havadan düşen kara düşmanı; true: yapay zekâ bu kare çalışmaz */
   function lifted(e, dt) {
     if (e.yg === undefined) return false; if (e.lift > 0) { e.lift -= dt; e.fv = 0; return true; }
-    e.fv = (e.fv || 0) - 26 * dt; e.y += e.fv * dt; e.x += (e.lx || 0) * dt; e.z += (e.lz || 0) * dt; if (e.y > e.yg) return true; const v = -e.fv; e.y = e.yg; e.yg = undefined; e.fv = 0; if (v > 7) { Sfx.thud(clamp(v / 30, 0.2, 1)); Fx.sparks(e.x, e.y + 1, e.z, 12, 16); hurt(e, v * v * 0.55); } return true;
+    e.fv = (e.fv || 0) - 26 * dt; e.y += e.fv * dt; e.x += (e.lx || 0) * dt; e.z += (e.lz || 0) * dt; const land = City.isLand(e.x, e.z, e.y), gy = land ? City.floorAt(e.x, e.z, e.y) : WATER_Y; if (e.y > gy) return true; const v = -e.fv; e.y = gy; e.yg = undefined; e.fv = 0; if (!land && e.kind !== 'gunboat') { Fx.splash(e.x, WATER_Y, e.z, 2.4); Sfx.splash(0.9); kill(e); return true; } if (v > 13) { const X = e.x, Y = e.y, Z = e.z; Fx.explosion(X, Y + 1, Z, 0.8 + v * 0.02, { noSmoke: true }); shock(X, Y, Z, 6 + v * 0.18, 30 + v * 7, false); } if (e.alive) reseat(e); if (v > 7 && e.alive) { Sfx.thud(clamp(v / 30, 0.2, 1)); Fx.sparks(e.x, e.y + 1, e.z, 12, 16); hurt(e, v * v * 0.55); } return true;
   }
 
   /* ---------------- oyuncu silahları ---------------- */
@@ -706,6 +713,7 @@ const World = (() => {
   }
 
   function updTruck(e, dt) {
+    if (e.stuck) { e.vx = e.vz = 0; return; }
     const np = e.p + e.speed * dt * e.dir;
     const c0 = Math.floor((e.p + HALF) / PITCH), c1 = Math.floor((np + HALF) / PITCH);
     e.p = np;
@@ -720,7 +728,7 @@ const World = (() => {
       }
     }
     if (e.p > HALF - 40) { e.p = HALF - 40; e.dir = -1; } else if (e.p < -HALF + 40) { e.p = -HALF + 40; e.dir = 1; }
-    placeTruck(e);
+    placeTruck(e); if (e.ro > 0) { e.ro = Math.max(0, e.ro - dt * 0.8); const k = e.ro * e.ro * (3 - 2 * e.ro); e.x += e.rx * k; e.z += e.rz * k; }
     e.yaw += angDelta(e.yaw, e.yawT) * Math.min(1, dt * 5);
   }
 
@@ -1077,7 +1085,7 @@ const World = (() => {
 
   return {
     init, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
-    fireBullet, fireRocket, fireMissile, dropBomb, fireShell, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, points, aimY, comboMult, count, bonus,
+    fireBullet, fireRocket, fireMissile, dropBomb, fireShell, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, pluck, points, aimY, comboMult, count, bonus,
     get S() { return S; }, get active() { return active; }, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
     get shots() { return shots; }
   };

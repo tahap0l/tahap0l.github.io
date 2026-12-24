@@ -80,7 +80,8 @@ const Weather = (() => {
   }
 
   /* ---------------- her kare ---------------- */
-  let dry = 0;
+  let dry = 0, hid = false;
+  function hide(on) { hid = on; if (on && mesh) mesh.visible = false; }
   function update(dt, play) {
     mirror();
     flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); }
@@ -104,5 +105,5 @@ const Weather = (() => {
   function still() { mirror(); flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); } const goal = Gfx.preset.rain || 0; k += (goal - k) * 0.06; if (k < 0.004) k = 0; if (!mesh) { if (k <= 0) return; make(); } mesh.visible = k > 0 && !(Gfx.shared.uUnder.value.w > 0); if (!mesh.visible) return; const c = Gfx.camera, b = Sky.fogC, day = 1 - Sky.st.night; lastCam.copy(c.position); U.uCam.value.copy(c.position); U.uVel.value.set(2.2, -15, 1.4); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1)); }
   function label(what) { const L = what === 'time' ? TIMES : KINDS, q = L.find(x => x[0] === (Save.opt[what] || '')); return (q || L[0])[1]; }
 
-  return { TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
+  return { hide, TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
 })();

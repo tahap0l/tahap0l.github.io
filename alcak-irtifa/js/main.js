@@ -57,9 +57,9 @@ const Game = (() => {
   function enter() {
     Input.flush(); Input.enabled = true; Player.regrip(); Gfx.flood(null);
     document.body.classList.add('playing');
-    state = 'play'; last = performance.now();
+    Vitrin.off(); state = 'play'; last = performance.now();
   }
-  function leave() { Input.enabled = false; document.body.classList.remove('playing'); }
+  function leave() { MapView.stop(); Input.enabled = false; document.body.classList.remove('playing'); }
 
   function takeoff() {
     if (state !== 'menu' && state !== 'summary') return;
@@ -235,7 +235,7 @@ const Game = (() => {
     SF.half = h; SF.nx = P.x + dx * k; SF.nz = P.z + dz * k; SF.ny = Math.max(0, P.y - (F ? 2 : 0)); Gfx.updateSun(P.x + fx * 120, P.z + fz * 120, SF);
   }
   /* Hangarda ve sonuç ekranında araç net, arkası yumuşak */
-  function lens() { const f = Gfx.fx, c = Gfx.camera.position, on = !Gfx.lite && (state === 'menu' || state === 'base' || (state === 'evend' && !Race.R.on)); if (state === 'photo') return; f.dof = on ? 0.42 : 0; if (on) f.focus = Math.hypot(c.x - Player.x, c.y - Player.y, c.z - Player.z); }
+  function lens() { const f = Gfx.fx, c = Gfx.camera.position, on = !Gfx.lite && (state === 'menu' || state === 'base' || (state === 'evend' && !Race.R.on)); if (state === 'photo') return; f.dof = on ? (state === 'menu' && Vitrin.wide ? 0.2 : 0.42) : 0; if (on) f.focus = Math.hypot(c.x - Player.x, c.y - Player.y, c.z - Player.z) * (state === 'menu' && Vitrin.wide ? 1.12 : 1); }
   function frame(now) {
     requestAnimationFrame(frame);
     if (state === 'dead' || state === 'boot') return;
@@ -256,11 +256,11 @@ const Game = (() => {
     }
 
     if (state === 'play' || state === 'evend') {
-      const slow = Forms.st.slow > 0 ? 0.45 : 1, rt = dt; if (slow < 1) dt *= slow;                  // biçim değişirken zaman bir an yavaşlar
+      const slow = MapView.diving ? 0.1 : Forms.st.slow > 0 ? 0.45 : 1, rt = dt; if (slow < 1) dt *= slow;                  // biçim değişirken zaman bir an yavaşlar
       dt *= Events.pace(); Player.update(dt); Events.tick(dt, rt);
       World.update(dt); Traffic.update(dt);
       City.update(dt); Fx.update(dt); Gfx.tick(dt);
-      Player.camera(dt); Events.cam(rt);
+      Player.camera(dt); Events.cam(rt); MapView.fall(rt);
     } else if (state === 'menu') {
       Player.menuUpdate(dt);
       World.update(dt);
@@ -276,12 +276,15 @@ const Game = (() => {
       if (Player.phase === 'parked') Player.parkedCam(dt); else Player.camera(dt);
     }
 
-    if (state === 'map') { MapView.tick(raw); return; }
+    if (state === 'map') {                                            // harita: dünya durur, kamera maketin çevresinde gezer
+      MapView.tick(raw); City.update(0); Sea.update(raw); Deep.update(0); World.draw(); Traffic.draw(); Race.draw(Gfx.time); MapView.sun(); MapView.lens(); Gfx.render(raw); MapView.draw(); Hud3D.render(); return;
+    }
     if (state === 'photo') { Photo.tick(raw); Weather.still(); } else { Weather.update(dt, state === 'play' || state === 'evend'); Player.visuals(Gfx.time, dt); }
     Deep.update(dt); World.draw(); Traffic.draw(); Race.draw(Gfx.time);
     sunFocus(); lens();
     Gfx.render(raw);
-    if (state === 'play') Hud.frame(dt);
+    if (state === 'play') Hud.frame(dt); else if (state !== 'evend') Vitrin.tilt(raw);
+    if (state === 'play' || state === 'paused' || state === 'pick') Hud3D.render(); else if (state === 'evend') Hud3D.ceremony(raw); else if (state === 'menu' && Gfx.wall > 3) Hud3D.warm();
     autoQuality(raw);
   }
 
@@ -347,4 +350,4 @@ const Game = (() => {
   };
 })();
 
-window.__ai = { Terrain: typeof Terrain === 'undefined' ? null : Terrain, Weather, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

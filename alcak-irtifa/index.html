@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>Alçak İrtifa</title>
-<meta name="description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder ve UFO arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
+<meta name="description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder, UFO ve helikopter arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Alçak İrtifa">
-<meta property="og:description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder ve UFO arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
+<meta property="og:description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder, UFO ve helikopter arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
 <meta property="og:url" content="https://tahap0l.github.io/alcak-irtifa/">
 <meta property="og:image" content="https://tahap0l.github.io/alcak-irtifa/gorseller/duello.jpg">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Alçak İrtifa, tarayıcıda oynanan üç boyutlu bir uçuş, sürüş ve çatışma oyunu. Oyuncu jetle havalanır; oyun sürerken araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder ya da UFO olur. Dron sürüsünün işgal ettiği gerçekçi bir şehirde hedefleri vurup puan toplar, piste inip uçağını yükseltir. Kartal Adası'ndaki dağ yolunda yarışlar, tekne yarışı, halka parkuru, kayma gösterisi ve makinelere özel savaş sınavlarından oluşan on dört etkinlik vardır. Direksiyon seti, oyun kolu, fare, klavye ve dokunmatik ekranla oynanır; arcade uçuş simülatörü, araba yarışı ve hava savaşı oyunu olarak da bilinir.">
+<meta name="claude:search" content="Alçak İrtifa, tarayıcıda oynanan üç boyutlu bir uçuş, sürüş ve çatışma oyunu. Oyuncu jetle havalanır; oyun sürerken araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder, UFO ya da helikopter olur. Dron sürüsünün işgal ettiği gerçekçi bir şehirde hedefleri vurup puan toplar, piste inip uçağını yükseltir. Kartal Adası'ndaki dağ yolunda yarışlar, tekne yarışı, halka parkuru, kayma gösterisi ve makinelere özel savaş sınavlarından oluşan on dört etkinlik vardır. Direksiyon seti, oyun kolu, fare, klavye ve dokunmatik ekranla oynanır; arcade uçuş simülatörü, araba yarışı ve hava savaşı oyunu olarak da bilinir.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2315171a'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23ffc914' stroke-width='2'/%3E%3Cpath d='M16 7l3 9h6l-9 3-9-3h6z' fill='%23ffc914'/%3E%3Crect x='14.5' y='19' width='3' height='6' fill='%23ffc914'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -157,11 +157,48 @@ body.in-event #hudBoss { top: 74px; }
   position: absolute; left: 50%; bottom: 56px; transform: translateX(-50%); background: rgba(12,13,15,.8); border: 1px solid rgba(244,241,232,.3);
   padding: 7px 14px; border-radius: var(--r); font-size: 14px; font-weight: 600; white-space: nowrap; text-shadow: none; max-width: 94vw; overflow: hidden; text-overflow: ellipsis;
 }
+body.h3:not(.touch) #hudHint { bottom: 88px; } body.h3:not(.touch) #hudCam { bottom: 86px; }
 #popups { position: absolute; inset: 0; overflow: hidden; }
 .pop { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; will-change: transform, opacity; }
 .pop b { display: block; font: 700 21px/1 var(--f-body); font-variant-numeric: tabular-nums; color: var(--tabela); }
 .pop span { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .pop.low b::after { content: " ×1,5"; font-size: 12px; color: var(--cizgi); }
+
+/* ---------- üç boyutlu göstergeler ---------- */
+body.h3 #popups, body.h3 #hudBanner, body.h3 #hudScore { visibility: hidden; }
+body.h3 #hudScore { font-size: 36px; }
+body.h3 .bar { background: linear-gradient(180deg, rgba(0,0,0,.85), rgba(40,44,50,.75)); box-shadow: 0 1px 0 rgba(255,255,255,.16), inset 0 1px 3px #000; }
+body.h3 .bar > i { background-image: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0) 42%, rgba(0,0,0,.38)); }
+body.h3 .meter .bar { height: 12px; border-radius: 6px; }
+body.h3:not(.touch) #flightUi { perspective: 820px; perspective-origin: 50% 50%; }
+body.h3:not(.touch) .hud-tl { transform-origin: 0 0; transform: rotateY(calc(17deg + var(--hx, 0) * 3deg)) rotateX(calc(-7deg + var(--hy, 0) * 3deg)); }
+body.h3:not(.touch) .hud-tr { transform-origin: 100% 0; transform: rotateY(calc(-17deg + var(--hx, 0) * 3deg)) rotateX(calc(-7deg + var(--hy, 0) * 3deg)); }
+body.h3:not(.touch) .hud-bl { transform-origin: 0 100%; transform: rotateY(calc(17deg + var(--hx, 0) * 3deg)) rotateX(calc(8deg + var(--hy, 0) * 3deg)); }
+body.h3:not(.touch) .hud-br { transform-origin: 100% 100%; transform: rotateY(calc(-17deg + var(--hx, 0) * 3deg)) rotateX(calc(8deg + var(--hy, 0) * 3deg)); }
+body.h3 #hudMission { overflow: visible; box-shadow: 1px 1px 0 #7a5f00, 2px 2px 0 #6a5200, 3px 3px 0 #594500, 4px 4px 0 #473700, 5px 5px 0 #352900, 12px 14px 22px rgba(0,0,0,.45); }
+body.h3 .slot { box-shadow: -1px 1px 0 #5a5f66, -2px 2px 0 #4a4f56, -3px 3px 0 #3b4046, -4px 4px 0 #2c3035, -10px 12px 18px rgba(0,0,0,.4); overflow: visible; }
+body.h3 .chip { box-shadow: -1px 1px 0 rgba(0,0,0,.75), -2px 2px 0 rgba(0,0,0,.7), -3px 3px 0 rgba(0,0,0,.6); }
+body.h3 #hudThreatPips i { box-shadow: 1px 1px 0 rgba(0,0,0,.7), 2px 2px 0 rgba(0,0,0,.6); }
+body.h3 #hudThreatPips i.on { background-image: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,0) 50%, rgba(0,0,0,.3)); }
+/* makine şeridi: modellerin resimleri kavisli bir rafta */
+body.h3:not(.touch) #formBar { perspective: 700px; perspective-origin: 50% 0; gap: 5px; transform: translateX(-50%); }
+#formBar canvas { display: block; width: 74px; height: 33px; margin: 0 -2px; }
+#formBar .fm.pic { position: relative; flex-direction: column; gap: 0; width: 76px; padding: 4px 3px 5px; background: linear-gradient(180deg, #3b4148, #1b1e22); border-color: rgba(244,241,232,.28); color: var(--cizgi); box-shadow: 0 1px 0 #595f66, 0 2px 0 #4a4f56, 0 3px 0 #3b4046, 0 4px 0 #2c3035, 0 14px 18px rgba(0,0,0,.4); }
+#formBar .fm.pic b { font-size: 11px; letter-spacing: .03em; max-width: 72px; overflow: hidden; }
+#formBar .fm.pic kbd { position: absolute; right: 4px; top: 4px; font-size: 11px; color: var(--tabela); opacity: 1; }
+#formBar .fm.pic.sel { background: linear-gradient(180deg, #ffd84a, #d99f00); color: #111; border-color: #ffe27a; box-shadow: 0 1px 0 #a87b00, 0 2px 0 #8f6900, 0 3px 0 #765600, 0 4px 0 #5c4300, 0 16px 20px rgba(0,0,0,.45); transform: translateY(-5px) translateZ(26px); }
+#formBar .fm.pic.sel kbd { color: #111; }
+@media (max-width: 1340px) { #formBar canvas { width: 60px; height: 26px; } #formBar .fm.pic { width: 62px; } #formBar .fm.pic b { font-size: 10px; letter-spacing: 0; } }
+/* pencereler: uzayda duran kalın levhalar */
+@media (min-width: 701px) and (min-height: 501px) {
+  .scrim { perspective: 1300px; perspective-origin: 50% 46%; }
+  .scrim > .card { transform: rotateX(calc(4deg + var(--my, 0) * -3deg)) rotateY(calc(var(--mx, 0) * 5deg)); box-shadow: 0 1px 0 #8a6c00, 0 2px 0 #7a5f00, 0 3px 0 #6a5200, 0 4px 0 #594500, 0 5px 0 #473700, 0 6px 0 #352900, 0 7px 0 #241c00, 0 44px 80px rgba(0,0,0,.6); }
+  #evEnd { perspective: 1400px; perspective-origin: 60% 50%; } .ev-res { transform-origin: 0 50%; transform: rotateY(calc(7deg + var(--mx, 0) * 2.4deg)) rotateX(calc(var(--my, 0) * -1.6deg)); }
+}
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  .scrim:not([hidden]) > .card { animation: levha .5s cubic-bezier(.18, 1.25, .4, 1) backwards; }
+  @keyframes levha { from { transform: rotateX(-52deg) translateY(-90px) translateZ(-420px); opacity: 0; } }
+}
 
 /* ---------- dokunmatik kumanda ---------- */
 #touchUi { position: absolute; inset: 0; display: none; pointer-events: none; }
@@ -188,7 +225,7 @@ body.touch .chips { position: absolute; right: calc(100% + 12px); top: 2px; marg
 .tbtn[hidden] { display: none; } .tbtn.off { opacity: .35; } .tbtn.long { font-size: 11px; letter-spacing: .02em; }
 #tUp, #tDown { display: none; background: rgba(244,241,232,.82); }
 #tUp { right: 168px; bottom: 82px; width: 60px; height: 60px; } #tDown { right: 180px; bottom: 14px; width: 60px; height: 60px; }
-body[data-m="car"] #tUp, body[data-m="sub"] #tUp, body[data-m="mech"] #tUp, body[data-m="dragon"] #tUp, body[data-m="ufo"] #tUp, body[data-m="dragon"] #tDown, body[data-m="ufo"] #tDown { display: flex; }
+body[data-m="car"] #tUp, body[data-m="sub"] #tUp, body[data-m="mech"] #tUp, body[data-m="dragon"] #tUp, body[data-m="ufo"] #tUp, body[data-m="heli"] #tUp, body[data-m="dragon"] #tDown, body[data-m="ufo"] #tDown, body[data-m="heli"] #tDown { display: flex; }
 #tEvent { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); pointer-events: auto; padding: 11px 20px; border: 2px solid #111; border-radius: var(--r); background: var(--tabela); color: #111; font: 900 19px/1 var(--f-display); letter-spacing: .06em; }
 #tEvent[hidden] { display: none; }
 body.in-event #tForm, body.in-event #tBase, body.ev-calm #tFire, body.ev-calm #tRocket, body.ev-calm #tMissile, body.ev-calm #tBomb { display: none; }
@@ -203,6 +240,19 @@ body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18p
 .hg-left, .hg-right { padding: var(--pad); display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .hg-left { background: linear-gradient(90deg, rgba(21,23,26,.95) 0%, rgba(21,23,26,.9) 78%, rgba(21,23,26,0) 100%); padding-right: calc(var(--pad) + 26px); }
 .hg-right { background: linear-gradient(270deg, rgba(21,23,26,.95) 0%, rgba(21,23,26,.9) 78%, rgba(21,23,26,0) 100%); padding-left: calc(var(--pad) + 26px); }
+/* geniş ekran: levhalar uzayda eğik durur, imlece göre hafifçe döner */
+@media (min-width: 1181px) and (min-height: 561px) {
+  #hangar, #service { perspective: 1500px; perspective-origin: 50% 46%; cursor: grab; }
+  #hangar.turning, #service.turning { cursor: grabbing; }
+  .vitrin .hg-left, .vitrin .hg-right { margin: 20px; padding: 18px; border-radius: 5px; background: rgba(19,21,24,.93); cursor: default; transform-style: flat; will-change: transform; }
+  .vitrin .hg-left { transform-origin: 0 50%; transform: rotateY(calc(9deg + var(--mx, 0) * 2.6deg)) rotateX(calc(var(--my, 0) * -1.6deg)); box-shadow: 1px 1px 0 #43474d, 2px 2px 0 #3a3e44, 3px 3px 0 #32353a, 4px 4px 0 #2a2d31, 5px 5px 0 #232529, 6px 6px 0 #1c1e21, 30px 34px 60px rgba(0,0,0,.42); }
+  .vitrin .hg-right { transform-origin: 100% 50%; transform: rotateY(calc(-9deg + var(--mx, 0) * 2.6deg)) rotateX(calc(var(--my, 0) * -1.6deg)); box-shadow: -1px 1px 0 #43474d, -2px 2px 0 #3a3e44, -3px 3px 0 #32353a, -4px 4px 0 #2a2d31, -5px 5px 0 #232529, -6px 6px 0 #1c1e21, -30px 34px 60px rgba(0,0,0,.42); }
+  .vitrin .garage { cursor: default; transform-origin: 50% 100%; transform: rotateX(calc(9deg + var(--my, 0) * -1.6deg)) rotateY(calc(var(--mx, 0) * 2deg)); box-shadow: 0 1px 0 #43474d, 0 2px 0 #3a3e44, 0 3px 0 #32353a, 0 4px 0 #2a2d31, 0 5px 0 #232529, 0 6px 0 #1c1e21, 0 26px 50px rgba(0,0,0,.45); background: rgba(19,21,24,.93); border-radius: 5px; }
+  .vitrin #hangar .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vitrin .hg-mid { margin: 0 16px 20px; padding: 0; }
+  .vitrin .hg-right { align-self: start; max-height: calc(100% - 40px); }
+  .vitrin .mk-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 .hg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: var(--asfalt-3) transparent; padding-right: 2px; }
 .brand, .hg-foot, .hg-head { flex: none; }
 .hg-foot { display: grid; gap: 10px; }
@@ -250,6 +300,11 @@ claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --clau
 .mk { position: relative; display: grid; justify-items: start; gap: 2px; padding: 6px 7px 5px; background: var(--tabela); border: 2px solid var(--tabela); border-radius: var(--r); color: #111; text-align: left; min-width: 0; }
 .mk:hover { filter: brightness(1.08); }
 .mk svg { width: 46px; height: 19px; fill: currentColor; }
+.mk.has3d { background: linear-gradient(180deg, #3b4148 0%, #23262b 62%, #17191c 100%); color: var(--cizgi); border-color: rgba(255,201,20,.55); padding: 0 0 5px; overflow: hidden; transition: transform .16s, border-color .16s; }
+.mk.has3d b { padding: 0 8px; }
+.mk.has3d.sel { background: linear-gradient(180deg, #ffe27a 0%, #ffc914 58%, #e0a800 100%); color: #111; border-color: var(--tabela); }
+.mk.has3d:hover { filter: none; border-color: var(--tabela); transform: translateY(-3px); }
+.mk-3d { display: block; width: 100%; height: clamp(34px, 6.4vh, 62px); object-fit: contain; margin: 3px 0 -2px; pointer-events: none; }
 .mk b { font: 700 13.5px/1.05 var(--f-display); letter-spacing: .04em; white-space: nowrap; }
 .mk kbd { position: absolute; right: 5px; top: 5px; border: 0; background: none; color: inherit; padding: 0; font-size: 12px; opacity: .75; }
 .mk.sel { background: var(--levha); color: var(--tabela); }
@@ -265,14 +320,15 @@ claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --clau
 .btn-ev:hover { background: #1c1d1c; }
 .ev-n { display: flex; align-items: center; gap: 8px; font: 700 15px/1 var(--f-body); letter-spacing: .02em; }
 .md { display: inline-block; width: 20px; height: 20px; border-radius: 50%; border: 2px dashed rgba(244,241,232,.4); flex: none; }
-.md.m1, .md.m2, .md.m3 { border: 3px solid var(--k); background: var(--f); }
-.md.m1 { --f: #a9683a; --k: #d69a6a; } .md.m2 { --f: #aab2b9; --k: #e7ebee; } .md.m3 { --f: #e0a800; --k: #ffdf6b; }
+.md.m1, .md.m2, .md.m3 { border: 3px solid var(--k); background: radial-gradient(circle at 34% 28%, rgba(255,255,255,.75), rgba(255,255,255,0) 42%), conic-gradient(from 20deg, var(--f), var(--k), var(--f), rgba(0,0,0,.35), var(--f), var(--k), var(--f)); box-shadow: 1px 1px 0 var(--d), 2px 2px 0 var(--d), 3px 4px 6px rgba(0,0,0,.45); }
+.md.m1 { --f: #a9683a; --k: #d69a6a; --d: #5f3517; } .md.m2 { --f: #aab2b9; --k: #e7ebee; --d: #60686f; } .md.m3 { --f: #e0a800; --k: #ffdf6b; --d: #7d5c00; }
 .md.big { width: 74px; height: 74px; border-width: 8px; } .md.big.m0 { border-width: 4px; }
 .ev-head { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; } #evSum { font-weight: 700; color: var(--tabela); }
 #evList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .ev { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 12px 9px 11px; text-align: left; background: var(--asfalt-2); border: 1.5px solid transparent; border-radius: var(--r); }
 .ev:hover, .ev:focus-visible { border-color: var(--tabela); background: var(--levha); }
 .ev svg { width: 58px; height: 24px; fill: var(--tabela); }
+.ev canvas { width: 86px; height: 38px; margin: 0 -4px; } .ev.pic { grid-template-columns: 78px minmax(0, 1fr) auto; } .ev:hover canvas { transform: scale(1.12); }
 .ev-main { display: grid; gap: 2px; min-width: 0; } .ev-main b { font: 700 17px/1.05 var(--f-display); letter-spacing: .05em; color: var(--tabela); }
 .ev-main span { font-weight: 600; font-size: 14px; line-height: 1.2; } .ev-main small { font-size: 12.5px; color: var(--soluk); line-height: 1.2; }
 .ev-best { display: grid; justify-items: end; gap: 4px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
@@ -355,7 +411,7 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 #phFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #phFlash.go { animation: flas .34s ease-out; } @keyframes flas { 0% { opacity: .85; } 100% { opacity: 0; } }
 @media (max-height: 520px), (max-width: 900px) { .ph-help, .ph-title { display: none; } .ph-bar { bottom: 8px; padding: 6px 8px; gap: 5px; width: auto; right: 8px; left: 8px; transform: none; max-width: none; } .ph-bar .btn { padding: 6px 9px; font-size: 12.5px; } .ph-bar .btn-dir { padding: 7px 16px; } .ph-s input { width: 78px; } .map-key { display: none; } .map-card { bottom: 10px; padding: 7px 10px; font-size: 13.5px; } }
 #photo.bare .ph-bar, #photo.bare .ph-help, #photo.bare #phNote { display: none; }
-#map { background: #12303c; } #mapCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#mapCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .map-top { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 14px; padding: 8px 12px; background: var(--levha); border: 2px solid var(--tabela); border-radius: var(--r); } .map-top b { font: 900 24px/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); } .map-top .btn { padding: 5px 12px; }
 .map-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; } .map-key i { width: 10px; height: 10px; display: inline-block; } .k-ev { background: var(--tabela); transform: rotate(45deg); } .k-en { background: #ff5a3c; border-radius: 50%; } .k-me { background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
 .map-card { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100% - 24px); padding: 10px 14px; background: var(--levha); border: 1.5px solid rgba(244,241,232,.35); border-radius: var(--r); } .map-card b { color: var(--tabela); font-weight: 700; margin-right: 4px; } .map-card .btn-dir { white-space: nowrap; }
@@ -522,7 +578,7 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
         <p class="brand-kicker">KARADA, DENİZDE, HAVADA</p>
         <h1>ALÇAK <br>İRTİFA</h1>
         <div class="keys" aria-hidden="true"></div>
-        <p class="brand-tag">Tek makine, dokuz biçim: istediğin an dönüştür.</p>
+        <p class="brand-tag">Tek makine, on biçim: istediğin an dönüştür.</p>
       </header>
       <div class="hg-scroll" id="hangarScroll">
         <div class="pilot plate">
@@ -739,6 +795,7 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
         <label class="opt" for="optInvert"><span>Dikey ekseni çevir<small>Klavye ve dokunmatik çubuk için: açıkken W / ↑ burnu kaldırır</small></span><input id="optInvert" type="checkbox"></label>
         <label class="opt" for="optMouse"><span>Fareyle uçuş<small>Uçak imlecin gösterdiği yere döner. Kapalıyken W A S D ile uçulur</small></span><input id="optMouse" type="checkbox"></label>
         <label class="opt" for="optExpert"><span>Serbest yatış (uzman)<small>Kendiliğinden düzelme kapanır; tam tono ve ters uçuş yapılabilir</small></span><input id="optExpert" type="checkbox"></label>
+        <label class="opt" for="optHud3"><span>3D göstergeler<small>Maket radar, kabartma yazılar ve eğik levhalar. Kapatınca düz göstergeler gelir</small></span><input id="optHud3" type="checkbox"></label>
         <label class="opt" for="optVol"><span>Ses düzeyi</span><input id="optVol" type="range" min="0" max="100" step="5" value="80"></label>
         <label class="opt" for="optMusic"><span>Müzik düzeyi</span><input id="optMusic" type="range" min="0" max="100" step="5" value="50"></label>
         <label class="opt" for="optRadio"><span>Müzik<small>Oyunda Y tuşu sıradakine geçer</small></span><select id="optRadio"></select></label>
@@ -771,51 +828,54 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12241246"></script>
-<script src="js/config.js?v=12241246"></script>
-<script src="js/save.js?v=12241246"></script>
-<script src="js/audio.js?v=12241246"></script>
-<script src="js/sky.js?v=12241246"></script>
-<script src="js/gfx.js?v=12241246"></script>
-<script src="js/mats.js?v=12241246"></script>
-<script src="js/textures.js?v=12241246"></script>
-<script src="js/effects.js?v=12241246"></script>
-<script src="js/sea.js?v=12241246"></script>
-<script src="js/deep.js?v=12241246"></script>
-<script src="js/scatter.js?v=12241246"></script>
-<script src="js/city.js?v=12241246"></script>
-<script src="js/terrain.js?v=12241246"></script>
-<script src="js/trackside.js?v=12241246"></script>
-<script src="js/models.js?v=12241246"></script>
-<script src="js/jet.js?v=12241246"></script>
-<script src="js/base.js?v=12241246"></script>
-<script src="js/world.js?v=12241246"></script>
-<script src="js/input.js?v=12241246"></script>
-<script src="js/pads.js?v=12241246"></script>
-<script src="js/veh.js?v=12241246"></script>
-<script src="js/dash.js?v=12241246"></script>
-<script src="js/trim.js?v=12241246"></script>
-<script src="js/forms.js?v=12241246"></script>
-<script src="js/cockpit.js?v=12241246"></script>
-<script src="js/car.js?v=12241246"></script>
-<script src="js/tank.js?v=12241246"></script>
-<script src="js/boat.js?v=12241246"></script>
-<script src="js/mech.js?v=12241246"></script>
-<script src="js/dragon.js?v=12241246"></script>
-<script src="js/ufo.js?v=12241246"></script>
-<script src="js/weather.js?v=12241246"></script>
-<script src="js/traffic.js?v=12241246"></script>
-<script src="js/colossus.js?v=12241246"></script>
-<script src="js/race.js?v=12241246"></script>
-<script src="js/events.js?v=12241246"></script>
-<script src="js/music.js?v=12241246"></script>
-<script src="js/photo.js?v=12241246"></script>
-<script src="js/map.js?v=12241246"></script>
-<script src="js/player.js?v=12241246"></script>
-<script src="js/garage.js?v=12241246"></script>
-<script src="js/panels.js?v=12241246"></script>
-<script src="js/hud.js?v=12241246"></script>
-<script src="js/ui.js?v=12241246"></script>
-<script src="js/main.js?v=12241246"></script>
+<script src="js/util.js?v=12242225"></script>
+<script src="js/config.js?v=12242225"></script>
+<script src="js/save.js?v=12242225"></script>
+<script src="js/audio.js?v=12242225"></script>
+<script src="js/sky.js?v=12242225"></script>
+<script src="js/gfx.js?v=12242225"></script>
+<script src="js/mats.js?v=12242225"></script>
+<script src="js/textures.js?v=12242225"></script>
+<script src="js/effects.js?v=12242225"></script>
+<script src="js/sea.js?v=12242225"></script>
+<script src="js/deep.js?v=12242225"></script>
+<script src="js/scatter.js?v=12242225"></script>
+<script src="js/city.js?v=12242225"></script>
+<script src="js/terrain.js?v=12242225"></script>
+<script src="js/trackside.js?v=12242225"></script>
+<script src="js/models.js?v=12242225"></script>
+<script src="js/jet.js?v=12242225"></script>
+<script src="js/base.js?v=12242225"></script>
+<script src="js/world.js?v=12242225"></script>
+<script src="js/input.js?v=12242225"></script>
+<script src="js/pads.js?v=12242225"></script>
+<script src="js/veh.js?v=12242225"></script>
+<script src="js/dash.js?v=12242225"></script>
+<script src="js/trim.js?v=12242225"></script>
+<script src="js/forms.js?v=12242225"></script>
+<script src="js/cockpit.js?v=12242225"></script>
+<script src="js/car.js?v=12242225"></script>
+<script src="js/tank.js?v=12242225"></script>
+<script src="js/boat.js?v=12242225"></script>
+<script src="js/mech.js?v=12242225"></script>
+<script src="js/dragon.js?v=12242225"></script>
+<script src="js/ufo.js?v=12242225"></script>
+<script src="js/heli.js?v=12242225"></script>
+<script src="js/weather.js?v=12242225"></script>
+<script src="js/traffic.js?v=12242225"></script>
+<script src="js/colossus.js?v=12242225"></script>
+<script src="js/race.js?v=12242225"></script>
+<script src="js/events.js?v=12242225"></script>
+<script src="js/music.js?v=12242225"></script>
+<script src="js/photo.js?v=12242225"></script>
+<script src="js/map.js?v=12242225"></script>
+<script src="js/player.js?v=12242225"></script>
+<script src="js/vitrin.js?v=12242225"></script>
+<script src="js/hud3d.js?v=12242225"></script>
+<script src="js/garage.js?v=12242225"></script>
+<script src="js/panels.js?v=12242225"></script>
+<script src="js/hud.js?v=12242225"></script>
+<script src="js/ui.js?v=12242225"></script>
+<script src="js/main.js?v=12242225"></script>
 </body>
 </html>

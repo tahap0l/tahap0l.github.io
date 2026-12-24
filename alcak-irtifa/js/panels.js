@@ -13,9 +13,10 @@ const Panels = (() => {
     sub: [[['W', 'S'], 'İleri, geri'], [['A', 'D'], 'Dümen'], [['Boşluk'], 'Dal, yüzeye çık'], [['Q', 'E'], 'Derinlik'], [['Sol tık'], 'Torpido'], [['Sağ tık'], 'Füze'], [['C'], 'İç kamera, sonra periskop']],
     mech: [[['W', 'A', 'S', 'D'], 'Yürü'], [['Fare'], 'Nişan ve bakış'], [['Shift'], 'Koş'], [['Boşluk'], 'Zıpla, basılı tut: süzül'], [['Sol tık'], 'Plazma topu'], [['R'], 'Göğüs lazeri'], [['B'], 'Yumruk: binaları yıkar'], [['Sağ tık'], 'Omuz füzeleri']],
     dragon: [[['Fare'], 'Yön'], [['W', 'S'], 'Uç, geri'], [['Boşluk', 'X'], 'Yüksel, alçal'], [['Shift'], 'Hızlan; dalışta kanatlar kapanır'], [['Sol tık'], 'Alev'], [['R'], 'Ateş güllesi'], [['B'], 'Kükreme: çevreyi savurur'], MS],
-    ufo: [[['W', 'A', 'S', 'D'], 'Her yöne uç'], [['Boşluk', 'X'], 'Yüksel, alçal'], [['Shift'], 'Işınlan'], [['Sol tık'], 'Işın'], [['R'], 'Basılı tut: çekim ışını, araçları yutar'], [['B'], 'Nabız: çevredeki her şeyi susturur'], MS]
+    ufo: [[['W', 'A', 'S', 'D'], 'Her yöne uç'], [['Boşluk', 'X'], 'Yüksel, alçal'], [['Shift'], 'Işınlan'], [['Sol tık'], 'Işın'], [['R'], 'Basılı tut: çekim ışını, araçları yutar'], [['B'], 'Nabız: çevredeki her şeyi susturur'], MS],
+    heli: [[['Fare'], 'Yön ve nişan: burun topu imleci izler'], [['W', 'S'], 'İleri, geri: aşağı bakarsan dalar'], [['A', 'D'], 'Yana kay'], [['Boşluk', 'X'], 'Yüksel, alçal'], [['Shift'], 'Hızlan'], GUN, RK, MS, [['B'], 'Mıknatıslı halat: araca değince kaldırır, yeniden basınca bırakır'], [['C'], 'Kokpit, sonra yakın kamera']]
   };
-  const ALL = [[['1', '…', '9'], 'Makine değiştir (her an, havada bile)'], [['Tab'], 'Harita: etkinlik başlat, istediğin yere git'], [['O'], 'Fotoğraf modu'], [['V'], 'Sonraki makine'], [['C'], 'Kamera: dış, iç, yakın'], [['T'], 'Saati değiştir'], [['N'], 'Havayı değiştir'], [['H'], 'Korna'], [['L'], 'Farlar'], [['G'], 'Üsse dön, otomatik iniş'], [['P', 'Esc'], 'Duraklat'], [['Y'], 'Müziği değiştir'], [['M'], 'Ses']];
+  const ALL = [[['1', '…', '9', '0'], 'Makine değiştir (her an, havada bile)'], [['Tab'], 'Harita: etkinlik başlat, istediğin yere git'], [['O'], 'Fotoğraf modu'], [['V'], 'Sonraki makine'], [['C'], 'Kamera: dış, iç, yakın'], [['T'], 'Saati değiştir'], [['N'], 'Havayı değiştir'], [['H'], 'Korna'], [['L'], 'Farlar'], [['G'], 'Üsse dön, otomatik iniş'], [['P', 'Esc'], 'Duraklat'], [['Y'], 'Müziği değiştir'], [['M'], 'Ses']];
   const TIPS = {
     jet: ['İnmek için piste hizalan ve alçal: iniş takımı kendiliğinden açılır. Vazgeçmek için Shift.', '70 metrenin altında, şehrin içinde uçarken her vuruş ×1,5 puan getirir.'],
     car: ['Suya sürersen araba hücumbota dönüşür, rıhtıma çıkınca yeniden araba olur.', 'Drift, uzun uçuş ve trafikteki arabaları patlatmak puan kazandırır.'],
@@ -23,7 +24,8 @@ const Panels = (() => {
     flak: ['Dron sürüsüne karşı en etkili makine: patlayan mermiler tek tek nişan istemez.'],
     boat: ['Hücumbotları torpidoyla tek atışta batırabilirsin.'], sub: ['Su altındayken düşman ateşi sana ulaşamaz.'],
     mech: ['Yüksekten yere inersen darbe çevredeki araçları ve hedefleri savurur.'], dragon: ['Alevin ısısı biter: kısa püskürt, soğumasını bekle.'],
-    ufo: ['Çekim ışınıyla havaya kaldırdığın arabaları hedeflerin üstüne bırakabilirsin.']
+    ufo: ['Çekim ışınıyla havaya kaldırdığın arabaları hedeflerin üstüne bırakabilirsin.'],
+    heli: ['Halattaki aracı yüksekten bırakırsan düştüğü yerde patlar.', 'Bir düşman aracını kaldırıp üsse indirirsen ele geçirilir ve fazladan puan kazanırsın.']
   };
   let tab = 0;
   const kb = (a) => a.map(k => (k === '…' ? '<span>…</span>' : '<kbd>' + k + '</kbd>')).join('');

@@ -57,7 +57,8 @@ const Base = (() => {
     for (const s of stubs) { gr(X + S, z, tx0, s[0]); z = s[1]; }
     gr(X + S, z, tx0, BASE.iz1);
     gr(tx0, BASE.iz0, tx1, tz0); gr(tx0, tz1, tx1, BASE.iz1);
-    gr(tx1, BASE.iz0, 590, 2060); gr(610, BASE.iz0, BASE.ix1, 2060);                      // arada şehre giden yol (köprü) gr(tx1, 2420, BASE.ix1, BASE.iz1); gr(770, 2060, BASE.ix1, 2420);
+    gr(tx1, BASE.iz0, 590, 2060); gr(610, BASE.iz0, BASE.ix1, 2060);                      // arada şehre giden yol (köprü)
+    gr(tx1, 2420, BASE.ix1, BASE.iz1); gr(770, 2060, BASE.ix1, 2420);
     pave('apron', tx1, 2060, 770, 2420, 40);
   }
 
