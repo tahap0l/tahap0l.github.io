@@ -92,16 +92,16 @@ const Forms = (() => {
   function go(i, o) {
     const P = Player; o = o || {}; if (!P.alive || (st.cool > 0 && !o.force)) return false; if (i === P.form && !o.force) return false;
     const info = LIST[i], F = i ? get(i) : null; if (i && !F) return false;
-    const yaw = Math.atan2(-P.fx, -P.fz), s = { x: P.x, y: P.y, z: P.z, vx: P.vx, vy: P.vy, vz: P.vz, yaw, speed: P.speed, from: P.form }, land = City.isLand(P.x, P.z, P.y); let hop = null;
-    if (info.dom === 'land' && !land) hop = nearLand(P.x, P.z); else if (info.dom === 'sea' && !openWater(P.x, P.z, 9)) hop = nearWater(P.x, P.z);
+    const yaw = Math.atan2(-P.fx, -P.fz), s = { x: P.x, y: P.y, z: P.z, vx: P.vx, vy: P.vy, vz: P.vz, yaw, speed: P.speed, from: P.form }, land = City.isLand(P.x, P.z, P.y); let hop = o.to || null;
+    if (hop) { /* yarış kapısı: ineceği yer belli */ } else if (info.dom === 'land' && !land) hop = nearLand(P.x, P.z); else if (info.dom === 'sea' && !openWater(P.x, P.z, 9)) hop = nearWater(P.x, P.z);
     if ((info.dom === 'land' && !land && !hop) || (info.dom === 'sea' && !hop && land)) return false;
     /* bina içinde ya da çok darda büyük makineye dönülmesin: yola al */
-    if (info.dom === 'land' && land && P.agl < 30 && F.size > 2.4 && pushOut(P.x, P.y + F.size, P.z, F.size)) hop = nearLand(P.x, P.z);
-    const dur = hop ? clamp(Math.hypot(hop.x - P.x, hop.z - P.z) / 260 + 0.45, 0.6, 1.9) : 0.62;
+    if (!o.to && info.dom === 'land' && land && P.agl < 30 && F.size > 2.4 && pushOut(P.x, P.y + F.size, P.z, F.size)) hop = nearLand(P.x, P.z);
+    const dur = o.to ? o.to.dur : hop ? clamp(Math.hypot(hop.x - P.x, hop.z - P.z) / 260 + 0.45, 0.6, 1.9) : 0.62;
     const old = groupOf(P.form); outside(); startMorph(old, dur); old.visible = false; if (P.form && impl[P.form].leave) impl[P.form].leave();
     P.form = i; P.F = info; P.auto = false; P.approach = false; P.warn = ''; st.cool = 0.55; st.blend = 1; st.slow = hop ? 0 : 0.28; camSave();
     P.lockTarget = null; P.lockProg = 0; P.locked = false; P.aimTarget = null; P.ccip.valid = false; P.inv = Math.max(P.inv, dur + 0.9);
-    if (hop) { s.x = hop.x; s.z = hop.z; s.yaw = hop.yaw !== undefined && (Math.cos(hop.yaw - yaw) >= 0) ? hop.yaw : hop.yaw + Math.PI; s.y = info.dom === 'sea' ? WATER_Y + 1 : City.floorAt(hop.x, hop.z) + 1; const sp = Math.min(20, s.speed); s.vx = -Math.sin(s.yaw) * sp; s.vz = -Math.cos(s.yaw) * sp; s.vy = 0; st.hop = { t: 0, dur, x0: P.x, y0: P.y, z0: P.z, h: 18 + dur * 26, s }; }
+    if (hop) { s.x = hop.x; s.z = hop.z; s.yaw = hop.yaw !== undefined && (Math.cos(hop.yaw - yaw) >= 0) ? hop.yaw : hop.yaw + Math.PI; s.y = info.dom === 'sea' ? WATER_Y + 1 : City.floorAt(hop.x, hop.z) + 1; const sp = Math.min(20, s.speed); s.vx = -Math.sin(s.yaw) * sp; s.vz = -Math.cos(s.yaw) * sp; s.vy = 0; st.hop = { t: 0, dur, x0: P.x, y0: P.y, z0: P.z, h: o.to ? o.to.h : 18 + dur * 26, s }; if (o.to) { s.yaw = hop.yaw; s.y = hop.y; s.speed = hop.v; s.vx = -Math.sin(s.yaw) * hop.v; s.vz = -Math.cos(s.yaw) * hop.v; } }
     if (F) { rig.reset(s.yaw); F.enter(s); } else Player.toJet(s);
     Input.spaceFire = !F || !!F.spaceFire; Input.flush();
     Sfx.morph(i); Gfx.flash(P.x, P.y + 2, P.z, 60, 0.5, 0xffc060); if (!o.quiet) Hud.banner(info.name, info.desc, 'info'); Hud.formChange && Hud.formChange();

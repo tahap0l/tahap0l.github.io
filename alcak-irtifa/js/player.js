@@ -19,7 +19,7 @@ const Player = (() => {
 
   const P = {
     x: 0, y: 200, z: 0, fx: 0, fy: 0, fz: -1, vx: 0, vy: 0, vz: 0,
-    alive: true, safe: false, lowAlt: false, inv: 0,
+    alive: true, safe: false, lowAlt: false, cloud: 0, hidden: false, inv: 0,
     /* phase: 'fly' uçuş, 'takeoff' kalkış koşusu, 'roll' iniş sonrası koşu, 'parked' pistte durdu */
     phase: 'fly', approach: false, appDir: 1, appS: 0, auto: false, gear: 0, gearDown: false, flap: 0, zone: false,
     speed: 68, hp: 100, maxHp: 100, fuel: 4, tank: 4, agl: 200, heading: 0, pitchDeg: 0, rollDeg: 0,
@@ -118,6 +118,7 @@ const Player = (() => {
 
   function crash(b, e, why) {
     if (crashCd > 0) return;
+    if (Events.race && Race.R.kind === 'mix') { crashCd = 1.2; Fx.explosion(pos.x, pos.y, pos.z, 1.6); Sfx.crash(); shake(1.2); Race.respawn(); return; }
     crashCd = 0.7;
     Fx.explosion(pos.x, pos.y, pos.z, 2.4);
     Fx.debris(pos.x, pos.y, pos.z, 8, 30, [0.6, 0.62, 0.66], 0.9);

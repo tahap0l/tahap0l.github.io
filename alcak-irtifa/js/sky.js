@@ -341,6 +341,6 @@ const Sky = (() => {
     init, bake, rebake, update, transmit, st, sunDir, fogC,
     flash(k) { if (mDome) mDome.uniforms.uFlashL.value = k; },
     get busy() { return nextStrip >= 0 || fade < 1; },
-    get dome() { return dome; }, get env() { return envRT.texture; }, get irr() { return irrRT.texture; }, get noise() { return noise3.texture; }, get pano() { return panoB.texture; }
+    get cl() { return mCloud && mCloud.uniforms; }, get dome() { return dome; }, get env() { return envRT.texture; }, get irr() { return irrRT.texture; }, get noise() { return noise3.texture; }, get pano() { return panoB.texture; }
   };
 })();

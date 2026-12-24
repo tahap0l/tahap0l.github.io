@@ -16,7 +16,7 @@ const Hud = (() => {
   let readyT = 0, ready = '', armed = false;   // üsse dönmek için neden var mı ('yeni': yükseltme alınabilir, 'hasar': gövde kötü)
   const boxes = [];                // bu karede çizilecek hedef çerçeveleri (yeniden kullanılır)
 
-  const IDS = ['flightUi', 'hudMission', 'hudMissionTag', 'hudMissionText', 'hudMissionCount', 'hudThreatPips', 'hudScore', 'chipCombo', 'chipComboTxt', 'chipLow', 'chipBase',
+  const IDS = ['flightUi', 'hudMission', 'hudMissionTag', 'hudMissionText', 'hudMissionCount', 'hudThreatPips', 'hudScore', 'chipCombo', 'chipComboTxt', 'chipLow', 'chipCloud', 'chipBase',
     'hudBanner', 'hudBannerTitle', 'hudBannerSub', 'hudBoss', 'hudBossT', 'hudBossFill', 'hudFocus', 'hudFocusName', 'hudFocusFill',
     'hudHullFill', 'hudHullN', 'hudFuelFill', 'hudHull', 'hudFuel', 'slotGun', 'slotRocket', 'slotMissile', 'slotBomb', 'slotRocketN', 'slotMissileN', 'slotBombN',
     'slotRocketLoad', 'slotMissileLoad', 'slotBombLoad', 'popups', 'hudVignette', 'hudHint', 'formBar', 'slotGunN', 'slotGunLoad', 'slotGunT', 'slotRocketT', 'slotMissileT', 'slotBombT', 'hudFuelT', 'hudCam', 'tRocket', 'tMissile', 'tBomb', 'tBoost', 'tUp', 'tEvent'];
@@ -308,7 +308,7 @@ const Hud = (() => {
     const combo = S.combo > 1 && S.comboT > 0;
     cls('chipCombo', 'on', combo);
     if (combo) { set('chipComboTxt', 'KOMBO ×' + World.comboMult().toFixed(2).replace('.', ',')); sty('chipCombo', '--v', (S.comboT / 5).toFixed(2)); }
-    cls('chipLow', 'on', P.lowAlt);
+    cls('chipLow', 'on', P.lowAlt); cls('chipCloud', 'on', P.hidden);
     readyT -= 0.08;
     if (readyT <= 0) {
       readyT = 0.4;
@@ -544,7 +544,8 @@ const Hud = (() => {
       } else if (P.inv > 0 && P.invHit) { if (Math.floor(time * 3) % 2 === 0) txt('KORUMA', cx, yw, COL.sky, F_TXT); }
       else if (air) {
         const s = P.auto ? 'OTOMATİK İNİŞ' + (Input.touch ? '' : ' · G: İPTAL') : (P.approach ? 'İNİŞ · PİST ' + (P.appDir > 0 ? BASE.name0 : BASE.name1) + (P.gear < 1 ? ' · TAKIM İNİYOR' : ' · TAKIM AÇIK') : (P.zone ? 'ÜS HAVA SAHASI' : ''));
-        if (s) txt(s, cx, yw, P.auto || P.approach ? COL.yellow : COL.sky, F_TXT);
+        const B = Hud3D.B, by = W < 700 ? 212 : 104, under = h3 && B.t >= 0 && yw > by - 12 && yw < by + B.h + 12;      // duyuru levhasının üstüne yazılmaz
+        if (s && !under) txt(s, cx, yw, P.auto || P.approach ? COL.yellow : COL.sky, F_TXT);
       }
     }
 
@@ -636,7 +637,7 @@ const Hud = (() => {
       if (Hud3D.on && !Input.touch) { Hud3D.dial(sp, unit, k, tag, red); return; }
       /* dokunmatikte kadran, soldaki küçük düğmelerin altına; dik ekranda sağ alttaki düğmelerin üstüne geçer */
       const touch = Input.touch, tall = touch && W < 700, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 : W - 26 - n * w * s, y = touch ? (tall ? H - 206 : 148 + 66 * s) : H - 126;
-      ctx.fillStyle = 'rgba(8,10,12,.5)'; ctx.fillRect(x0 - 10, y - 66 * s, n * w * s + 20, 78 * s + 8);
+      HK.rect(x0 - (touch && !tall ? 2 : 10), y - 66 * s, n * w * s + (touch ? 26 : 20), 78 * s + 8, 'rgba(8,10,12,.5)');
       for (let i = 0; i < n; i++) { const u = i / n, on = u < k, h = (5 + 9 * u) * s; ctx.fillStyle = on ? (u > (red || 0.86) ? COL.red : u > 0.68 ? COL.yellow : COL.line) : 'rgba(244,241,232,.2)'; ctx.fillRect(x0 + i * w * s, y + 9 - h, (w - 2) * s, h); }
       txt(String(sp), x0 + n * w * s * 0.42, y - 32 * s, COL.line, s < 1 ? F_SPD2 : F_SPD); txt(unit, x0 + n * w * s * 0.42, y - 9 * s, COL.sky, F_TXT); if (tag !== undefined) txt(tag, x0 + n * w * s * 0.86, y - 30 * s, COL.yellow, F_SPD2);
     } };

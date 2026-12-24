@@ -511,7 +511,7 @@ const Jet = (() => {
   }
 
   /* Pistin kenarında duran uçaklar için bütün parçaları tek geometride toplar (iniş takımı açık) */
-  function parkedGeo() {
+  function parkedGeo(fly) {
     const p = build(), g = new GeoBuilder(true);
     const put = (geo, x, y, z) => {
       const base = g.n, a = geo.attributes, ix = geo.index;
@@ -525,7 +525,7 @@ const Jet = (() => {
     };
     put(p.body, 0, 0, 0); put(p.pit, 0, 0, 0); put(p.nozzle, 0, 0, 0);
     for (const k of ['flapL', 'flapR', 'stabL', 'stabR', 'rudL', 'rudR', 'brake']) put(p[k].geo, p[k].pivot[0], p[k].pivot[1], p[k].pivot[2]);
-    put(p.gearN, NOSE[0], NOSE[1], NOSE[2]); put(p.gearL, -MAIN[0], MAIN[1], MAIN[2]); put(p.gearR, MAIN[0], MAIN[1], MAIN[2]);
+    if (!fly) { put(p.gearN, NOSE[0], NOSE[1], NOSE[2]); put(p.gearL, -MAIN[0], MAIN[1], MAIN[2]); put(p.gearR, MAIN[0], MAIN[1], MAIN[2]); }
     /* kanopi: dokunun koyu tonunda, saydam değil */
     const c0 = g.n; put(p.canopy, 0, 0, 0);
     for (let i = c0; i < g.n; i++) { g.uv[i * 2] = UW[0]; g.uv[i * 2 + 1] = UW[1]; g.col[i * 3] = 0.03; g.col[i * 3 + 1] = 0.05; g.col[i * 3 + 2] = 0.07; }
@@ -579,5 +579,5 @@ const Jet = (() => {
     u.missiles.count = clamp(st.ms | 0, 0, ST_MISSILE.length); u.bombs.count = clamp(st.bm | 0, 0, ST_BOMB.length); u.pods.visible = !!st.rk;
   }
 
-  return { build, make, pose, parkedGeo, skin, GEAR_H, ST_MISSILE, ST_BOMB, ST_POD, get tex() { return tex; } };
+  return { build, make, pose, parkedGeo, flyGeo: () => parkedGeo(true), skin, GEAR_H, ST_MISSILE, ST_BOMB, ST_POD, get tex() { return tex; } };
 })();

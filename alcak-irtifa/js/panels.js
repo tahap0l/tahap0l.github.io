@@ -32,8 +32,8 @@ const Panels = (() => {
   function keysHtml(l) { return l.map(r => '<dt>' + kb(r[0]) + '</dt><dd>' + r[1] + '</dd>').join(''); }
   function controls(i) {
     if (i !== undefined) tab = i; let h = '';
-    Forms.LIST.forEach((f, k) => { h += '<button type="button" class="tab' + (k === tab ? ' sel' : '') + '" id="ct-' + k + '" data-i="' + k + '" aria-pressed="' + (k === tab) + '"><svg viewBox="0 0 48 20" aria-hidden="true"><path fill-rule="evenodd" d="' + Garage.ICON[f.id] + '"/></svg><span>' + f.name + '</span></button>'; });
-    $('ctlTabs').innerHTML = h; const id = Forms.LIST[tab].id; $('ctlKeys').innerHTML = keysHtml(KEYS[id]); $('ctlTips').innerHTML = TIPS[id].map(t => '<li>' + t + '</li>').join(''); $('ctlAll').innerHTML = keysHtml(ALL);
+    Forms.LIST.forEach((f, k) => { h += '<button type="button" class="tab' + (k === tab ? ' sel' : '') + '" id="ct-' + k + '" data-i="' + k + '" aria-pressed="' + (k === tab) + '"><svg viewBox="0 0 48 20" data-pic="' + k + '" aria-hidden="true"><path fill-rule="evenodd" d="' + Garage.ICON[f.id] + '"/></svg><span>' + f.name + '</span></button>'; });
+    $('ctlTabs').innerHTML = h; Vitrin.fill($('ctlTabs')); const id = Forms.LIST[tab].id; $('ctlKeys').innerHTML = keysHtml(KEYS[id]); $('ctlTips').innerHTML = TIPS[id].map(t => '<li>' + t + '</li>').join(''); $('ctlAll').innerHTML = keysHtml(ALL);
   }
 
   /* ---------------- direksiyon ve kol ---------------- */

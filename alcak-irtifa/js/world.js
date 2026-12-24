@@ -497,10 +497,14 @@ const World = (() => {
     Sfx.collapse(d);
     Fx.explosion(b.cx, Math.min(b.h * 0.5, 40), b.cz, 2.4);
     award(b.pts, b.cx, b.h + 8, b.cz, b.kind);
-    countKill(b.hq ? 'hq' : 'building');
+    countKill(b.hq ? 'hq' : 'building'); domino(b);
     if (b.hq) { Hud.banner('İŞGAL ÜSSÜ YIKILDI', '', 'good'); }
     for (const e of ents) if (e.alive && e.b === b) kill(e, true);
     if (d < 500) Player.shake(clamp(120 / (d + 60), 0, 1));
+  }
+  /* Devrilen kule komşusunu yıkarsa zincir sayılır */
+  function domino(b) {
+    if (!b.gen) return; S.dom = S.domT > 0 ? S.dom + 1 : 2; S.domT = 9; if (S.dom > (S.domBest || 0)) S.domBest = S.dom; Hud.banner('DOMİNO ×' + S.dom, 'Kule komşusunu devirdi', 'gold'); addPoints(100 * S.dom); Hud.popup(b.cx, b.h * 0.6 + 14, b.cz, '+' + fmtNum(100 * S.dom), 'Domino', false);
   }
   function hurtBuilding(b, dmg) {
     if (!b || !b.alive) return;
@@ -524,7 +528,7 @@ const World = (() => {
       const dd = Math.sqrt(segSeg2(x, y, z, x, y, z, A0x, A0y, A0z, A1x, A1y, A1z)) - e.r;
       if (dd < rad) hurt(e, dmg * (dd <= 0 ? 1 : Math.max(0.25, 1 - dd / rad)));
     }
-    City.blast(x, y, z, rad, (b, k) => { hurtBuilding(b, dmg * (0.35 + 0.65 * k)); });
+    City.blast(x, y, z, rad, (b, k) => { hurtBuilding(b, dmg * (0.35 + 0.65 * k)); if (b.alive && dmg > 18) Wreck.hole(b, x, y, z, clamp(rad * 0.2 + dmg * 0.006, 1.6, 6.5)); });
     City.smashNear(x, z, Math.min(16, rad * 0.55), (t) => { if (!t.dead && y - (t.it.y || 0) < 14) { const ex = t.x - x, ez = t.z - z, l = Math.hypot(ex, ez) || 1, f = 9 + dmg * 0.02; City.breakIt(t, ex / l * f, ez / l * f); } });
     Traffic.blast(x, y, z, rad, dmg); Race.blast(x, y, z, rad);
     if (chain && Player.alive && !Player.safe) {
@@ -656,7 +660,7 @@ const World = (() => {
   function updAir(e, dt) {
     const P = Player, fighter = e.kind === 'fighter';
     const dxp = P.x - e.x, dyp = P.y - e.y, dzp = P.z - e.z, dp = Math.hypot(dxp, dyp, dzp);
-    const fight = active && P.alive && !P.safe;
+    const fight = active && P.alive && !P.safe && !P.hidden;
     let tx, ty, tz;
     e.t -= dt;
     if (e.state === 0) {
@@ -693,7 +697,7 @@ const World = (() => {
   function updGun(e, dt, my, range, dmg, needLos) {
     const P = Player;
     const dx = P.x - e.x, dy = P.y - my, dz = P.z - e.z, dp = Math.hypot(dx, dy, dz);
-    if (!(active && P.alive && !P.safe) || dp > range * 1.5) { e.yaw += dt * 0.25; e.pitch = damp(e.pitch, 0.2, 2, dt); return; }
+    if (!(active && P.alive && !P.safe && !P.hidden) || dp > range * 1.5) { e.yaw += dt * 0.25; e.pitch = damp(e.pitch, 0.2, 2, dt); return; }
     const lead = dp / SHOT_V;
     const ax = P.x + P.vx * lead, ay = P.y + P.vy * lead, az = P.z + P.vz * lead;
     const lx = ax - e.x, ly = ay - my, lz = az - e.z;
@@ -737,12 +741,12 @@ const World = (() => {
     const P = Player, d0 = Math.hypot(P.x - e.x, P.y - y, P.z - e.z), t = d0 / v; e.ax = P.x + P.vx * t; e.ay = P.y + P.vy * t; e.az = P.z + P.vz * t; const lx = e.ax - e.x, ly = e.ay - y, lz = e.az - e.z, yT = Math.atan2(-lx, -lz), pT = clamp(Math.atan2(ly, Math.hypot(lx, lz)), -0.15, 0.95), a = angDelta(e.ty, yT); e.ty += clamp(a, -rate * dt, rate * dt); e.tp += clamp(pT - e.tp, -rate * dt, rate * dt); return Math.abs(a) < 0.06 && Math.abs(pT - e.tp) < 0.06;
   }
   function updArmor(e, dt) {
-    const P = Player, dp = Math.hypot(P.x - e.x, P.y - 1.5, P.z - e.z), see = active && P.alive && !P.safe && dp < 480; if (e.hunt && see) { e.lt = (e.lt || 0) - dt; if (e.lt <= 0) { e.lt = 0.3; e.los = !City.segmentHit(e.x, 2.4, e.z, P.x, P.y, P.z); } } e.v = damp(e.v, see && dp < 300 && (!e.hunt || e.los || dp < 26) ? 0 : e.speed, 1.6, dt); const sp = e.speed; e.speed = e.v; updTruck(e, dt); e.speed = sp; e.vx *= e.v / sp; e.vz *= e.v / sp;
+    const P = Player, dp = Math.hypot(P.x - e.x, P.y - 1.5, P.z - e.z), see = active && P.alive && !P.safe && !P.hidden && dp < 480; if (e.hunt && see) { e.lt = (e.lt || 0) - dt; if (e.lt <= 0) { e.lt = 0.3; e.los = !City.segmentHit(e.x, 2.4, e.z, P.x, P.y, P.z); } } e.v = damp(e.v, see && dp < 300 && (!e.hunt || e.los || dp < 26) ? 0 : e.speed, 1.6, dt); const sp = e.speed; e.speed = e.v; updTruck(e, dt); e.speed = sp; e.vx *= e.v / sp; e.vz *= e.v / sp;
     if (!see) { e.ty += angDelta(e.ty, e.yaw) * Math.min(1, dt * 1.5); e.tp = damp(e.tp, 0, 2, dt); return; } const ok = aimHead(e, dt, 2.1, 190, 1.3); e.cd -= dt;
     if (ok && e.cd <= 0) { if (City.segmentHit(e.x, 2.4, e.z, P.x, P.y, P.z)) { e.cd = 0.5; return; } const c = Math.cos(e.tp), fx = -Math.sin(e.ty) * c, fy = Math.sin(e.tp), fz = -Math.cos(e.ty) * c; enemyShell(e.x + fx * 5.4, 2.1 + fy * 5.4, e.z + fz * 5.4, e.ax, e.ay, e.az, 13 * (0.75 + 0.25 * diff), 190, 6); e.cd = rnd(2.8, 4.4) / (0.8 + 0.2 * diff); }
   }
   function updGunboat(e, dt) {
-    const P = Player, dp = Math.hypot(P.x - e.x, P.z - e.z), see = active && P.alive && !P.safe && dp < 620; e.t -= dt; if (e.t <= 0) { e.t = rnd(5, 10); e.wy = see ? Math.atan2(-(P.x - e.x), -(P.z - e.z)) + rnd(0.6, 1.5) * (Math.random() < 0.5 ? -1 : 1) : rnd(0, TAU); }
+    const P = Player, dp = Math.hypot(P.x - e.x, P.z - e.z), see = active && P.alive && !P.safe && !P.hidden && dp < 620; e.t -= dt; if (e.t <= 0) { e.t = rnd(5, 10); e.wy = see ? Math.atan2(-(P.x - e.x), -(P.z - e.z)) + rnd(0.6, 1.5) * (Math.random() < 0.5 ? -1 : 1) : rnd(0, TAU); }
     const fx = -Math.sin(e.yaw), fz = -Math.cos(e.yaw); let bad = false; for (const k of [30, 70]) if (City.isLand(e.x + fx * k, e.z + fz * k) || Math.abs(e.x) > HALF + 1500 || Math.abs(e.z) > HALF + 1700) bad = true; if (bad) { if (!e.bad) { e.bad = City.isLand(e.x - fz * 50 + fx * 30, e.z + fx * 50 + fz * 30) ? 1 : -1; } e.yaw += e.bad * dt * 0.95; e.wy = e.yaw; } else { e.bad = 0; e.yaw += clamp(angDelta(e.yaw, e.wy), -0.6 * dt, 0.6 * dt); }
     const v = e.speed * (bad ? 0.6 : 1); e.vx = fx * v; e.vz = fz * v; const nx = e.x + e.vx * dt, nz = e.z + e.vz * dt; if (!City.isLand(nx, nz)) { e.x = nx; e.z = nz; } e.y = damp(e.y, Sea.height(e.x, e.z) - 0.2, 5, dt); e.pitch = damp(e.pitch, 0.05 + Math.sin(S.time * 1.3 + e.id) * 0.03, 3, dt); if (dp < 900) Sea.Wake.add(e.id, e.x - fx * 6.5, e.z - fz * 6.5, 2.0, 0.75);
     if (!see) return; const ok = aimHead(e, dt, e.y + 3.4, SHOT_V, 1.6); e.cd -= dt; if (ok && e.cd <= 0) { if (e.burst === 0 && City.segmentHit(e.x, e.y + 5, e.z, P.x, P.y, P.z)) { e.cd = 0.8; return; } const c = Math.cos(e.tp); enemyShot(e.x + fx * 5 - Math.sin(e.ty) * c * 3, e.y + 3.6 + Math.sin(e.tp) * 3, e.z + fz * 5 - Math.cos(e.ty) * c * 3, e.ax, e.ay, e.az, 6 * (0.75 + 0.25 * diff), 0.016); if (++e.burst >= 5) { e.burst = 0; e.cd = rnd(1.8, 3); } else e.cd = 0.13; }
@@ -968,6 +972,7 @@ const World = (() => {
   function update(dt) {
     if (!S) return;
     S.time += dt;
+    if (S.domT > 0) S.domT -= dt;
     if (S.comboT > 0) { S.comboT -= dt; if (S.comboT <= 0) S.combo = 0; }
     if (S.focusT > 0) { S.focusT -= dt; if (S.focusT <= 0) { S.focus = null; S.focusB = null; } }
     if (active) {

@@ -73,7 +73,7 @@ const Traffic = (() => {
   const cell = (x, z) => Math.floor((x + 3000) / CELL) * 512 + Math.floor((z + 3000) / CELL);
   const left = [];                                                          // yerinden oynatılmış park araçları: yeni sortide yerlerine döner
   function sector() {
-    init(); live.length = left.length = 0; cells.clear(); dirtyPark = true; parkX = 1e9; for (const p of City.parkSpots) { const n = p.k < 0.4 ? 'sedan' : p.k < 0.66 ? 'hatch' : p.k < 0.9 ? 'suv' : 'van', c = mk(n, p.c); c.st = 'park'; c.x = p.x; c.z = p.z; c.y = 0; c.yaw = p.yaw; const k = cell(p.x, p.z); let a = cells.get(k); if (!a) cells.set(k, a = []); c.cell = a; a.push(c); }
+    init(); live.length = left.length = away.length = 0; cells.clear(); dirtyPark = true; parkX = 1e9; for (const p of City.parkSpots) { const n = p.k < 0.4 ? 'sedan' : p.k < 0.66 ? 'hatch' : p.k < 0.9 ? 'suv' : 'van', c = mk(n, p.c); c.st = 'park'; c.x = p.x; c.z = p.z; c.y = 0; c.yaw = p.yaw; const k = cell(p.x, p.z); let a = cells.get(k); if (!a) cells.set(k, a = []); c.cell = a; a.push(c); }
   }
   function mk(name, col) { const t = T[name]; return { isCar: true, alive: true, t, st: 'drive', x: 0, y: 0, z: 0, yaw: 0, col: col || City.PAL.car[Math.floor(Math.random() * City.PAL.car.length)], hp: t.hp, flat: 0, fire: 0, dead: false, haz: 0, spin: Math.random() * 6, br: 0, r: 2, lift: 0, i: 0, j: 0, d: 0, ln: 0, u: 0, off: 0, v: 0, v0: 12, mv: 0, turn: 0, wait: 0, pit: 0, rol: 0, grow: 1, dist: 0 }; }
 
@@ -88,6 +88,8 @@ const Traffic = (() => {
     if (c.turn > 0) { const a = c.th, R = c.R, d2 = c.d2, s = Math.sin(a), k = 1 - Math.cos(a); c.x = c.ax + DX[c.d] * R * s + DX[d2] * R * k; c.z = c.az + DZ[c.d] * R * s + DZ[d2] * R * k; const hx = DX[c.d] * Math.cos(a) + DX[d2] * Math.sin(a), hz = DZ[c.d] * Math.cos(a) + DZ[d2] * Math.sin(a); c.yaw = Math.atan2(-hx, -hz); return; }
     const px = -HALF + c.i * PITCH, pz = -HALF + c.j * PITCH, rx = -DZ[c.d], rz = DX[c.d]; c.x = px + DX[c.d] * c.u + rx * (c.off + c.dodge); c.z = pz + DZ[c.d] * c.u + rz * (c.off + c.dodge); c.yaw = Math.atan2(-DX[c.d], -DZ[c.d]) - clamp((c.offV || 0) / Math.max(3, c.v), -0.25, 0.25);
   }
+  /* Kapalı kavşaklar (yarış güzergâhı): içindekiler çekilir, yaklaşanlar kavşakta bekler */
+  let shut = null; const away = []; function close(fn, park) { shut = fn; for (const [c, a] of away) a.push(c); if (away.length) dirtyPark = true; away.length = 0; if (!fn) return; if (park) for (const a of cells.values()) for (let i = a.length - 1; i >= 0; i--) if (park(a[i].x, a[i].z)) { away.push([a[i], a]); a.splice(i, 1); dirtyPark = true; } for (let i = live.length - 1; i >= 0; i--) { const c = live[i]; if (c.st === 'drive' && (fn(c.i, c.j) || (c.turn && fn(c.ni, c.nj)))) live.splice(i, 1); } }
   function drive(c, dt) {
     const t = c.t; if (c.turn > 0) {
       const vt = c.mv === 1 ? 5.6 : 7.4, k = Math.sin(Math.min(1, c.th / 1.5) * Math.PI); c.v += clamp(vt - c.v, -5 * dt, 2.5 * dt); if (c.ob < 4) c.v = Math.max(0, c.v - 7 * dt); c.th += c.v * dt / c.R; c.st2 = (c.mv === 1 ? -1 : 1) * 0.42 * k; occ[c.nk] = 1;
@@ -100,7 +102,7 @@ const Traffic = (() => {
     /* ışık ve kavşak */
     let stop = false; const ds = STOP - front; if (ds > -1.2 && ds < 70) {
       const lit = ni > 0 && nj > 0 && ni < N && nj < N ? City.lightState(ax, City.sigT) : 2; if (lit === 0) stop = true; else if (lit === 1) stop = ds > c.v * c.v / 8 || c.mv !== 0; else if (ds < 14) { if (occ0[nn * 2 + (1 - ax)]) stop = true; if (c.mv === -1 && oncoming(c, ni, nj)) stop = true; if (!stop && c.exitBlock) stop = true; }
-      if (panicT > 0 && c.scare > 0) stop = false; if (stop && ds < gap) { gap = Math.max(0.05, ds + 1.6); vl = 0; }
+      if (panicT > 0 && c.scare > 0) stop = false; if (shut && shut(ni, nj)) stop = true; if (stop && ds < gap) { gap = Math.max(0.05, ds + 1.6); vl = 0; }
     }
     let v0 = c.v0 * (c.scare > 0 ? 1.7 : 1); if (c.mv !== 0 && c.u > 70) v0 = Math.min(v0, Math.max(c.mv === 1 ? 5.6 : 7.4, (STOP - c.u) * 0.42 + 5)); const s = 2.4 + c.v * 1.05 + Math.max(0, c.v * (c.v - vl) / 5.4); let a = 2.6 * (1 - Math.pow(c.v / v0, 4) - Math.pow(s / Math.max(0.3, gap), 2)); a = clamp(a, -9, 2.6); if (gap < 0.4) a = -20; c.acc = a; c.v = Math.max(0, c.v + a * dt); if (c.scare > 0) c.scare -= dt; c.br = a < -0.7 || c.v < 0.4 ? 1 : 0;
     if (c.v < 0.3 && c.ob < 6) { c.wait += dt; if (c.wait > 2.4 && c.obP && Math.random() < dt * 0.6 && c.dist < 40) Sfx.horn(0.35, t.m > 5000 ? 0.62 : 1.25); } else c.wait = 0;
@@ -123,6 +125,7 @@ const Traffic = (() => {
   function obstacles(c) {
     c.ob = 1e3; c.obv = 0; c.obP = false; c.dT = 0; if (c.dist > 170) return; const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw), rx = -fz, rz = fx, P = Player;
     if (P.alive && P.agl < 7 && World.active && P.form !== 4 && P.form !== 5) { const dx = P.x - c.x, dz = P.z - c.z, f = dx * fx + dz * fz, s = dx * rx + dz * rz, hw = pw(), pf = Math.abs(P.fx * fx + P.fz * fz), hl = lerp(hw, pl(), pf), sw = lerp(pl(), hw, pf); if (f > 0 && f < 46 && Math.abs(s) < c.t.hw + sw + 0.5) { c.ob = Math.max(0, f - c.t.hl - hl); c.obv = P.vx * fx + P.vz * fz; c.obP = true; if (c.obv < -6 && f < 40) c.dT = s > 0 ? -1.9 : 1.9; } }
+    if (Wreck.any) { const d = Wreck.block(c.x, c.z, fx, fz) - c.t.hl; if (d < c.ob) { c.ob = Math.max(0, d); c.obv = 0; } }
     for (const o of foes) { const dx = o.x - c.x, dz = o.z - c.z; if (dx * dx + dz * dz > 1600) continue; const f = dx * fx + dz * fz, s = dx * rx + dz * rz; if (f > 0 && Math.abs(s) < c.t.hw + 2) { const d = Math.max(0, f - c.t.hl - 3.4); if (d < c.ob) { c.ob = d; c.obv = 0; c.obP = false; } } }
     for (const o of odd) if (o !== c && o.y < 3 && !(o.turn && (o.d !== c.d || (c.turn && o.th <= c.th)))) { const dx = o.x - c.x, dz = o.z - c.z; if (dx * dx + dz * dz > 1600) continue; const f = dx * fx + dz * fz, s = dx * rx + dz * rz; if (f > 0 && Math.abs(s) < c.t.hw + o.t.hw + 0.5) { const d = Math.max(0, f - c.t.hl - o.t.hl * 0.8); if (d < c.ob) { c.ob = d; c.obv = 0; c.obP = false; } } }
   }
@@ -133,7 +136,7 @@ const Traffic = (() => {
   function spawn(c, first, R) {
     const P = Player, sp = Math.hypot(P.vx, P.vz), rin = first ? 24 : Math.min(R * 0.55, 190), fw = Math.atan2(P.vx, P.vz), a = sp > 45 && !first ? fw + rnd(-1.5, 1.5) : rnd(0, TAU), r = Math.sqrt(rnd(rin * rin, R * R)), x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (Math.abs(x) > HALF - 4 || Math.abs(z) > HALF - 4) return false;
     const ns = Math.random() < 0.5, d = ns ? (Math.random() < 0.5 ? 0 : 2) : (Math.random() < 0.5 ? 1 : 3); let i, j, u; if (ns) { i = Math.round((x + HALF) / PITCH); const q = (z + HALF) / PITCH, f = Math.floor(q); j = d === 0 ? f + 1 : f; u = d === 0 ? (f + 1 - q) * PITCH : (q - f) * PITCH; } else { j = Math.round((z + HALF) / PITCH); const q = (x + HALF) / PITCH, f = Math.floor(q); i = d === 1 ? f : f + 1; u = d === 1 ? (q - f) * PITCH : (f + 1 - q) * PITCH; }
-    if (i < 1 || j < 1 || i >= N || j >= N || !nodeOk(i + DX[d], j + DZ[d])) return false; u = clamp(u, 20, 96); const ln = Math.random() < 0.5 ? 0 : 1, L = lanes.get(key(i, j, d, ln)); if (L) for (const q of L) if (Math.abs(q.u - u) < 15) return false;
+    if (i < 1 || j < 1 || i >= N || j >= N || !nodeOk(i + DX[d], j + DZ[d]) || (shut && shut(i, j))) return false; u = clamp(u, 20, 96); const ln = Math.random() < 0.5 ? 0 : 1, L = lanes.get(key(i, j, d, ln)); if (L) for (const q of L) if (Math.abs(q.u - u) < 15) return false;
     c.i = i; c.j = j; c.d = d; c.u = u; c.ln = ln; c.off = LANE[ln]; c.v0 = rnd(11, 15.5) * c.t.v; c.v = c.v0 * 0.8; c.turn = 0; c.st = 'drive'; c.gone = false; c.dodge = 0; c.wait = 0; c.scare = 0; c.haz = 0; c.chg = 0; c.st2 = 0; c.y = 0; c.pit = c.rol = 0; c.grow = first ? 1 : 0; plan(c); if (c.mv === 9) return false; place(c); { const k = key(i, j, d, ln); let q = lanes.get(k); if (!q) lanes.set(k, q = pool.pop() || []); q.push(c); } return true;
   }
   function pick() { const r = Math.random(); return r < 0.3 ? 'sedan' : r < 0.52 ? 'hatch' : r < 0.72 ? 'suv' : r < 0.8 ? 'van' : r < 0.92 ? 'taxi' : r < 0.965 ? 'bus' : 'truck'; }
@@ -258,5 +261,5 @@ const Traffic = (() => {
     for (const n in cnt) { const m = T[n].park; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
   function reset() { for (let i = live.length - 1; i >= 0; i--) live.splice(i, 1); panicT = 0; dirtyPark = true; for (const p of left) { const c = mk(p[0], p[1]); c.st = 'park'; c.x = p[2]; c.z = p[3]; c.yaw = p[4]; c.cell = p[5]; p[5].push(c); } left.length = 0; }
-  return { init, sector, update, draw, reset, blast, shot, burn, crush, bump, grab, under, loosen, harm, absorb, near, live, get moving() { let n = 0; for (const c of live) if (c.st === 'drive') n++; return n; }, get count() { return count; }, get group() { return group; }, conf };
+  return { close, init, sector, update, draw, reset, blast, shot, burn, crush, bump, grab, under, loosen, harm, absorb, near, live, get moving() { let n = 0; for (const c of live) if (c.st === 'drive') n++; return n; }, get count() { return count; }, get group() { return group; }, conf };
 })();

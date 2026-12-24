@@ -192,21 +192,21 @@ const Mats = (() => {
     {
       int si = int(vSt + 0.5) * 6;
       vec4 sA = uFS[si], sB = uFS[si + 1], sC = uFS[si + 2], sD = uFS[si + 3], sE = uFS[si + 4], sF = uFS[si + 5];
-      vec3 Nw = normalize(vNw), Tw = vec3(Nw.z, 0.0, -Nw.x), Vw = vWPos - cameraPosition; float dist = length(Vw); Vw /= dist;
+      mat3 Mo = mat3(modelMatrix); vec3 Lp = (vWPos - modelMatrix[3].xyz) * Mo, Sd = uSunDir * Mo, Nw = normalize(vNw), Tw = vec3(Nw.z, 0.0, -Nw.x), Vw = vWPos - cameraPosition; float dist = length(Vw); Vw = Vw * Mo / dist; bool wreck = dot(modelMatrix[3], modelMatrix[3]) > 1.00001;
       vec2 SZ = sC.zw, cu = vFu / SZ, f = fract(cu), id = floor(cu), fw = max(fwidth(cu), vec2(1e-4)); float pw = max(fw.x * SZ.x, fw.y * SZ.y), kind = sD.x;
       /* duvar */
-      vec2 wu = vec2(vFu.x, vWPos.y); vec4 ma = texture(uMatA, vec3(wu * sC.y, sC.x));
+      vec2 wu = vec2(vFu.x, Lp.y); vec4 ma = texture(uMatA, vec3(wu * sC.y, sC.x));
       vec3 wall = ma.rgb * ma.rgb * diffuseColor.rgb * 1.3; float wr = sF.y, wo = 1.0; vec2 wn = vec2(0.0);
       #ifndef AI_LITE
       { vec4 mn = texture(uMatN, vec3(wu * sC.y, sC.x)); wn = (mn.xy * 2.0 - 1.0) * smoothstep(260.0, 40.0, dist); wr = mn.z; wo = mn.w; }
       #endif
-      float gr = texture(uMatA, vec3(vec2(vFu.x + Nw.x * 31.0, vWPos.y * 0.4) * 0.017, 2.0)).a;
+      float gr = texture(uMatA, vec3(vec2(vFu.x + Nw.x * 31.0, Lp.y * 0.4) * 0.017, 2.0)).a;
       #ifdef AI_LITE
       float sk = gr;
       #else
-      float sk = texture(uMatA, vec3(vec2(vFu.x * 0.23, vWPos.y * 0.012), 2.0)).a;
+      float sk = texture(uMatA, vec3(vec2(vFu.x * 0.23, Lp.y * 0.012), 2.0)).a;
       #endif
-      wall *= (0.70 + 0.55 * gr) * mix(1.0, 0.72 + 0.5 * sk, 0.55) * mix(0.70, 1.0, smoothstep(0.0, 2.6, vWPos.y - 0.15));
+      wall *= (0.70 + 0.55 * gr) * mix(1.0, 0.72 + 0.5 * sk, 0.55) * mix(0.70, 1.0, smoothstep(0.0, 2.6, Lp.y - 0.15));
       /* boşluk */
       vec2 lo = sA.xy, hi = sA.zw, c0 = clamp((min(f + fw * 0.5, hi) - max(f - fw * 0.5, lo)) / fw, 0.0, 1.0); float fk = smoothstep(0.7, 1.8, max(fw.x, fw.y));
       vec2 ar2 = clamp(hi, 0.0, 1.0) - clamp(lo, 0.0, 1.0); float open = mix(c0.x * c0.y, max(ar2.x * ar2.y, 0.0), fk);
@@ -226,14 +226,14 @@ const Mats = (() => {
       if (open > 0.002) {
         vec3 v = vec3(dot(Vw, Tw), Vw.y, max(-dot(Vw, Nw), 0.03)); float rc = sB.x * (1.0 - fk); vec2 g = f + v.xy / v.z * rc / SZ, aa = fw * 0.75 + 1e-4;
         vec2 k0 = smoothstep(lo - aa, lo + aa, g) * (1.0 - smoothstep(hi - aa, hi + aa, g)); float gin = mix(k0.x * k0.y, 1.0, fk);
-        vec3 Ls = vec3(dot(uSunDir, Tw), uSunDir.y, dot(uSunDir, Nw)); vec2 q = g + Ls.xy / max(Ls.z, 0.05) * sB.x / SZ, sf = vec2(0.02) + fw; vec2 k1 = smoothstep(lo - sf, lo + sf, q) * (1.0 - smoothstep(hi - sf, hi + sf, q)); float sunIn = mix(k1.x * k1.y, 0.6, fk);
+        vec3 Ls = vec3(dot(Sd, Tw), Sd.y, dot(Sd, Nw)); vec2 q = g + Ls.xy / max(Ls.z, 0.05) * sB.x / SZ, sf = vec2(0.02) + fw; vec2 k1 = smoothstep(lo - sf, lo + sf, q) * (1.0 - smoothstep(hi - sf, hi + sf, q)); float sunIn = mix(k1.x * k1.y, 0.6, fk);
         vec2 wn2 = hi - lo, w = (g - lo) / wn2, wm = wn2 * SZ, mt = abs(fract(w * sB.yz + 0.5) - 0.5) / sB.yz * wm; float ea = pw * 0.6 + 0.002;
         float fr = 1.0 - smoothstep(sB.w - ea, sB.w + ea, min(mt.x, mt.y)); fr = mix(fr, clamp(2.0 * sB.w * (sB.y / wm.x + sB.z / wm.y), 0.0, 0.6), smoothstep(sB.w * 1.5, sB.w * 7.0, pw));
         vec2 gc = floor(g), gf = g - gc, rid = id + gc; vec3 h = h33(vec3(rid, vSt + 3.0)), hb = h33(vec3(rid + 71.0, vSt)); vec2 pid = floor(w * sB.yz) + id * vec2(7.0, 5.0);
         float cosv = v.z, F0 = max(dot(sE.rgb, vec3(0.333)), 0.13), Fr = F0 + (1.0 - F0) * pow(1.0 - cosv, 5.0), day = 1.0 - uNight;
         vec3 inC = vec3(0.0); float bld = 0.0; vec3 bc = vec3(0.0);
         if (kind < 2.5) {
-          float lit = step(1.0 - sD.y, h.x), shop = step(0.5, kind) * step(kind, 1.5), lob = step(1.5, kind);
+          float lit = wreck ? 0.0 : step(1.0 - sD.y, h.x), shop = step(0.5, kind) * step(kind, 1.5), lob = step(1.5, kind);
           vec3 lamp = mix(vec3(1.0, 0.72, 0.42), vec3(0.86, 0.94, 1.0), step(kind < 0.5 && sC.x < 7.5 && sC.x > 4.5 ? 0.86 : 0.45, hb.x)) * (0.55 + 0.9 * hb.y); float dl = dot(uSunCol, vec3(0.333)) * max(uSunDir.y, 0.0) * 0.045 + 0.035 * day;
           #ifndef AI_LITE
           if (pw < 0.45) {
@@ -252,7 +252,7 @@ const Mats = (() => {
           inC = vec3(0.45, 0.43, 0.40) * (dl * 0.55 + lamp * lit * (uWinK * 0.46 + shop * 0.18 * day));
           if (kind < 0.5) {                                    // jaluzi / perde
             float bk = step(hb.x, sD.z), bh = pow(hb.z, 1.4) * 0.95; if (h.y > 0.45) bld = bk * smoothstep(1.0 - bh - 0.004, 1.0 - bh + 0.004, w.y); else { float cw2 = 0.12 + 0.30 * hb.y; bld = bk * step(0.5 - cw2, abs(w.x - floor(w.x) - 0.5)) ; }
-            bc = mix(vec3(0.60, 0.57, 0.51), mix(vec3(0.46, 0.42, 0.36), h33(vec3(rid, 9.0)), 0.22), step(0.72, h.z)) * (h.y > 0.45 ? 0.86 + 0.14 * sin(vWPos.y * 130.0) * step(pw, 0.02) : 0.80 + 0.2 * sin(gf.x * SZ.x * 55.0) * step(pw, 0.05)); inC = mix(inC, bc * lamp * lit * uWinK * 0.30, bld);
+            bc = mix(vec3(0.60, 0.57, 0.51), mix(vec3(0.46, 0.42, 0.36), h33(vec3(rid, 9.0)), 0.22), step(0.72, h.z)) * (h.y > 0.45 ? 0.86 + 0.14 * sin(Lp.y * 130.0) * step(pw, 0.02) : 0.80 + 0.2 * sin(gf.x * SZ.x * 55.0) * step(pw, 0.05)); inC = mix(inC, bc * lamp * lit * uWinK * 0.30, bld);
           }
           float sp = step(gf.y, sF.x); if (fk > 0.0) sp = mix(sp, sF.x, fk); inC *= 1.0 - sp; bld *= 1.0 - sp;                                 // kat arası panel
           fr = max(fr, 0.0);
@@ -261,26 +261,26 @@ const Mats = (() => {
           alb = mix(alb, mix(rev, wa, gin), open); rgh = mix(rgh, mix(0.85, mix(0.045 + 0.03 * h.x, 0.42, fr), gin), open); met = open * gin * (1.0 - fr) * (0.92 - 0.55 * bld);
           emi += inC * open * gin * (1.0 - fr) * (1.0 - Fr);
           #ifndef AI_LITE
-          vec3 ph = h33(vec3(pid, 1.0)); vec2 wob = (ph.xy - 0.5) * 0.030 + (vec2(sin(vFu.x * 1.9 + ph.z * 6.0), sin(vWPos.y * 2.3 + ph.x * 6.0))) * 0.0032; nt = mix(nt, wob * (1.0 - fr) * (1.0 - smoothstep(0.5, 3.0, pw) * 0.6), open * gin); nt = mix(nt, wn, open * (1.0 - gin));
+          vec3 ph = h33(vec3(pid, 1.0)); vec2 wob = (ph.xy - 0.5) * 0.030 + (vec2(sin(vFu.x * 1.9 + ph.z * 6.0), sin(Lp.y * 2.3 + ph.x * 6.0))) * 0.0032; nt = mix(nt, wob * (1.0 - fr) * (1.0 - smoothstep(0.5, 3.0, pw) * 0.6), open * gin); nt = mix(nt, wn, open * (1.0 - gin));
           #endif
           wo = mix(wo, mix(0.62, mix(1.0, 0.8, smoothstep(0.12, 0.0, 1.0 - w.y)), gin), open);
           aiSun = mix(1.0, mix(0.35, sunIn, gin), open);
         } else if (kind < 3.5) {                               // panjur
-          float s = fract(vWPos.y / 0.17), sh = smoothstep(0.0, 0.75, s); vec3 lc = vec3(0.24, 0.25, 0.26) * mix(0.25 + 0.75 * sh, 0.6, smoothstep(0.03, 0.12, pw)); alb = mix(alb, mix(lc, vec3(0.3), fr), open); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, 0.45 * (1.0 - smoothstep(0.03, 0.12, pw))), open); aiSun = mix(1.0, sunIn, open);
+          float s = fract(Lp.y / 0.17), sh = smoothstep(0.0, 0.75, s); vec3 lc = vec3(0.24, 0.25, 0.26) * mix(0.25 + 0.75 * sh, 0.6, smoothstep(0.03, 0.12, pw)); alb = mix(alb, mix(lc, vec3(0.3), fr), open); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, 0.45 * (1.0 - smoothstep(0.03, 0.12, pw))), open); aiSun = mix(1.0, sunIn, open);
         } else {                                               // kepenk
-          float s = fract(vWPos.y / 0.11), rb = 0.72 + 0.28 * smoothstep(0.0, 0.3, s) * smoothstep(1.0, 0.7, s); vec3 lc = mix(vec3(0.34, 0.36, 0.38), mix(vec3(0.22), h33(vec3(id, 2.0)) * 0.5, 0.4), step(0.6, h.y)) * mix(rb, 0.86, smoothstep(0.03, 0.12, pw)); alb = mix(alb, lc * (0.7 + 0.5 * gr), open * gin); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, (s - 0.5) * 0.5 * (1.0 - smoothstep(0.02, 0.1, pw))), open); aiSun = mix(1.0, sunIn, open);
+          float s = fract(Lp.y / 0.11), rb = 0.72 + 0.28 * smoothstep(0.0, 0.3, s) * smoothstep(1.0, 0.7, s); vec3 lc = mix(vec3(0.34, 0.36, 0.38), mix(vec3(0.22), h33(vec3(id, 2.0)) * 0.5, 0.4), step(0.6, h.y)) * mix(rb, 0.86, smoothstep(0.03, 0.12, pw)); alb = mix(alb, lc * (0.7 + 0.5 * gr), open * gin); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, (s - 0.5) * 0.5 * (1.0 - smoothstep(0.02, 0.1, pw))), open); aiSun = mix(1.0, sunIn, open);
         }
       }
       diffuseColor.rgb = alb; roughnessFactor = clamp(rgh - uWet * 0.18, 0.03, 1.0); metalnessFactor = met; aiOcc = wo; totalEmissiveRadiance += emi;
-      normal = normalize((viewMatrix * vec4(Nw + Tw * nt.x + vec3(0.0, nt.y, 0.0), 0.0)).xyz);
+      normal = normalize((viewMatrix * vec4(Mo * (Nw + Tw * nt.x + vec3(0.0, nt.y, 0.0)), 0.0)).xyz);
     }`;
 
   /* Dünyaya oturan malzemeler: zemin, parapet, köprü, rıhtım, kaya. aGlow = katman; 16 = çizgili yol, 17 = kaldırım */
-  const WORLD_V = ['#include <common>\nattribute float aGlow; flat varying float vLay; varying vec3 vNw;', '#include <begin_vertex>\nvLay = aGlow; vNw = normal;'];
+  const WORLD_V = ['#include <common>\nattribute float aGlow; flat varying float vLay; varying vec3 vNw;', '#include <begin_vertex>\nvLay = aGlow; vNw = normal;\n#ifdef USE_INSTANCING\n { mat3 im = mat3(instanceMatrix); vNw = im * (normal / max(vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2])), vec3(1e-4))); }\n#endif\n'];
   const WORLD_F = `
     {
-      vec3 Nw = normalize(vNw), an = abs(Nw); float dist = length(vWPos - cameraPosition), up = step(0.55, Nw.y);
-      vec2 wu; vec3 Ta, Ba; if (an.y > 0.55) { wu = vWPos.xz; Ta = vec3(1.0, 0.0, 0.0); Ba = vec3(0.0, 0.0, 1.0); } else if (an.x > an.z) { wu = vWPos.zy; Ta = vec3(0.0, 0.0, 1.0); Ba = vec3(0.0, 1.0, 0.0); } else { wu = vWPos.xy; Ta = vec3(1.0, 0.0, 0.0); Ba = vec3(0.0, 1.0, 0.0); }
+      mat3 Mo = mat3(modelMatrix); vec3 Lp = (vWPos - modelMatrix[3].xyz) * Mo, Nw = normalize(vNw), an = abs(Nw); float dist = length(vWPos - cameraPosition), up = step(0.55, Nw.y);
+      vec2 wu; vec3 Ta, Ba; if (an.y > 0.55) { wu = Lp.xz; Ta = vec3(1.0, 0.0, 0.0); Ba = vec3(0.0, 0.0, 1.0); } else if (an.x > an.z) { wu = Lp.zy; Ta = vec3(0.0, 0.0, 1.0); Ba = vec3(0.0, 1.0, 0.0); } else { wu = Lp.xy; Ta = vec3(1.0, 0.0, 0.0); Ba = vec3(0.0, 1.0, 0.0); }
       float ly = floor(vLay + 0.5); bool road = ly == 16.0, walk = ly == 17.0; float L = road ? 0.0 : (walk ? 1.0 : ly); vec4 lp = uLs[int(L)];
       if (L == 11.0) wu = vFu2; if (L == 15.0 && abs(vFu2.x) > 0.5) wu = wu.yx;
       vec4 ma = texture(uMatA, vec3(wu * lp.x, L)); vec3 al = ma.rgb * ma.rgb;
@@ -338,7 +338,7 @@ const Mats = (() => {
         #endif
       }
       diffuseColor.rgb = al; roughnessFactor = clamp(rg, 0.02, 1.0); metalnessFactor = 0.0; aiOcc = ao; aiPud = max(pud, wet * 0.35 * (road ? 1.0 : 0.6)); aiNt = nt;
-      normal = normalize((viewMatrix * vec4(Nw + Ta * nt.x + Ba * nt.y, 0.0)).xyz);
+      normal = normalize((viewMatrix * vec4(Mo * (Nw + Ta * nt.x + Ba * nt.y), 0.0)).xyz);
     }`;
   /* Islak zeminde düzlem yansıması */
   const WET_F = `
@@ -351,7 +351,7 @@ const Mats = (() => {
     return Gfx.std({ vertexColors: true, roughness: 1, metalness: 0 }, { env: true, city: true, key: 'fac', hook(sh) {
       Object.assign(sh.uniforms, U); sh.uniforms.uReflY = Gfx.shared.uReflY;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', FACADE_V[0]).replace('#include <begin_vertex>', FACADE_V[1]);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_F + '\nflat varying float vSt; varying vec2 vFu; varying vec3 vNw; uniform vec4 uFS[' + table.length + ']; uniform sampler2D uShop; uniform float uWinK, uSignK;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_F + '\nuniform mat4 modelMatrix; flat varying float vSt; varying vec2 vFu; varying vec3 vNw; uniform vec4 uFS[' + table.length + ']; uniform sampler2D uShop; uniform float uWinK, uSignK;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FACADE_F);
     } });
   }
@@ -359,7 +359,7 @@ const Mats = (() => {
     return Gfx.std(Object.assign({ vertexColors: true, roughness: 1, metalness: 0 }, o || {}), { env: true, key: 'wrl', hook(sh) {
       Object.assign(sh.uniforms, U); sh.uniforms.uReflY = Gfx.shared.uReflY;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', WORLD_V[0] + '\nvarying vec2 vFu2;').replace('#include <begin_vertex>', WORLD_V[1] + ' vFu2 = uv;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_F + '\nflat varying float vLay; varying vec3 vNw; varying vec2 vFu2; uniform vec4 uLs[16]; float aiPud = 0.0; vec2 aiNt = vec2(0.0);')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_F + '\nuniform mat4 modelMatrix; flat varying float vLay; varying vec3 vNw; varying vec2 vFu2; uniform vec4 uLs[16]; float aiPud = 0.0; vec2 aiNt = vec2(0.0);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + WORLD_F).replace('#include <lights_fragment_end>', WET_F + '\n#include <lights_fragment_end>');
     } });
   }

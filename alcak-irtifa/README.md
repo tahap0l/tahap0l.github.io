@@ -27,7 +27,17 @@ Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla
 
 ## Etkinlikler
 
-Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listeden seç. On dört etkinliğin her birinde bronz, gümüş ve altın madalya var.
+### Dönüşüm Yarışı: tek parkur, dört makine
+
+Caddede arabayla başlıyorsun. Rampadan uçup ışıklı kapıdan geçince araba havada hücumbota dönüşüyor. Sonraki kapıda denizaltı olup köprünün ötesine dalıyor, sudan jet olarak fırlıyor, dağın içinden uçup yolda yine araba oluyorsun. Beş rakip de seninle birlikte dönüşüyor.
+
+| | |
+|---|---|
+| ![Araba kapıdan geçerken](gorseller/donusum.jpg) | ![Teknelerle sıradaki kapıya](gorseller/donusum2.jpg) |
+
+### Öteki etkinlikler
+
+Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listeden seç. Toplam on beş etkinliğin her birinde bronz, gümüş ve altın madalya var.
 
 - **Kartal Adası:** 7,5 km'lik dağ yolunda Ada Yarışı, 12 arabalık Büyük Ödül, silahlı Kuralsız Yarış, kendi hayaletine karşı Zamana Karşı, Kayma Gösterisi
 - **Deniz:** ada çevresinde tekne yarışı Lodos Kupası, denizaltıyla Derin Pusu
@@ -42,6 +52,16 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 | ![Kartal Köprüsü](gorseller/kopru.jpg) | ![Köprüde hava savunma](gorseller/savunma.jpg) |
 | ![Ejder](gorseller/ejder.jpg) | ![Kokpit](gorseller/kokpit.jpg) |
 | ![Denizaltı](gorseller/derin.jpg) | ![Tekne yarışı](gorseller/tekne.jpg) |
+
+## Yıkım ve bulutlar
+
+Vurduğun yerde duvar açılır. Bina çökmez, yıkılır: vurduğun yana doğru eğilir, kat kat kopar, yanındaki binaya çarparsa onu da devirebilir. Yıkıntı yerinde kalır, üstünden tankla geçilir.
+
+Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince düşman seni göremez, füzelerin kilidi kopar.
+
+| | |
+|---|---|
+| ![Devrilen gökdelen](gorseller/yikim.jpg) | ![Gün batımında bulutlar](gorseller/bulut.jpg) |
 
 ## Temel tuşlar
 

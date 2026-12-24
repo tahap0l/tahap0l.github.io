@@ -148,7 +148,8 @@ const Game = (() => {
       UI.hideAll(); if (!live) { Events.clear(); Player.spawn(); World.begin(true); Traffic.reset(); Save.data.sorties++; Save.commit(false); }
       Player.loadout(); Hud.reset(); Hud.visible(true, true); Events.begin(id, again); enter(); loaded(); UI.focusOn('hud');
     };
-    if (City.sectorIdx !== want || (!live && City.dirty)) { state = 'busy'; UI.hideAll(); loading('Etkinlik hazırlanıyor…', true); after(() => { buildSector(want); go(); }); } else go();
+    const re = City.sectorIdx !== want || (!live && City.dirty), cold = Events.find(id).kind === 'mix' && !Relay.ready;      // parkur ilk kez kurulurken bekleme ekranı görünür
+    if (re || cold) { state = 'busy'; UI.hideAll(); Hud.visible(false); loading('Etkinlik hazırlanıyor…', true); after(() => { if (re) buildSector(want); go(); }); } else go();
   }
   /* Haritadaki işarette birden çok etkinlik varsa seçim penceresi açılır */
   function pickEvent(ids) { if (state !== 'play') return; state = 'pick'; leave(); hush(); UI.showEvents(ids); }
@@ -277,11 +278,11 @@ const Game = (() => {
     }
 
     if (state === 'map') {                                            // harita: dünya durur, kamera maketin çevresinde gezer
-      MapView.tick(raw); City.update(0); Sea.update(raw); Deep.update(0); World.draw(); Traffic.draw(); Race.draw(Gfx.time); MapView.sun(); MapView.lens(); Gfx.render(raw); MapView.draw(); Hud3D.render(); return;
+      MapView.tick(raw); City.update(0); Sea.update(raw); Deep.update(0); World.draw(); Traffic.draw(); Race.draw(Gfx.time); MapView.sun(); MapView.lens(); Clouds.update(0, state, City.sectorIdx); Gfx.render(raw); MapView.draw(); Hud3D.render(); return;
     }
     if (state === 'photo') { Photo.tick(raw); Weather.still(); } else { Weather.update(dt, state === 'play' || state === 'evend'); Player.visuals(Gfx.time, dt); }
     Deep.update(dt); World.draw(); Traffic.draw(); Race.draw(Gfx.time);
-    sunFocus(); lens();
+    sunFocus(); lens(); Clouds.update(dt, state, City.sectorIdx);
     Gfx.render(raw);
     if (state === 'play') Hud.frame(dt); else if (state !== 'evend') Vitrin.tilt(raw);
     if (state === 'play' || state === 'paused' || state === 'pick') Hud3D.render(); else if (state === 'evend') Hud3D.ceremony(raw); else if (state === 'menu' && Gfx.wall > 3) Hud3D.warm();
@@ -350,4 +351,4 @@ const Game = (() => {
   };
 })();
 
-window.__ai = { Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

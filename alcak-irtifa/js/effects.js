@@ -183,9 +183,9 @@ const Fx = (() => {
       const k = 1 - e.t / e.dur;
       while (e.acc > 0.11) {
         e.acc -= 0.11;
-        const g = rnd(0.05, 0.12);
-        Gfx.smoke.emit(e.x + rnd(-1, 1) * e.size, e.y, e.z + rnd(-1, 1) * e.size, rnd(1.5, 4), rnd(7, 12), rnd(-1, 1.5),
-          rnd(4.5, 7.5), 3 * e.size, 14 * e.size, g, g, g, 0.5 * (0.35 + 0.65 * k), 0.25, 0.4);
+        const g = rnd(0.045, 0.16), w = rnd(0.7, 1.35);       // rüzgârla yana yatar, yükseldikçe açılır ve seyrelir
+        Gfx.smoke.emit(e.x + rnd(-1, 1) * e.size, e.y, e.z + rnd(-1, 1) * e.size, 5.6 * w + rnd(-1.8, 1.8), rnd(6, 13.5), 1.8 * w + rnd(-1.8, 1.8),
+          rnd(4.2, 10.5), 2.4 * e.size, rnd(8, 21) * e.size, g * 1.05, g, g * 0.94, 0.5 * (0.35 + 0.65 * k), 0.2, 0.35);
         if (k > 0.45 && Math.random() < 0.7) {
           Gfx.fire.emit(e.x + rnd(-1, 1) * e.size, e.y + rnd(0, 1.5), e.z + rnd(-1, 1) * e.size, rnd(-1, 1), rnd(3, 8), rnd(-1, 1),
             rnd(0.35, 0.7), 2.4 * e.size, 0.8 * e.size, 4.5, 1.9, 0.45, 0.9, 0.5, 3);

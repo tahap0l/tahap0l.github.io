@@ -9,6 +9,7 @@ const Events = (() => {
   const race = (o) => Object.assign({ low: true, medal: POS, show: (v) => v + '. sıra', lab: (v) => v + '.' }, o), timed = (o) => Object.assign({ low: true, medal: LO(o.at), show: (v) => fmt(v), lab: sec }, o), score = (o) => Object.assign({ low: false, medal: HI(o.at), show: (v) => fmtNum(v) + (o.unit ? ' ' + o.unit : ''), lab: (v) => fmtNum(v) }, o);
 
   const LIST = [
+    race({ id: 'donusum', name: 'DÖNÜŞÜM YARIŞI', form: 1, place: 'Şehir, boğaz ve dağ', info: '4 makine, 5 rakip', goal: 'Kapılardan geç, dönüş, ilk üçe gir', pay: 1.8, kind: 'mix', path: () => Relay.path(), race: { laps: 1, n: 5, lo: 0.74, hi: 0.9 } }),
     race({ id: 'yaris', name: 'ADA YARIŞI', form: 1, place: 'Kartal Adası', info: '1 tur, 7 rakip', goal: 'En arkadan başla, ilk üçe gir', pay: 1, kind: 'car', path: () => Terrain.main, race: { laps: 1, n: 7, lo: 0.70, hi: 0.845 } }),
     race({ id: 'buyuk', name: 'BÜYÜK ÖDÜL', form: 1, place: 'Kartal Adası', info: '3 tur, 11 rakip', goal: '3 turda ilk üçe gir', pay: 2.5, kind: 'car', path: () => Terrain.main, race: { laps: 3, n: 11, lo: 0.72, hi: 0.875 } }),
     race({ id: 'kural', name: 'KURALSIZ YARIŞ', form: 1, place: 'Kartal Adası', info: '1 tur, silahlar serbest', goal: 'Vur, savur, geç', pay: 1.2, kind: 'car', path: () => Terrain.main, race: { laps: 1, n: 9, lo: 0.74, hi: 0.885, arms: true } }),
@@ -44,7 +45,7 @@ const Events = (() => {
   function clear() {
     if (E.on) { Race.stop(); if (E.def && E.def.end) E.def.end(); } E.on = false; E.def = null; E.phase = ''; Input.safety = false; if (Player.inv > 100) Player.inv = 2; Input.hold = null; Input.override = null; if (rings) rings.visible = false; if (cols) cols.count = 0; const S = World.S; if (S && S.mission && S.mission.def === FAKE) S.mission = null; if (S) S.quiet = false; document.body.classList.remove('in-event', 'ev-race'); if (Sfx.rival) Sfx.rival(0);
   }
-  function go() { E.phase = 'run'; E.t = 0; E.run = 0; Input.hold = null; Sfx.beep(true); Music.drop(); if (Race.R.on) { Race.R.run = true; if (E.def.kind === 'car' && !E.def.race.solo) { const g = E.gasT; if (g > 0 && g < 0.75 && Input.drive().gas > 0.5) { Car.v.addScaledVector(Car.F, 7); Player.fuel = Player.tank; Hud.banner('MÜKEMMEL KALKIŞ', '', 'good'); } else if (g > 2.6) Hud.banner('PATİNAJ', 'Gaza son ışıkta bas', 'warn'); } Car.S.gear = Math.max(1, Car.S.gear); } }
+  function go() { E.phase = 'run'; E.t = 0; E.run = 0; Input.hold = null; Sfx.beep(true); Music.drop(); if (Race.R.on) { Race.R.run = true; if ((E.def.kind === 'car' || E.def.kind === 'mix') && !E.def.race.solo) { const g = E.gasT; if (g > 0 && g < 0.75 && Input.drive().gas > 0.5) { Car.v.addScaledVector(Car.F, 7); Player.fuel = Player.tank; Hud.banner('MÜKEMMEL KALKIŞ', '', 'good'); } else if (g > 2.6) Hud.banner('PATİNAJ', 'Gaza son ışıkta bas', 'warn'); } Car.S.gear = Math.max(1, Car.S.gear); } }
   /* savaş ve uçuş etkinliği bitince zaman yavaşlayıp durur, kamera makinenin çevresinde döner */
   const pace = () => (E.on && E.phase === 'done' && !Race.R.on ? Math.max(0.012, 1 - E.t * 1.1) : 1);
   function tick(dt, rt) {
@@ -68,7 +69,7 @@ const Events = (() => {
   }
   function dead() { if (!E.on || E.phase === 'done') return; finish(E.def.low ? 0 : Math.round(E.score), 'MAKİNE YOK OLDU', E.def.low); }
   /* Kara aracı suya düştü: yarışta yola, öteki etkinliklerde en yakın kavşağa döner */
-  function wet() { if (!E.on) return false; if (Race.R.on) { Race.respawn(); return true; } const h = Forms.nearLand(Player.x, Player.z); if (!h) return false; place(Player.form, h.x, City.floorAt(h.x, h.z) + 0.6, h.z, h.yaw || 0, 0); if (E.def.limit) E.left -= 5; else E.run += 5; Hud.banner('SUDAN ÇIKARILDIN', '5 saniye ceza', 'warn'); Sfx.deny(); return true; }
+  function wet() { if (!E.on) return false; if (Race.R.on) { if (Race.R.kind === 'mix' && Relay.wet()) return true; Race.respawn(); return true; } const h = Forms.nearLand(Player.x, Player.z); if (!h) return false; place(Player.form, h.x, City.floorAt(h.x, h.z) + 0.6, h.z, h.yaw || 0, 0); if (E.def.limit) E.left -= 5; else E.run += 5; Hud.banner('SUDAN ÇIKARILDIN', '5 saniye ceza', 'warn'); Sfx.deny(); return true; }
   const soft = () => (E.on && E.def.soft) || 1;
   /* G: yarışta yola dön */
   function reset() { if (E.on && E.phase === 'run' && Race.R.on) Race.respawn(); else Sfx.deny(); }
@@ -76,7 +77,7 @@ const Events = (() => {
   /* ---------------- kamera ---------------- */
   function cam(dt) {
     const c = Gfx.camera, P = Player; if (!E.on) return; if (E.phase === 'intro') {
-      const b = Race.R.kind === 'boat', p = Race.R.path, T = 5.2, k = clamp(E.t / T, 0, 1), me = Race.R.me.total; P.cam = 0; let s, d, h, s2, d2, h2; if (k < 0.62) { const u = k / 0.62, e = u * u * (3 - 2 * u); s = lerp(b ? 40 : 16, me + (b ? 20 : 9), e); d = b ? 26 : lerp(-6.3, -5.6, u); h = b ? 5 : lerp(0.7, 1.5, u); s2 = s - (b ? 26 : 9); d2 = 0.6; h2 = b ? 1.5 : 0.7; } else { const u = (k - 0.62) / 0.38; s = me - (b ? 30 : 13) + u * 4; d = lerp(b ? -14 : -5, 0, u) + Race.R.me.d * u; h = lerp(b ? 16 : 7, b ? 6 : 2.6, u); s2 = me + 40; d2 = 0; h2 = 1; }
+      const b = Race.R.kind === 'boat', p = Race.R.path, s0 = p.s0 || 0, T = 5.2, k = clamp(E.t / T, 0, 1), me = Race.R.me.total; P.cam = 0; let s, d, h, s2, d2, h2; if (k < 0.62) { const u = k / 0.62, e = u * u * (3 - 2 * u); s = lerp(s0 + (b ? 40 : 16), me + (b ? 20 : 9), e); d = b ? 26 : lerp(-6.3, -5.6, u); h = b ? 5 : lerp(0.7, 1.5, u); s2 = s - (b ? 26 : 9); d2 = 0.6; h2 = b ? 1.5 : 0.7; } else { const u = (k - 0.62) / 0.38; s = me - (b ? 30 : 13) + u * 4; d = lerp(b ? -14 : -5, 0, u) + Race.R.me.d * u; h = lerp(b ? 16 : 7, b ? 6 : 2.6, u); s2 = me + 40; d2 = 0; h2 = 1; }
       Race.at(p, s, d, A); const y = b ? WATER_Y : A.y; c.position.set(A.x, y + h, A.z); Race.at(p, s2, d2, A); c.up.set(0, 1, 0); c.lookAt(A.x, (b ? WATER_Y : A.y) + h2, A.z); if (Math.abs(c.fov - 50) > 0.1) { c.fov = 50; c.updateProjectionMatrix(); } return;
     }
     if (E.phase === 'done' && P.alive) {
@@ -143,7 +144,7 @@ const Events = (() => {
   /* Aynı yerdeki etkinlikler tek işarette toplanır; sütuna girince Enter penceredeki listeyi açar */
   function spotList() {
     if (spots) return spots; const m = Terrain.main, at = (s, d) => { Race.at(m, s, d, A); return { x: A.x, y: A.y, z: A.z }; }, L = ringList(), g = (id, p, r) => ({ ids: id, x: p.x, y: p.y, z: p.z, r: r || 9 }), c = (i, j) => { const q = crossing(i, j); return { x: q.x, y: 0, z: q.z }; };
-    const sp = Race.at(Race.seaPath(), 0, 0, {}); spots = [g(['yaris', 'buyuk', 'kural', 'zaman'], at(-20, 0)), g(['kayma'], at(5060, 0)), g(['kurye'], c(18, 20)), g(['tekne'], { x: sp.x, y: WATER_Y, z: sp.z }, 16), g(['halka'], { x: L[0].x, y: WATER_Y, z: L[0].z + 500 }, 40), g(['savunma'], { x: 1820, y: Terrain.deckY(1820), z: 0 }), g(['zirh', 'duello'], c(12, 12)), g(['ejder', 'kacirma'], c(12, 14)), g(['derin'], { x: 1850, y: WATER_Y, z: 640 }, 16)]; return spots;
+    const sp = Race.at(Race.seaPath(), 0, 0, {}); spots = [g(['yaris', 'buyuk', 'kural', 'zaman'], at(-20, 0)), g(['kayma'], at(5060, 0)), g(['donusum'], { x: 840, y: 0, z: 690 }), g(['kurye'], c(18, 20)), g(['tekne'], { x: sp.x, y: WATER_Y, z: sp.z }, 16), g(['halka'], { x: L[0].x, y: WATER_Y, z: L[0].z + 500 }, 40), g(['savunma'], { x: 1820, y: Terrain.deckY(1820), z: 0 }), g(['zirh', 'duello'], c(12, 12)), g(['ejder', 'kacirma'], c(12, 14)), g(['derin'], { x: 1850, y: WATER_Y, z: 640 }, 16)]; return spots;
   }
   function roam(dt) {
     if (Game.state !== 'play' || !Terrain.main) { if (cols) cols.count = 0; E.near = null; return; } roamT -= dt; const P = Player, L = spotList(); if (roamT <= 0) { roamT = 0.12; E.near = null; for (const s of L) { const d = Math.hypot(s.x - P.x, s.z - P.z), high = s.ids[0] === 'halka' ? 400 : 26; if (d < s.r + (P.form === 0 || P.form > 6 ? 60 : 7) && P.y - s.y < (P.form === 0 || P.form > 6 ? 160 : high)) E.near = s; } }
@@ -173,7 +174,7 @@ const Events = (() => {
   function medals() { const D = Save.data.ev || {}; let n = 0; for (const d of LIST) n += (D[d.id] && D[d.id].m) || 0; return n; }
   let only = null;
   function render() {
-    const D = Save.data.ev || {}; el('evSum').textContent = medals() + '/' + LIST.length * 3 + ' yıldız'; let h = ''; for (const d of LIST) { if (only && !only.includes(d.id)) continue; const o = D[d.id] || { m: 0, b: 0 }, f = Forms.LIST[d.form]; h += '<button type="button" class="ev" id="ev-' + d.id + '" data-id="' + d.id + '"><svg viewBox="0 0 48 20" aria-hidden="true"><path fill-rule="evenodd" d="' + Garage.ICON[f.id] + '"/></svg><span class="ev-main"><b>' + d.name + '</b><span>' + d.place + ' · ' + d.info + '</span><small>' + tier(d) + '</small></span><span class="ev-best"><i class="md m' + o.m + '" role="img" aria-label="Madalya: ' + MN[o.m] + '"></i><span class="num">' + (o.b ? d.show(o.b) : '—') + '</span></span></button>'; } el('evList').innerHTML = h; for (const b of el('evList').children) { const c = Vitrin.photo(find(b.dataset.id).form); if (c) { b.querySelector('svg').replaceWith(c); b.classList.add('pic'); } }
+    const D = Save.data.ev || {}; el('evSum').textContent = medals() + '/' + LIST.length * 3 + ' yıldız'; let h = ''; for (const d of LIST) { if (only && !only.includes(d.id)) continue; const o = D[d.id] || { m: 0, b: 0 }; const ic = (i) => '<svg viewBox="0 0 48 20" data-pic="' + i + '" aria-hidden="true"><path fill-rule="evenodd" d="' + Garage.ICON[Forms.LIST[i].id] + '"/></svg>', mix = d.kind === 'mix'; h += '<button type="button" class="ev' + (mix ? ' wide' : '') + '" id="ev-' + d.id + '" data-id="' + d.id + '">' + (mix ? '<span class="ev-mix">' + [1, 4, 5, 0].map(ic).join('') + '</span>' : ic(d.form)) + '<span class="ev-main"><b>' + d.name + (mix && !o.b ? '<em>YENİ</em>' : '') + '</b><span>' + d.place + ' · ' + d.info + '</span><small>' + tier(d) + '</small></span><span class="ev-best"><i class="md m' + o.m + '" role="img" aria-label="Madalya: ' + MN[o.m] + '"></i><span class="num">' + (o.b ? d.show(o.b) : '—') + '</span></span></button>'; } el('evList').innerHTML = h; Vitrin.fill(el('evList'));
     el('evAll').hidden = !only;
   }
   function pick(ids) { only = ids || null; render(); }
@@ -188,5 +189,5 @@ const Events = (() => {
   const calm = () => E.on && ((E.def.form === 1 || !!E.def.race) && !(E.def.race && E.def.race.arms));
   const noArms = () => E.on && (E.phase !== 'run' || ((E.def.form === 1 || E.def.race) && !(E.def.race && E.def.race.arms))), noDamage = () => E.on && (!!E.def.race || E.def.form === 1 || E.def.id === 'kacirma' || E.phase !== 'run');
   const beams = (v) => { if (cols) cols.visible = v; };
-  return { beams, pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
+  return { marks, beams, pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
 })();

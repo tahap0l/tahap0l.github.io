@@ -235,6 +235,8 @@ const City = (() => {
       const list = cells[cellJ(z) * GW + cellI(x)];
       if (x > GX0 && z > GZ0 && x < GX0 + GW * GS && z < GZ0 + GH * GS) for (let n = 0; n < list.length; n++) { const c = list[n]; if (!cDead[c] && x > cX0[c] && x < cX1[c] && z > cZ0[c] && z < cZ1[c] && cY1[c] <= yy && cY1[c] > g) g = cY1[c]; }
     }
+    if (Wreck.any) { const h = Wreck.hump(x, z); if (h > g) g = h; }
+    if (Ramps.any) { const h = Ramps.at(x, z, y); if (h > g) g = h; }
     return g;
   }
 
@@ -320,18 +322,18 @@ const City = (() => {
     if (x0 < b.x0) b.x0 = x0; if (x1 > b.x1) b.x1 = x1; if (z0 < b.z0) b.z0 = z0; if (z1 > b.z1) b.z1 = z1;
     if (h > b.h) b.h = h; if (area > b.area) b.area = area;
   }
-  const mark = (b, key, fn) => { const g = gb(b.chunk, key), v0 = g.n; fn(g); if (g.n > v0) b.parts.push({ g, v0, n: g.n - v0 }); };
+  const mark = (b, key, fn) => { const g = gb(b.chunk, key), v0 = g.n, i0 = g.idx.length; fn(g); if (g.n > v0) b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.idx.length - i0 }); };
   const tintOf = (sty) => rng.pick(TINT[STY_TINT[sty]]);
 
   /* Tek cephe yüzü. face: 0 güney(+z) 1 kuzey(−z) 2 doğu(+x) 3 batı(−x). Pencere hücreleri duvara ortalanır */
   function face(b, f, x0, z0, x1, z1, y0, y1, sty, t) {
-    const g = gb(b.chunk, 'fac'), v0 = g.n, s = Mats.STYLES[sty], w = f < 2 ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(w / s.cw)), m = (w - n * s.cw) / 2;
+    const g = gb(b.chunk, 'fac'), v0 = g.n, i0 = g.idx.length, s = Mats.STYLES[sty], w = f < 2 ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(w / s.cw)), m = (w - n * s.cw) / 2;
     const u0 = rng.int(1, 140) * s.cw - m, v = rng.int(0, 60) * s.ch, u1 = u0 + w, v1 = v + y1 - y0;
     if (f === 0) g.quad(x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1, u0, v, u1, v1, t[0], t[1], t[2], sty);
     else if (f === 1) g.quad(x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0, 0, -1, u0, v, u1, v1, t[0], t[1], t[2], sty);
     else if (f === 2) g.quad(x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0, u0, v, u1, v1, t[0], t[1], t[2], sty);
     else g.quad(x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1, 0, 0, u0, v, u1, v1, t[0], t[1], t[2], sty);
-    b.parts.push({ g, v0, n: g.n - v0 });
+    b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.idx.length - i0 });
   }
   /* Çatı kenarı/kat silmesi: duvardan taşan halka. Döner: yok */
   function ring(b, x0, z0, x1, z1, yb, yt, out, th, c, lay, bottom, key) {
@@ -369,12 +371,12 @@ const City = (() => {
   }
   /* Çokgen gövde (yuvarlak ya da köşeli kule): pts dışa bakan sırada [x,z] */
   function poly(b, pts, y0, y1, sty, t, o) {
-    o = o || {}; const s = Mats.STYLES[sty], g = gb(b.chunk, 'fac'), v0 = g.n, n = pts.length; let u = rng.int(1, 100) * s.cw; const v = rng.int(0, 60) * s.ch;
+    o = o || {}; const s = Mats.STYLES[sty], g = gb(b.chunk, 'fac'), v0 = g.n, i0 = g.idx.length, n = pts.length; let u = rng.int(1, 100) * s.cw; const v = rng.int(0, 60) * s.ch;
     for (let i = 0; i < n; i++) { const a = pts[i], c = pts[(i + 1) % n], w = Math.hypot(c[0] - a[0], c[1] - a[1]), k = Math.max(1, Math.round(w / s.cw)) * s.cw; g.quad(a[0], y0, a[1], c[0], y0, c[1], c[0], y1, c[1], a[0], y1, a[1], -(c[1] - a[1]) / w, 0, (c[0] - a[0]) / w, u, v, u + k, v + y1 - y0, t[0], t[1], t[2], sty); u += k; }
-    b.parts.push({ g, v0, n: g.n - v0 });
+    b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.idx.length - i0 });
     let cx = 0, cz = 0, mx = 0; for (const p of pts) { cx += p[0] / n; cz += p[1] / n; } for (const p of pts) mx = Math.max(mx, Math.hypot(p[0] - cx, p[1] - cz));
     mark(b, 'w', (w) => { for (let i = 0; i < n; i++) { const a = pts[i], c = pts[(i + 1) % n], e = 0.96, q = (p) => [cx + (p[0] - cx) * e, cz + (p[1] - cz) * e], ia = q(a), ic = q(c); flat(w, a[0], a[1], c[0], c[1], cx, cz, cx, cz, y1, C.one, L.GRAVEL); vwall(w, a[0], a[1], c[0], c[1], y1, y1 + 1.2, o.pc || t, L.PANEL); vwall(w, ic[0], ic[1], ia[0], ia[1], y1, y1 + 1.2, o.pc || t, L.PANEL); flat(w, a[0], a[1], c[0], c[1], ic[0], ic[1], ia[0], ia[1], y1 + 1.2, o.pc || t, L.PANEL); } });
-    const r = mx * 0.86; addCollider(b, cx - r, y0, cz - r, cx + r, y1, cz + r); ext(b, cx - mx, cz - mx, cx + mx, cz + mx, y1, mx * mx * 3); if (!b.tint) b.tint = t;
+    const r = mx * 0.86; b.round = pts; addCollider(b, cx - r, y0, cz - r, cx + r, y1, cz + r); ext(b, cx - mx, cz - mx, cx + mx, cz + mx, y1, mx * mx * 3); if (!b.tint) b.tint = t;
   }
   function finish(b) {
     b.cx = (b.x0 + b.x1) / 2; b.cz = (b.z0 + b.z1) / 2;
@@ -918,9 +920,10 @@ const City = (() => {
     dotList = []; dayDots = []; treeList = []; lampList = []; contList = []; balList = []; acList = []; furn = {}; lods = []; Gfx.nearOnly.clear(); Scatter.reset(group);
     cells = []; for (let i = 0; i < GW * GH; i++) cells.push([]);
     cX0 = []; cX1 = []; cY0 = []; cY1 = []; cZ0 = []; cZ1 = []; cB = []; cDead = [];
-    mats = makeMaterials(T);
+    mats = makeMaterials(T); Wreck.reset(group);
     layout(); genCells(); fine = ''; genRiver(); genHarbor(); genBase();
     if (typeof Terrain !== 'undefined') extraLand = Terrain.build({ group, trees: treeList, lamps: lampList, addCollider, tints: PAL.tree, sector, gb, put, C, L, flat, rect, vwall, beam, cyl, addDot });
+    Ramps.build({ piers, addCollider, clear(x0, z0, x1, z1) { const out = (q) => !(q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1); treeList = treeList.filter(out); lampList = lampList.filter(out); for (const k in furn) furn[k] = furn[k].filter(out); } });
     buildInstances(); buildMeshes();
     /* pist ışıkları gündüz de soluk yanar; şehrin ışıkları yalnızca hava kararınca */
     dotsObj = Gfx.makeDots(dotList, 1); group.add(dotsObj); dayObj = Gfx.makeDots(dayDots, 1); group.add(dayObj); syncSky();
@@ -971,6 +974,7 @@ const City = (() => {
       for (const d of b.dots) a.array[d] = 0;
       a.needsUpdate = true;
     }
+    if (Wreck.start(b)) return;
     collapsing.push({ b, t: 0, dur: clamp(1.8 + b.h / 90, 1.8, 4.5), lx: Math.random() * 2 - 1, lz: Math.random() * 2 - 1, acc: 0 });
   }
   /* Binaya hasar verir; bu darbeyle yıkıldıysa true döner */
@@ -992,6 +996,7 @@ const City = (() => {
     const cam = Gfx.camera.position; lodT++;
     if (dt === 0 || lodT % 3 === 0) for (let i = 0; i < lods.length; i++) { const l = lods[i], dx = l.x - cam.x, dz = l.z - cam.z, d2 = dx * dx + dz * dz + (cam.y > 80 ? (cam.y - 80) * (cam.y - 80) : 0); const f = l.far * (l.fixed ? Math.min(1.2, 0.45 + hiK * 0.55) : hiK); l.mesh.visible = d2 < f * f; }
     for (const f of fountains) { const dx = f.x - cam.x, dz = f.z - cam.z; if (dt > 0 && dx * dx + dz * dz < 40000 && Math.random() < 0.9) for (let k = 0; k < 2; k++) { const a = Math.random() * TAU, s = 1.6 + Math.random() * 0.8; Gfx.smoke.emit(f.x, 2.4, f.z, Math.cos(a) * s, 5.6, Math.sin(a) * s, 1.05, 0.10, 0.34, 0.85, 0.92, 0.98, 0.42, 0.1, -10.5); } }
+    Wreck.update(dt);
     for (let i = collapsing.length - 1; i >= 0; i--) {
       const c = collapsing[i], b = c.b;
       c.t += dt / c.dur;
@@ -1031,7 +1036,7 @@ const City = (() => {
     buildings, roofSites, parks, tankSites, openSites, piers, landmarks, parkSpots, fountains,
     get riverI() { return riverI; }, get riverX0() { return rw0; }, get riverX1() { return rw1; }, get group() { return group; }, get mats() { return mats; }, get sigT() { return sigT; },
     get cols() { return { x0: cX0, x1: cX1, y0: cY0, y1: cY1, z0: cZ0, z1: cZ1, b: cB, dead: cDead, cells, GW, GH, cellI, cellJ }; },
-    syncSky, recapture, get sectorIdx() { return sectorIdx; }, get dirty() { return dirty; }, get collapsingCount() { return collapsing.length; },
+    syncSky, recapture, get sectorIdx() { return sectorIdx; }, get dirty() { return dirty; }, get collapsingCount() { return collapsing.length + Wreck.busy; },
     N, PITCH, HALF, E, CURB, RH, PAL
   };
 })();
