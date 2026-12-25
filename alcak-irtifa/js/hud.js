@@ -634,6 +634,7 @@ const Hud = (() => {
     const m = S && S.mission;
     if (m && m.marks) for (const t of m.marks) if (t.alive && put(t.x, t.z, true)) gem(SX, SY, 5);
     ctx.fillStyle = '#c9f06a'; for (const q of Events.dots()) if (put(q.x, q.z, false)) { ctx.fillRect(SX - 3, SY - 0.9, 6, 1.8); ctx.fillRect(SX - 0.9, SY - 3, 1.8, 6); }
+    for (const q of Defter.dots()) if (put(q.x, q.z, false)) txt('?', SX, SY, COL.yellow, F_TXT);
     /* kuzey işareti ve uçak */
     const nu = (0 * -fz + -1 * fx), nv = (0 * fx + -1 * fz);
     txt('K', cx + nu * (R + 9), cy - nv * (R + 9), COL.yellow, F_TXT);

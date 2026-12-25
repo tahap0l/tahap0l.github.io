@@ -14,7 +14,7 @@ const Save = (() => {
     return {
       v: 1, gen: 0, bank: 0, lifetime: 0, up,
       sectors: SECTORS.map((s, i) => i === 0), sector: 0,
-      best: SECTORS.map(() => 0), sorties: 0, kills: 0, ev: {}
+      best: SECTORS.map(() => 0), sorties: 0, kills: 0, ev: {}, yer: {}
     };
   }
 
@@ -35,6 +35,8 @@ const Save = (() => {
     f.kills = num(o.kills, 0, 0, 1e9);
     /* etkinlikler: m madalya (0-3), b en iyi derece, n katılım */
     if (o.ev && typeof o.ev === 'object') for (const k of Object.keys(o.ev).slice(0, 60)) { const e = o.ev[k]; if (/^[a-z]{2,12}$/.test(k) && e && typeof e === 'object') f.ev[k] = { m: num(e.m, 0, 0, 3), b: clamp(Math.round((Number(e.b) || 0) * 100) / 100, 0, 1e9), n: num(e.n, 0, 0, 1e9) }; }
+    /* keşif defteri: yer → bulunduğu gün (yyyyaagg) */
+    if (o.yer && typeof o.yer === 'object') for (const k of Object.keys(o.yer).slice(0, 60)) { const g = num(o.yer[k], 0, 0, 21001231); if (/^[a-z]{2,12}$/.test(k) && g > 20200000) f.yer[k] = g; }
     return f;
   }
 

@@ -4,10 +4,12 @@
 const Prova = (() => {
   const ORDER = [1, 2, 10, 6, 9, 4, 8, 7, 3, 5]; const FILL = 'ÇĞ 08'; let step = 0, next = 0, done = false, busy = false, kicked = false, key = '';
   const stamp = () => Gfx.quality + '|' + Gfx.lite + '|' + (Save.opt.hud3 !== false);
+  /* Üç boyutlu puan yazısı ilk vuruşta oluşur: gölgelendiricisi de şimdi derlensin */
+  function score() { if (Save.opt.hud3 === false) return; const c = Gfx.camera, d = c.getWorldDirection(new THREE.Vector3()); Hud3D.popup(c.position.x + d.x * 60, c.position.y + d.y * 60, c.position.z + d.z * 60, '+1 000', 'PROVA'); }
   /* Bütün malzemelerin derlemesini başlatır, beklemez */
   function kick() {
     kicked = true; Gfx.kick(Gfx.scene); if (Forms.inScene) Gfx.kick(Forms.inScene, Forms.inCam); if (!Gfx.canDry) return;
-    Clouds.update(0.016, 'play', City.sectorIdx); Gfx.setDry(true); try { Gfx.setRefl(true); Gfx.render(0); Hud3D.dry(); } catch (e) { console.error(e); } Gfx.setDry(false); Clouds.update(0, 'menu', City.sectorIdx);
+    Clouds.update(0.016, 'play', City.sectorIdx); Gfx.setDry(true); try { Gfx.setRefl(true); Gfx.render(0); score(); Hud3D.dry(); } catch (e) { console.error(e); } Gfx.setDry(false); Clouds.update(0, 'menu', City.sectorIdx);
   }
   /* Menüde beklerken küçük parçalar halinde; derleme arka planda sürer */
   function warm() {
@@ -32,10 +34,10 @@ const Prova = (() => {
       if (!kicked || key !== stamp()) kick(); if (Gfx.canDry) await Gfx.settle((n, N) => bar && bar(0.1 + 0.6 * n / Math.max(1, N)));
       const P = Player, f0 = P.form, F0 = P.F, c0 = P.cam; if (bar) bar(0.72); Vitrin.photos(); if (bar) bar(0.78);
       Hud.visible(true); panels(true); await paint(2); look(true); await paint(2); document.body.classList.add('yari'); await paint(3); document.body.classList.remove('yari'); look(false); const bars = [...document.querySelectorAll('#flightUi .bar > i')], was = bars.map(e => e.style.getPropertyValue('--v'));
-      for (const v of [1, 0.55, 0.06]) { for (const e of panels.e) e.textContent = v === 0.55 ? 'ÇĞ 09' : FILL; for (const e of bars) e.style.setProperty('--v', v); await paint(1); } bars.forEach((e, i) => e.style.setProperty('--v', was[i]));      // değişen yazı ve dolan çubuklar: kısmi boyama ayrı bir ilk çizimdir document.body.dataset.m = 'car'; await paint(1);
-      Gfx.prime(); if (bar) bar(0.85); await paint(1);
+      for (const v of [1, 0.55, 0.06]) { for (const e of panels.e) e.textContent = v === 0.55 ? 'ÇĞ 09' : FILL; for (const e of bars) e.style.setProperty('--v', v); await paint(1); } bars.forEach((e, i) => e.style.setProperty('--v', was[i]));      /* değişen yazı ve dolan çubuklar: kısmi boyama ayrı bir ilk çizimdir */ document.body.dataset.m = 'car'; await paint(1);
+      Gfx.prime(); Defter.warm(); if (bar) bar(0.85); await paint(1);
       for (let i = 0; i < Forms.LIST.length; i++) { P.form = i; P.F = Forms.LIST[i]; try { Hud.formChange(); Hud.frame(0.016); if (i === 0) Hud3D.banner('PROVA', 'Deneme', 'info'); Hud3D.render(); } catch (e) { console.error(e); } if (i % 3 === 0) await paint(1); }
-      P.form = f0; P.F = F0; P.cam = c0; Hud3D.prime(); panels(false); await paint(2); Hud.visible(false); done = true; key = stamp(); if (bar) bar(1);
+      P.form = f0; P.F = F0; P.cam = c0; score(); Hud3D.prime(); panels(false); await paint(2); Hud.visible(false); done = true; key = stamp(); if (bar) bar(1);
     } catch (e) { console.error(e); document.body.classList.remove('yari'); look(false); panels(false); done = true; key = stamp(); }
     busy = false;
   }

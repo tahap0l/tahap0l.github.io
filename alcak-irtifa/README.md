@@ -34,6 +34,12 @@ Hangarda **Serbest dolaşma**'yı seç: düşman, görev ve takip yok, makinen h
 
 ![Gün batımında köprüde serbest dolaşma](gorseller/serbest.jpg)
 
+### Keşif defteri
+
+Şehirde, Kartal Adası'nda, denizde ve gökte bulunacak 24 yer var. Defteri **J** tuşuyla açarsın; her yerin bir ipucu yazar. Bir yeri bulunca o anın resmi deftere yapışır ve 500 puan kazanırsın. Bir sayfayı doldurmak 2.500, defteri bitirmek 10.000 puan daha getirir. Serbest dolaşırken yakındaki yerler haritada ve radarda soru işaretiyle görünür.
+
+![Keşif defterinin Kartal Adası sayfası](gorseller/defter.jpg)
+
 ## Çevrimiçi oyun
 
 Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
@@ -147,6 +153,7 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 | T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
 | Tab | Canlı 3D harita: döndür, yaklaş, bir yere tıkla, makinenle oraya ışınlan |
 | O | Fotoğraf modu |
+| J | Keşif defteri |
 | Y | Müzik istasyonunu değiştir |
 | P | Duraklat |
 

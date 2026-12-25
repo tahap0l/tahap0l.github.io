@@ -102,7 +102,7 @@ const Hud3D = (() => {
     vec2 toW(vec2 l) { float u = l.x / uSc, v = -l.y / uSc; return uQ.xy + vec2(uQ.z * v - uQ.w * u, uQ.z * u + uQ.w * v); }
     float alt(float h) { return 0.62 * (1.0 - exp(-max(h, 0.0) / 400.0)); }
     vec4 mapAt(sampler2D t, vec2 w) { return texture2D(t, (w - vec2(${MX0}.0, ${MZ0}.0)) / vec2(${MC * MW}.0, ${MC * MH}.0)); }`;
-  let rad = null, rose = null, sea = null, blds = null, cubes = null, dias = null, stalks = null, me = null, cone = null, track = null, trackKey = null, bKey = null, mapKey = '', mapRow = -1, mapData = null, bT = 0, mapTex = null; const labels = [];
+  let rad = null, rose = null, sea = null, blds = null, cubes = null, dias = null, stalks = null, me = null, cone = null, track = null, trackKey = null, bKey = null, mapKey = '', mapRow = -1, mapData = null, bT = 0, mapTex = null; const labels = [], asks = [];
   function buildRadar() {
     rad = new THREE.Group(); scene.add(rad); rose = new THREE.Group(); rad.add(rose);
     mapData = new Uint16Array(MW * MH * 4); mapTex = new THREE.DataTexture(mapData, MW, MH, THREE.RGBAFormat, THREE.HalfFloatType); mapTex.minFilter = mapTex.magFilter = THREE.LinearFilter; mapTex.wrapS = mapTex.wrapT = THREE.ClampToEdgeWrapping; mapTex.needsUpdate = true; uMap.value = mapTex;
@@ -111,6 +111,7 @@ const Hud3D = (() => {
     mesh(new THREE.TorusGeometry(1.075, 0.022, 8, 84).rotateX(Math.PI / 2).translate(0, 0.028, 0), solid(YEL, { sp: 0.5 }), rad);
     const tk = inst(new THREE.BoxGeometry(1, 1, 1), solid(WHITE), 36, rose); for (let i = 0; i < 36; i++) { const a = i * 10 * DEG, big = i % 3 === 0; _q.setFromAxisAngle(YU, -a); put(tk, Math.sin(a) * 1.045, 0.035, -Math.cos(a) * 1.045, big ? 0.02 : 0.011, 0.02, big ? 0.05 : 0.03, i % 9 === 0 ? YEL : LINE, _q); } flush(tk);
     const lm = glyphMat(YEL, INK); lm.uniforms.uSide.value = DYEL; ['K', 'D', 'G', 'B'].forEach((s, i) => { const m = mesh(textGeo(s, 0.3, 0.03).g, i ? glyphMat(LINE, INK) : lm, rad, 1); m.scale.setScalar(i ? 0.13 : 0.19); labels.push({ m, a: i * Math.PI / 2 }); });
+    for (let i = 0; i < 6; i++) { const m = mesh(textGeo('?', 0.3, 0.03).g, glyphMat(YEL, INK), rad, 1); m.scale.setScalar(0.2); m.rotation.set(-0.5, 0, 0); m.visible = false; asks.push(m); }      // keşif defterinin yakındaki yerleri
     /* deniz, ada ve sokaklar: yüksekliği haritadan okuyan kutupsal ızgara */
     const NR = 34, NA = 84, P = [], N = [], I = []; for (let i = 0; i <= NR; i++) for (let k = 0; k <= NA; k++) { const r = i / NR, a = k / NA * TAU; P.push(Math.cos(a) * r, 0, Math.sin(a) * r); N.push(0, 1, 0); } for (let i = 0; i < NR; i++) for (let k = 0; k < NA; k++) { const a = i * (NA + 1) + k, c = a + NA + 1; I.push(a, a + 1, c, c, a + 1, c + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
@@ -179,6 +180,7 @@ const Hud3D = (() => {
       const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.kind === 'oyuncu') pin(e.x, Math.max(0, e.y), e.z, 0.1, _c.set(e.col).convertLinearToSRGB(), e.K.air ? 1 : 0, true, true); else if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else if (e.kind === 'takip') pin(e.x, 0, e.z, 0.075, RED, 0, true, true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
       if (!loc(BASE.x, 2230, false) && loc(BASE.x, (BASE.z0 + BASE.z1) / 2, true)) put(cubes, LX, 0.05, LZ, 0.08, 0.08, 0.08, SKY); const m = World.S && World.S.mission; if (m && m.marks) for (const t of m.marks) if (t.alive) pin(t.x, t.y + (t.K ? t.K.h * 0.5 : 0), t.z, 0.085, YEL, 1, true, true); for (const q of Events.dots()) pin(q.x, 0, q.z, 0.05, GRN, 1, false);
     }
+    let k = 0; if (!race) for (const q of Defter.dots()) if (k < asks.length && loc(q.x, q.z, false)) { const m = asks[k++]; m.visible = true; m.position.set(LX, 0.03 + alt(Math.max(0, q.y)) + Math.sin(T * 2.4 + k) * 0.012, LZ); } for (; k < asks.length; k++) asks[k].visible = false;
     if (race) { loc(P.x, P.z, true); me.position.set(LX, 0.09 + alt(P.y), LZ); me.rotation.set(0, Math.atan2(-P.fx, -P.fz) - Math.atan2(-FX, -FZ), 0); me.scale.setScalar(0.12); cone.visible = false; }
     else { const h = 0.05 + alt(Math.max(0, P.y)); me.position.set(0, h, 0); _e.set(P.pitchDeg * DEG, 0, P.rollDeg * DEG, 'YXZ'); me.rotation.copy(_e); me.scale.setScalar(0.105); cone.visible = true; if (h > 0.09) put(stalks, 0, 0.02, 0, 0.01, h - 0.03, 0.01, WHITE); }
     me.material.uniforms.uC.value = race ? RED : WHITE; flush(cubes); flush(dias); flush(stalks);
@@ -355,7 +357,7 @@ const Hud3D = (() => {
     r.getClearColor(_cc); const ca = r.getClearAlpha(); r.setClearColor(0x000000, 0); r.autoClear = true; r.setRenderTarget(rt); r.render(scene, Gfx.camera); r.setClearColor(_cc, ca); r.autoClear = false; blit.uniforms.tSrc.value = rt.texture; Gfx.pass(blit, null); r.autoClear = ac; r.shadowMap.autoUpdate = sh;
   }
   /* Menüde boş karelerde harfleri ve radar haritasını önceden hazırla */
-  const WARM = [...'0123456789+×%/:.,- ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ']; let wi = 0;
+  const WARM = [...'0123456789+×%/:.,-? ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ']; let wi = 0;
   let kicked = false;
   /* Göstergelerin malzemeleri de uçuşa geçmeden derlensin */
   function kick() { kicked = true; if (!built || bad) return; const r = Gfx.renderer, ms = Gfx.q.msaa; if (!ms) { Gfx.kick(scene, Gfx.camera, null); return; } const t = new THREE.WebGLRenderTarget(4, 4, { samples: 2, depthBuffer: true }); Gfx.kick(scene, Gfx.camera, t); t.dispose(); void r; }

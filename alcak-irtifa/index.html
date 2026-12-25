@@ -416,6 +416,12 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 .tab svg { width: 38px; height: 16px; fill: currentColor; } .tab canvas { width: 59px; height: 26px; margin: -3px -3px -1px; } .tab.sel canvas { filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
 .tab span { font: 700 12.5px/1.05 var(--f-display); letter-spacing: .04em; white-space: nowrap; }
 .tab.sel { background: var(--tabela); color: #111; border-color: var(--tabela); }
+.tabs.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tabs.four .tab { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 9px 11px 7px; } .tabs.four .tab span { font-size: 15px; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; } .tabs.four .tab i { font-style: normal; font-size: 13px; font-weight: 700; }
+#dfSum { font-weight: 700; color: var(--tabela); } #dfNote { margin: 0; } #dfList { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.df { display: grid; grid-template-rows: auto 1fr; background: var(--asfalt-2); border-radius: var(--r); overflow: hidden; } .df-p { aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: repeating-linear-gradient(135deg, #1a1d21 0 11px, #20242a 11px 22px); } .df-p b { font: 900 46px/1 var(--f-display); color: rgba(255,201,20,.38); }
+.df.on .df-p { margin: 7px 7px 0; padding: 5px 5px 12px; background: var(--cizgi); aspect-ratio: auto; } .df.on:nth-child(odd) .df-p { transform: rotate(-.7deg); } .df.on:nth-child(even) .df-p { transform: rotate(.6deg); } .df-p img, .df-p canvas { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; } .df.on .df-p b { width: 100%; aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--tabela); color: #111; }
+.df-t { display: grid; gap: 3px; align-content: start; padding: 8px 11px 10px; } .df-t b { font: 700 16.5px/1.05 var(--f-display); letter-spacing: .05em; color: var(--cizgi); } .df.on .df-t b { color: var(--tabela); } .df-t span { font-size: 13px; line-height: 1.25; color: #b4bac1; }
+@media (max-width: 760px) { #dfList { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } .tabs.four .tab { display: grid; justify-items: center; justify-content: stretch; gap: 1px; padding: 7px 4px 5px; } .tabs.four .tab span { font-size: clamp(10px, 2.9vw, 12.5px); letter-spacing: 0; max-width: 100%; } .df-t { padding: 7px 8px 8px; } .df-t b { font-size: 14.5px; } .df-t span { font-size: 12.5px; } }
 .tabs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tabs.two .tab { justify-items: center; padding: 10px 8px 8px; } .tabs.two .tab span { font-size: 15.5px; letter-spacing: .08em; }
 /* direksiyonun geri tepmesi */
 .card.long.ffw { width: min(1080px, 100%); }
@@ -813,6 +819,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
         <button id="btnPauseFree" class="btn" type="button">Serbest dolaşmaya geç</button>
         <button id="btnPauseEvents" class="btn" type="button">Etkinlikler</button>
+        <button id="btnPauseBook" class="btn" type="button">Keşif defteri</button>
         <button id="btnPauseOnline" class="btn" type="button">Çevrimiçi</button>
         <button id="btnEvAgain" class="btn" type="button" hidden>Yeniden başlat</button>
         <button id="btnEvQuit" class="btn" type="button" hidden>Etkinliği bırak</button>
@@ -856,7 +863,17 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
       <div class="ev-head"><h2>ETKİNLİKLER</h2><span id="evSum" class="num"></span></div>
       <p class="dim">Haritada sarı ışık sütunlarına girip Enter tuşuyla da başlatabilirsin. Etkinliğe uygun makine kendiliğinden gelir.</p>
       <div id="evList"></div>
-      <div class="row end"><button id="evAll" class="btn" type="button" hidden>Bütün etkinlikler</button><button id="btnEventsClose" class="btn-dir" type="button">Kapat</button></div>
+      <div class="row end"><button id="btnEvBook" class="btn" type="button">Keşif defteri</button><button id="evAll" class="btn" type="button" hidden>Bütün etkinlikler</button><button id="btnEventsClose" class="btn-dir" type="button">Kapat</button></div>
+    </div>
+  </div>
+
+  <div id="panelDefter" class="overlay scrim" hidden>
+    <div class="card long wide">
+      <div class="ev-head"><h2>KEŞİF DEFTERİ</h2><span id="dfSum" class="num"></span></div>
+      <p class="dim" id="dfNote"></p>
+      <div id="dfTabs" class="tabs four" role="group" aria-label="Defterin sayfaları"></div>
+      <div id="dfList"></div>
+      <div class="row end"><button id="btnDefterClose" class="btn-dir" type="button">Kapat</button></div>
     </div>
   </div>
 
@@ -878,7 +895,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <div id="onList" class="oda-l"></div>
       </div>
       <p id="onNote" role="status"></p>
-      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla değiştirirsin. Yıkılan bina herkes için yıkılır. Yarışa herkes çağırabilir; boş yerleri yapay sürücüler doldurur. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
+      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla ve - tuşuyla değiştirirsin. Yıkılan bina herkes için yıkılır. Yarışa herkes çağırabilir; boş yerleri yapay sürücüler doldurur. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
       <div class="row end"><button id="onCancel" class="btn" type="button" hidden>Vazgeç</button><button id="btnOnlineClose" class="btn-dir" type="button">Kapat</button></div>
     </div>
   </div>
@@ -1002,70 +1019,71 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12252248"></script>
-<script src="js/config.js?v=12252248"></script>
-<script src="js/save.js?v=12252248"></script>
-<script src="js/audio.js?v=12252248"></script>
-<script src="js/sky.js?v=12252248"></script>
-<script src="js/gfx.js?v=12252248"></script>
-<script src="js/clouds.js?v=12252248"></script>
-<script src="js/mats.js?v=12252248"></script>
-<script src="js/textures.js?v=12252248"></script>
-<script src="js/effects.js?v=12252248"></script>
-<script src="js/sea.js?v=12252248"></script>
-<script src="js/deep.js?v=12252248"></script>
-<script src="js/scatter.js?v=12252248"></script>
-<script src="js/wreck.js?v=12252248"></script>
-<script src="js/ramps.js?v=12252248"></script>
-<script src="js/city.js?v=12252248"></script>
-<script src="js/terrain.js?v=12252248"></script>
-<script src="js/trackside.js?v=12252248"></script>
-<script src="js/models.js?v=12252248"></script>
-<script src="js/jet.js?v=12252248"></script>
-<script src="js/base.js?v=12252248"></script>
-<script src="js/world.js?v=12252248"></script>
-<script src="js/input.js?v=12252248"></script>
-<script src="js/titre.js?v=12252248"></script>
-<script src="js/ffb.js?v=12252248"></script>
-<script src="js/pads.js?v=12252248"></script>
-<script src="js/veh.js?v=12252248"></script>
-<script src="js/dash.js?v=12252248"></script>
-<script src="js/trim.js?v=12252248"></script>
-<script src="js/forms.js?v=12252248"></script>
-<script src="js/cockpit.js?v=12252248"></script>
-<script src="js/car.js?v=12252248"></script>
-<script src="js/tank.js?v=12252248"></script>
-<script src="js/boat.js?v=12252248"></script>
-<script src="js/mech.js?v=12252248"></script>
-<script src="js/archer.js?v=12252248"></script>
-<script src="js/dragon.js?v=12252248"></script>
-<script src="js/ufo.js?v=12252248"></script>
-<script src="js/heli.js?v=12252248"></script>
-<script src="js/weather.js?v=12252248"></script>
-<script src="js/traffic.js?v=12252248"></script>
-<script src="js/chase.js?v=12252248"></script>
-<script src="js/twister.js?v=12252248"></script>
-<script src="js/colossus.js?v=12252248"></script>
-<script src="js/race.js?v=12252248"></script>
-<script src="js/relay.js?v=12252248"></script>
-<script src="js/events.js?v=12252248"></script>
-<script src="js/music.js?v=12252248"></script>
-<script src="js/photo.js?v=12252248"></script>
-<script src="js/map.js?v=12252248"></script>
-<script src="js/player.js?v=12252248"></script>
-<script src="js/vitrin.js?v=12252248"></script>
-<script src="js/net.js?v=12252248"></script>
-<script src="js/twin.js?v=12252248"></script>
-<script src="js/online.js?v=12252248"></script>
-<script src="js/sprint.js?v=12252248"></script>
-<script src="js/lobby.js?v=12252248"></script>
-<script src="js/hud3d.js?v=12252248"></script>
-<script src="js/garage.js?v=12252248"></script>
-<script src="js/panels.js?v=12252248"></script>
-<script src="js/cizim.js?v=12252248"></script>
-<script src="js/hud.js?v=12252248"></script>
-<script src="js/ui.js?v=12252248"></script>
-<script src="js/prova.js?v=12252248"></script>
-<script src="js/main.js?v=12252248"></script>
+<script src="js/util.js?v=12252350"></script>
+<script src="js/config.js?v=12252350"></script>
+<script src="js/save.js?v=12252350"></script>
+<script src="js/audio.js?v=12252350"></script>
+<script src="js/sky.js?v=12252350"></script>
+<script src="js/gfx.js?v=12252350"></script>
+<script src="js/clouds.js?v=12252350"></script>
+<script src="js/mats.js?v=12252350"></script>
+<script src="js/textures.js?v=12252350"></script>
+<script src="js/effects.js?v=12252350"></script>
+<script src="js/sea.js?v=12252350"></script>
+<script src="js/deep.js?v=12252350"></script>
+<script src="js/scatter.js?v=12252350"></script>
+<script src="js/wreck.js?v=12252350"></script>
+<script src="js/ramps.js?v=12252350"></script>
+<script src="js/city.js?v=12252350"></script>
+<script src="js/terrain.js?v=12252350"></script>
+<script src="js/trackside.js?v=12252350"></script>
+<script src="js/models.js?v=12252350"></script>
+<script src="js/jet.js?v=12252350"></script>
+<script src="js/base.js?v=12252350"></script>
+<script src="js/world.js?v=12252350"></script>
+<script src="js/input.js?v=12252350"></script>
+<script src="js/titre.js?v=12252350"></script>
+<script src="js/ffb.js?v=12252350"></script>
+<script src="js/pads.js?v=12252350"></script>
+<script src="js/veh.js?v=12252350"></script>
+<script src="js/dash.js?v=12252350"></script>
+<script src="js/trim.js?v=12252350"></script>
+<script src="js/forms.js?v=12252350"></script>
+<script src="js/cockpit.js?v=12252350"></script>
+<script src="js/car.js?v=12252350"></script>
+<script src="js/tank.js?v=12252350"></script>
+<script src="js/boat.js?v=12252350"></script>
+<script src="js/mech.js?v=12252350"></script>
+<script src="js/archer.js?v=12252350"></script>
+<script src="js/dragon.js?v=12252350"></script>
+<script src="js/ufo.js?v=12252350"></script>
+<script src="js/heli.js?v=12252350"></script>
+<script src="js/weather.js?v=12252350"></script>
+<script src="js/traffic.js?v=12252350"></script>
+<script src="js/chase.js?v=12252350"></script>
+<script src="js/twister.js?v=12252350"></script>
+<script src="js/colossus.js?v=12252350"></script>
+<script src="js/race.js?v=12252350"></script>
+<script src="js/relay.js?v=12252350"></script>
+<script src="js/events.js?v=12252350"></script>
+<script src="js/music.js?v=12252350"></script>
+<script src="js/photo.js?v=12252350"></script>
+<script src="js/map.js?v=12252350"></script>
+<script src="js/player.js?v=12252350"></script>
+<script src="js/vitrin.js?v=12252350"></script>
+<script src="js/net.js?v=12252350"></script>
+<script src="js/twin.js?v=12252350"></script>
+<script src="js/online.js?v=12252350"></script>
+<script src="js/sprint.js?v=12252350"></script>
+<script src="js/lobby.js?v=12252350"></script>
+<script src="js/hud3d.js?v=12252350"></script>
+<script src="js/garage.js?v=12252350"></script>
+<script src="js/panels.js?v=12252350"></script>
+<script src="js/defter.js?v=12252350"></script>
+<script src="js/cizim.js?v=12252350"></script>
+<script src="js/hud.js?v=12252350"></script>
+<script src="js/ui.js?v=12252350"></script>
+<script src="js/prova.js?v=12252350"></script>
+<script src="js/main.js?v=12252350"></script>
 </body>
 </html>

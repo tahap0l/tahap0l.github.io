@@ -182,6 +182,11 @@ const Game = (() => {
   }
   function photo() { return side('photo', Photo); }
   function map() { return side('map', MapView); }
+  /* Keşif defteri: oyundan J ile açılır, kapanınca kaldığı yerden sürer */
+  function book() {
+    if (!byId('panelDefter').hidden) { UI.closePanel(); eventsClosed(); return; } if (UI.panelOpen || !['play', 'paused', 'menu'].includes(state)) return;
+    Sfx.init(); Sfx.ui(); if (state === 'play') { state = 'pick'; leave(); hush(); } UI.panel('panelDefter');
+  }
 
   /* ---------------- etkinlikler ---------------- */
   /* Menüden, oyundan, duraklatmadan ya da sonuç ekranından başlar; şehir yalnızca gerekiyorsa yeniden kurulur */
@@ -301,7 +306,7 @@ const Game = (() => {
 
     Online.frame(); Music.tick(raw); if (Input.take('radio') && state === 'play') Music.cycle();
     if (Input.take('mute')) toggleMute();
-    if (Input.take('photo')) photo(); if (Input.take('map')) map();
+    if (Input.take('photo')) photo(); if (Input.take('map')) map(); if (Input.take('book')) book();
     if (Input.take('pause')) {
       if (state === 'photo') photo(); else if (state === 'map') map(); else
       if (UI.panelOpen) { UI.closePanel(); eventsClosed(); }
@@ -314,7 +319,7 @@ const Game = (() => {
       dt *= Events.pace(); Player.update(dt); Events.tick(dt, rt); Online.tick(dt);
       World.update(dt); Chase.update(dt); Traffic.update(dt); Twister.update(dt);
       City.update(dt); Fx.update(dt); Gfx.tick(dt);
-      Player.camera(dt); Events.cam(rt); MapView.fall(rt);
+      Player.camera(dt); Events.cam(rt); MapView.fall(rt); if (state === 'play') Defter.tick(rt);
     } else if (state === 'menu') {
       Player.menuUpdate(dt);
       World.update(dt);
@@ -338,14 +343,14 @@ const Game = (() => {
     if (state === 'photo') { Photo.tick(raw); Weather.still(); } else { Weather.update(dt, state === 'play' || state === 'evend'); Player.visuals(Gfx.time, dt); }
     Deep.update(dt); Online.draw(dt); World.draw(); Traffic.draw(); Race.draw(Gfx.time); Chase.draw(Gfx.time);
     sunFocus(); lens(); Clouds.update(dt, state, City.sectorIdx);
-    Gfx.render(raw);
+    Gfx.render(raw); if (state === 'play') Defter.snap(); else if (state !== 'evend') Defter.idle(raw);
     if (state === 'play') Hud.frame(dt); else if (state !== 'evend') Vitrin.tilt(raw);
     if (state === 'play' || state === 'paused' || state === 'pick') Hud3D.render(); else if (state === 'evend') Hud3D.ceremony(raw); else if (state === 'menu') Prova.warm();
     autoQuality(raw);
   }
 
   /* Yüklenirken dönen ipuçları; ilk açılışta önce neden beklendiği yazar */
-  const TIPS = ['1’den 0’a kadar olan tuşlar seni anında başka bir makineye geçirir.', 'Bulutun içine girersen düşman seni göremez.', 'Tab haritayı açar. Bir yere tıkla, makinenle oraya ışınlan.', 'O tuşu oyunu dondurur; fotoğrafını çek.', 'Ön lastikler kayınca direksiyonu biraz topla, araba yeniden tutunur.', 'T saati, N havayı değiştirir.', 'Serbest dolaşmada düşman ve hasar yoktur. Hangarda ya da duraklatınca seçebilirsin.', 'İnce kule devrilirken çarptığı binayı da sürükler.', 'Direksiyonun geri tepmesini Ayarlar’dan açıp güçlendirebilirsin.', 'Peşine takipçi düştüyse kimse görmezken başka bir makineye dönüş; seni tanımazlar.'];
+  const TIPS = ['1’den 0’a kadar olan tuşlar seni anında başka bir makineye geçirir.', 'Bulutun içine girersen düşman seni göremez.', 'Tab haritayı açar. Bir yere tıkla, makinenle oraya ışınlan.', 'O tuşu oyunu dondurur; fotoğrafını çek.', 'Ön lastikler kayınca direksiyonu biraz topla, araba yeniden tutunur.', 'T saati, N havayı değiştirir.', 'Serbest dolaşmada düşman ve hasar yoktur. Hangarda ya da duraklatınca seçebilirsin.', 'İnce kule devrilirken çarptığı binayı da sürükler.', 'Direksiyonun geri tepmesini Ayarlar’dan açıp güçlendirebilirsin.', 'Peşine takipçi düştüyse kimse görmezken başka bir makineye dönüş; seni tanımazlar.', 'J keşif defterini açar: şehirde, adada, denizde ve gökte bulunacak 24 yer var.'];
   let tipI = -1, tipT = 0;
   function tips(first) { const el = byId('loadTip'); if (tipI < 0) tipI = Math.floor(Math.random() * TIPS.length); el.textContent = first ? 'İlk açılışta gölgelendiriciler bir kez hazırlanır. Sonraki açılışlar daha hızlıdır.' : TIPS[tipI]; tipT = setInterval(() => { tipI = (tipI + 1) % TIPS.length; el.textContent = TIPS[tipI]; }, 4200); }
 
@@ -437,9 +442,9 @@ const Game = (() => {
   } else start((hot && hot.data) || {});
 
   return {
-    veil, event, online, photo, map, free, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
+    veil, event, online, photo, map, book, free, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
     get state() { return state; }, get fps() { return fps; }, get auto() { return auto; }
   };
 })();
 
-window.__ai = { Net, Twin, Online, Sprint, Lobby, Chase, Twister, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Defter, Net, Twin, Online, Sprint, Lobby, Chase, Twister, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

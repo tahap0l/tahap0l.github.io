@@ -150,7 +150,7 @@ const UI = (() => {
   function panel(id) {
     if (openPanel) $(openPanel).hidden = true; else lastFocus = document.activeElement;
     openPanel = id;
-    if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') { Panels.pads(); brakeText(); } else if (id === 'panelEvents') Events.pick(evOnly); else if (id === 'panelOnline') Lobby.sync();
+    if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') { Panels.pads(); brakeText(); } else if (id === 'panelEvents') { Events.pick(evOnly); $('btnEvBook').textContent = Defter.label(); } else if (id === 'panelDefter') Defter.render(); else if (id === 'panelOnline') Lobby.sync();
     $(id).hidden = false;
     const b = $(id).querySelector('.btn-dir');
     focusOn(b);
@@ -177,7 +177,7 @@ const UI = (() => {
   function showPause() {
     const S = World.S, ev = Events.on; const on = Online.on; $('btnEvAgain').hidden = !ev || on; $('btnEvQuit').hidden = !ev; $('btnEvQuit').textContent = on ? 'Yarıştan çık' : 'Etkinliği bırak'; $('btnQuit').hidden = ev && !on; $('btnPauseEvents').hidden = ev || on; $('btnQuit').textContent = on ? 'Odadan ayrıl' : World.free ? 'Hangara dön' : 'Sortiyi bitir'; $('btnPauseFree').hidden = ev || on; $('btnPauseFree').textContent = World.free ? 'Sortiye dön' : 'Serbest dolaşmaya geç'; $('btnPauseOnline').hidden = ev && !on; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
     $('pauseInfo').textContent = on && ev ? 'Yarış ötekiler için sürüyor. Çıkarsan şehre, düelloya dönersin.' : on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : World.free ? 'Serbest dolaşma: düşman ve hasar yok, cephane ve nitro bitmez. Drift ve uçuş puanları kasana yazılır, yıkım puan kazandırmaz.' : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
-    $('pause').hidden = false;
+    $('btnPauseBook').textContent = Defter.label(); $('pause').hidden = false;
     focusOn('btnResume');
   }
 
@@ -199,7 +199,7 @@ const UI = (() => {
   }
 
   function hideAll() {
-    for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents', 'panelOnline']) $(id).hidden = true;
+    for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents', 'panelOnline', 'panelDefter']) $(id).hidden = true;
     openPanel = null;
   }
 
@@ -222,7 +222,7 @@ const UI = (() => {
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
     $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel); $('btnFfOpen').addEventListener('click', () => { Sfx.ui(); panel('panelPads'); });
-    Lobby.init(panel, closePanel); Garage.init(); Vitrin.init(); Panels.init();
+    Lobby.init(panel, closePanel); Garage.init(); Vitrin.init(); Panels.init(); Defter.init();
     $('btnPauseControls').addEventListener('click', () => panel('panelControls'));
     $('btnPauseSettings').addEventListener('click', () => panel('panelSettings'));
     $('btnControlsClose').addEventListener('click', closePanel);
@@ -274,7 +274,7 @@ const UI = (() => {
         return;
       }
       disarmReset();
-      Save.reset();
+      Save.reset(); Defter.forget();
       closePanel();
       Game.afterReset();
     });
