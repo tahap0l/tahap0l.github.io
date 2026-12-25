@@ -326,18 +326,18 @@ const City = (() => {
     if (x0 < b.x0) b.x0 = x0; if (x1 > b.x1) b.x1 = x1; if (z0 < b.z0) b.z0 = z0; if (z1 > b.z1) b.z1 = z1;
     if (h > b.h) b.h = h; if (area > b.area) b.area = area;
   }
-  const mark = (b, key, fn) => { const g = gb(b.chunk, key), v0 = g.n, i0 = g.idx.length; fn(g); if (g.n > v0) b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.idx.length - i0 }); };
+  const mark = (b, key, fn) => { const g = gb(b.chunk, key), v0 = g.n, i0 = g.ni; fn(g); if (g.n > v0) b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.ni - i0 }); };
   const tintOf = (sty) => rng.pick(TINT[STY_TINT[sty]]);
 
   /* Tek cephe yüzü. face: 0 güney(+z) 1 kuzey(−z) 2 doğu(+x) 3 batı(−x). Pencere hücreleri duvara ortalanır */
   function face(b, f, x0, z0, x1, z1, y0, y1, sty, t) {
-    const g = gb(b.chunk, 'fac'), v0 = g.n, i0 = g.idx.length, s = Mats.STYLES[sty], w = f < 2 ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(w / s.cw)), m = (w - n * s.cw) / 2;
+    const g = gb(b.chunk, 'fac'), v0 = g.n, i0 = g.ni, s = Mats.STYLES[sty], w = f < 2 ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(w / s.cw)), m = (w - n * s.cw) / 2;
     const u0 = rng.int(1, 140) * s.cw - m, v = rng.int(0, 60) * s.ch, u1 = u0 + w, v1 = v + y1 - y0;
     if (f === 0) g.quad(x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0, 0, 1, u0, v, u1, v1, t[0], t[1], t[2], sty);
     else if (f === 1) g.quad(x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0, 0, -1, u0, v, u1, v1, t[0], t[1], t[2], sty);
     else if (f === 2) g.quad(x1, y0, z1, x1, y0, z0, x1, y1, z0, x1, y1, z1, 1, 0, 0, u0, v, u1, v1, t[0], t[1], t[2], sty);
     else g.quad(x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, -1, 0, 0, u0, v, u1, v1, t[0], t[1], t[2], sty);
-    b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.idx.length - i0 });
+    b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.ni - i0 });
   }
   /* Çatı kenarı/kat silmesi: duvardan taşan halka. Döner: yok */
   function ring(b, x0, z0, x1, z1, yb, yt, out, th, c, lay, bottom, key) {
@@ -375,9 +375,9 @@ const City = (() => {
   }
   /* Çokgen gövde (yuvarlak ya da köşeli kule): pts dışa bakan sırada [x,z] */
   function poly(b, pts, y0, y1, sty, t, o) {
-    o = o || {}; const s = Mats.STYLES[sty], g = gb(b.chunk, 'fac'), v0 = g.n, i0 = g.idx.length, n = pts.length; let u = rng.int(1, 100) * s.cw; const v = rng.int(0, 60) * s.ch;
+    o = o || {}; const s = Mats.STYLES[sty], g = gb(b.chunk, 'fac'), v0 = g.n, i0 = g.ni, n = pts.length; let u = rng.int(1, 100) * s.cw; const v = rng.int(0, 60) * s.ch;
     for (let i = 0; i < n; i++) { const a = pts[i], c = pts[(i + 1) % n], w = Math.hypot(c[0] - a[0], c[1] - a[1]), k = Math.max(1, Math.round(w / s.cw)) * s.cw; g.quad(a[0], y0, a[1], c[0], y0, c[1], c[0], y1, c[1], a[0], y1, a[1], -(c[1] - a[1]) / w, 0, (c[0] - a[0]) / w, u, v, u + k, v + y1 - y0, t[0], t[1], t[2], sty); u += k; }
-    b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.idx.length - i0 });
+    b.parts.push({ g, v0, n: g.n - v0, i0, ni: g.ni - i0 });
     let cx = 0, cz = 0, mx = 0; for (const p of pts) { cx += p[0] / n; cz += p[1] / n; } for (const p of pts) mx = Math.max(mx, Math.hypot(p[0] - cx, p[1] - cz));
     mark(b, 'w', (w) => { for (let i = 0; i < n; i++) { const a = pts[i], c = pts[(i + 1) % n], e = 0.96, q = (p) => [cx + (p[0] - cx) * e, cz + (p[1] - cz) * e], ia = q(a), ic = q(c); flat(w, a[0], a[1], c[0], c[1], cx, cz, cx, cz, y1, C.one, L.GRAVEL); vwall(w, a[0], a[1], c[0], c[1], y1, y1 + 1.2, o.pc || t, L.PANEL); vwall(w, ic[0], ic[1], ia[0], ia[1], y1, y1 + 1.2, o.pc || t, L.PANEL); flat(w, a[0], a[1], c[0], c[1], ic[0], ic[1], ia[0], ia[1], y1 + 1.2, o.pc || t, L.PANEL); } });
     const r = mx * 0.86; b.round = pts; addCollider(b, cx - r, y0, cz - r, cx + r, y1, cz + r); ext(b, cx - mx, cz - mx, cx + mx, cz + mx, y1, mx * mx * 3); if (!b.tint) b.tint = t;
@@ -963,7 +963,7 @@ const City = (() => {
   /* Küçük engeller (direk, ağaç): 30 m'lik ızgara */
   let smashGrid = new Map();
   function buildSmash() { smashGrid = new Map(); for (const s of smash) { const k = Math.floor(s.x / 30) * 4096 + Math.floor(s.z / 30); let a = smashGrid.get(k); if (!a) { a = []; smashGrid.set(k, a); } a.push(s); } }
-  function smashNear(x, z, r, fn) { const i0 = Math.floor((x - r) / 30), i1 = Math.floor((x + r) / 30), j0 = Math.floor((z - r) / 30), j1 = Math.floor((z + r) / 30); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = smashGrid.get(i * 4096 + j); if (a) for (const s of a) { const dx = s.x - x, dz = s.z - z; if (dx * dx + dz * dz < (r + s.r) * (r + s.r)) fn(s); } } }
+  function smashNear(x, z, r, fn) { if (!(Math.abs(x) < 3e4 && Math.abs(z) < 3e4)) return; const i0 = Math.floor((x - r) / 30), i1 = Math.floor((x + r) / 30), j0 = Math.floor((z - r) / 30), j1 = Math.floor((z + r) / 30); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = smashGrid.get(i * 4096 + j); if (a) for (const s of a) { const dx = s.x - x, dz = s.z - z; if (dx * dx + dz * dz < (r + s.r) * (r + s.r)) fn(s); } } }
 
   /* Sokak karanlığı için yükseklik haritası */
   function bakeAmbient() {

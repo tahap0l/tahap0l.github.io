@@ -172,7 +172,7 @@ const Terrain = (() => {
   function rails() {
     const p = main, n = p.n; geo.rail = []; for (const s of [0, 1]) { const sg = s ? 1 : -1, F = new Uint8Array(n); for (let i = 0; i < n; i++) { const rx = -p.tz[i], rz = p.tx[i], d = sg * (W + 17), h = ground(p.x[i] + rx * d, p.z[i] + rz * d); if (h < p.y[i] - 1.9 || (Math.abs(p.k[i]) > 0.0068 && p.k[i] * sg < 0)) F[i] = 1; const q = near(link, p.x[i], p.z[i], Q); if (q && p.x[i] < 2330 && Math.abs(p.z[i]) < 26 && !s) F[i] = 2; }
       const A = p.rail[s]; for (let i = 0; i < n; i++) { let on = 0, no = 0; for (let k = -5; k <= 5; k++) { const v = F[(i + k + n) % n]; if (v === 1) on++; if (v === 2 && Math.abs(k) < 1) no = 1; } A[i] = on > 0 && !no ? 1 : 0; if (typeof Trackside !== 'undefined' && Trackside.inGallery(i)) A[i] = 1; } }
-    const g = new GeoBuilder(false), c = lin('#aeb5b9'), PR = [[0, 0.40], [0.06, 0.47], [0.0, 0.56], [0.06, 0.65], [0, 0.72]], pst = []; let cnt = 0; const flush = () => { if (g.n) geo.rail.push(g.build(false)); g.pos = []; g.nor = []; g.uv = []; g.col = []; g.idx = []; g.n = 0; };
+    const g = new GeoBuilder(false), c = lin('#aeb5b9'), PR = [[0, 0.40], [0.06, 0.47], [0.0, 0.56], [0.06, 0.65], [0, 0.72]], pst = []; let cnt = 0; const flush = () => { if (g.n) geo.rail.push(g.build(false)); g.clear(); };
     for (let i = 0; i < n; i++) { const j = (i + 1) % n; for (const s of [0, 1]) { if (!p.rail[s][i]) continue; const sg = s ? 1 : -1, P = (q, o, h) => { const rx = -p.tz[q], rz = p.tx[q], d = sg * (RAIL - o); return [p.x[q] + rx * d, p.y[q] - clamp(d, -W - 1, W + 1) * Math.tan(p.b[q]) + h, p.z[q] + rz * d]; };
           if (p.rail[s][j]) for (let k = 0; k < 4; k++) { const a = P(i, PR[k][0], PR[k][1]), b = P(j, PR[k][0], PR[k][1]), e = P(j, PR[k + 1][0], PR[k + 1][1]), f = P(i, PR[k + 1][0], PR[k + 1][1]), nx = p.tz[i] * sg, nz = -p.tx[i] * sg, ny = k % 2 ? 0.55 : -0.35, l = Math.hypot(nx, ny, nz); g.quad(...a, ...b, ...e, ...f, nx / l, ny / l, nz / l, 0, 0, 1, 1, c[0], c[1], c[2]); }
           const b = P(i, -0.05, 0); pst.push({ x: b[0], y: b[1] - 0.3, z: b[2], yaw: Math.atan2(-p.tx[i], -p.tz[i]), r: (cnt++ % 3) === 0 }); }
@@ -205,9 +205,8 @@ const Terrain = (() => {
   /* Noktalardan geçen yuvarlak halat (x artan sırada) */
   function tube(b, P, r, n, c) {
     const o = b.n; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], e = P[Math.min(P.length - 1, i + 1)], dx = e[0] - a[0], dy = e[1] - a[1], l = Math.hypot(dx, dy) || 1;
-      for (let k = 0; k < n; k++) { const t = k / n * TAU, cs = Math.cos(t), nx = -dy / l * cs, ny = dx / l * cs, nz = Math.sin(t); b.pos.push(p[0] + nx * r, p[1] + ny * r, p[2] + nz * r); b.nor.push(nx, ny, nz); b.uv.push(0, 0); b.col.push(c[0], c[1], c[2]); if (b.glow) b.glow.push(0); }
-      if (i) for (let k = 0; k < n; k++) { const q = o + (i - 1) * n + k, w = o + (i - 1) * n + (k + 1) % n; b.idx.push(q, w, q + n, w, w + n, q + n); } });
-    b.n += P.length * n;
+      for (let k = 0; k < n; k++) { const t = k / n * TAU, cs = Math.cos(t), nx = -dy / l * cs, ny = dx / l * cs, nz = Math.sin(t); b.vert(p[0] + nx * r, p[1] + ny * r, p[2] + nz * r, nx, ny, nz, 0, 0, c[0], c[1], c[2], 0); }
+      if (i) for (let k = 0; k < n; k++) { const q = o + (i - 1) * n + k, w = o + (i - 1) * n + (k + 1) % n; b.tri(q, w, q + n); b.tri(w, w + n, q + n); } });
   }
   /* x–y düzlemindeki dışbükey kesiti z boyunca uzatır */
   function extr(b, P, z0, z1, c, lay) {

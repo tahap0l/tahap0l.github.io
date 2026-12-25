@@ -45,7 +45,7 @@ const World = (() => {
   function newSortie() {
     return {
       score: 0, kills: {}, killCount: 0, threat: 1, combo: 0, comboT: 0, bestCombo: 0,
-      quiet: false, mission: null, missionIdx: 0, missionsDone: 0, missionGap: 3.5, lastMission: '',
+      quiet: false, free: false, mission: null, missionIdx: 0, missionsDone: 0, missionGap: 3.5, lastMission: '',
       time: 0, focus: null, focusB: null, focusT: 0, startBank: Save.data.bank
     };
   }
@@ -101,6 +101,9 @@ const World = (() => {
   function raze(b, px, pz, gen, who) {
     if (!b || !b.alive) return; b.push = { x: px, z: pz, gen: gen || 0 }; b.far = who || {}; if (!City.hurt(b, 1e9)) return; const d = playerDist(b.cx, b.cz); Sfx.collapse(d); Fx.explosion(b.cx, Math.min(b.h * 0.5, 40), b.cz, 2.4); if (d < 500) Player.shake(clamp(120 / (d + 60), 0, 1)); if (S && S.focusB === b) S.focusB = null;
   }
+
+  /* Hortumun hasarı: puan yazılmaz; bina yıkılırsa odadakiler de öğrenir */
+  function gale(b, dmg, px, pz, who) { if (!b || !b.alive || GH) return; if (b.hp > dmg) { City.hurt(b, dmg); if (Online.on) Online.dent(b, dmg); return; } raze(b, px, pz, 0, who); if (Online.on) Online.fell(b); }
 
   /* Doğru parçasının çarptığı en yakın hedef. extra: yarıçapa eklenen pay */
   let hitS = 0;
@@ -305,20 +308,25 @@ const World = (() => {
     return 0;
   }
 
-  function begin(isActive) {
+  /* Serbest dolaşma: S.free sorti boyunca (etkinlikte de) durur; calm: şu anda düşman, hasar ve cephane sınırı yok */
+  const calm = () => !!(S && S.free && active && !Events.on);
+  function lend(v) { v = !!v; if (Save.lend === v) return; Save.lend = v; if (active) Player.refit(); }      // satın alınmamış silahlar da takılı gelir
+  /* Sorti sürerken tehditsiz dolaşmaya geçiş ve geri dönüş */
+  function roam(v) { v = !!v; if (!S || S.free === v) return; S.free = v; if (!active || Events.on) return; Twister.reset(); wake(); }
+  function begin(isActive, free) {
     init();
-    clear();
+    clear(); Twister.reset();
     Fx.reset();
     active = !!isActive;
     sector = SECTORS[City.sectorIdx] || SECTORS[0]; diff = sector.diff;
-    S = newSortie();
+    S = newSortie(); S.free = active && !!(free === undefined ? Save.opt.free : free);
     Models.setFill(Gfx.preset.planeFill);
-    populate();
+    lend(S.free); if (S.free) S.quiet = true; else populate();
   }
   /* Etkinlik: hedefler ve görevler çekilir, meydan boş kalır */
-  function quiet() { clear(); S.quiet = true; S.mission = null; S.combo = 0; S.comboT = 0; S.focus = S.focusB = null; }
+  function quiet() { clear(); S.quiet = true; lend(false); S.mission = null; S.combo = 0; S.comboT = 0; S.focus = S.focusB = null; }
   /* Etkinlikten sonra şehir yeniden dolar; puan ve tehdit seviyesi korunur */
-  function wake() { clear(); S.quiet = false; S.mission = null; S.missionGap = 4; populate(); }
+  function wake() { clear(); S.quiet = S.free; lend(S.free); S.mission = null; S.missionGap = 4; if (!S.free) populate(); }
   function populate() {
     const wasActive = active;
     active = false;                       // ilk yerleşim oyuncudan bağımsız, tüm şehre yayılır
@@ -359,6 +367,7 @@ const World = (() => {
   }
 
   function award(base, x, y, z, label) {
+    if (calm()) return 0;
     S.combo = S.comboT > 0 ? S.combo + 1 : 1;
     S.comboT = 5;
     if (S.combo > S.bestCombo) S.bestCombo = S.combo;
@@ -375,6 +384,7 @@ const World = (() => {
   function points(pts) { if (S && active && !GH) addPoints(pts); }
 
   function countKill(kind) {
+    if (calm()) return;
     S.kills[kind] = (S.kills[kind] || 0) + 1;
     S.killCount++;
     Save.data.kills++; if (S.quiet) { Events.kill(kind); return; }
@@ -530,6 +540,7 @@ const World = (() => {
   }
 
   function explode(x, y, z, rad, dmg, size, chain) {
+    if (!(Math.abs(x) < 2e4 && Math.abs(y) < 2e4 && Math.abs(z) < 2e4)) return;
     const d = playerDist(x, z);
     const land = City.isLand(x, z);
     if (!land && y < 3) { Fx.splash(x, z, size); Fx.explosion(x, y + 1, z, size * 0.6, { noSmoke: true }); }
@@ -1114,9 +1125,9 @@ const World = (() => {
   }
 
   return {
-    ghost, echo, raze, naval, get ghosted() { return GH; }, init, add, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
+    ghost, echo, raze, gale, naval, get ghosted() { return GH; }, init, add, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
     fireBullet, fireRocket, fireMissile, dropBomb, fireShell, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, pluck, points, aimY, comboMult, count, bonus,
-    get S() { return S; }, get active() { return active; }, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
+    get S() { return S; }, get active() { return active; }, get calm() { return calm(); }, get free() { return !!(S && S.free); }, roam, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
     get shots() { return shots; }
   };
 })();

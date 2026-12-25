@@ -15,7 +15,7 @@ class Dash {
   car(S, kmh, nit, manual, time) {
     if (!this.due(time, 24)) return; this.clear(); const g = this.g, k = clamp(S.rpm / 7600, 0, 1), n = 40;
     for (let i = 0; i < n; i++) { const u = i / n, on = u < k; g.fillStyle = on ? (u > 0.88 ? '#ff3b2a' : u > 0.7 ? '#ffc914' : '#7fd4e8') : '#17202a'; const h = 26 + 30 * u; g.fillRect(16 + i * 12, 66 - h, 9, h); }
-    this.txt(String(Math.round(kmh)), 250, 118, 82, '#f4f1e8', 'right'); this.txt('km/sa', 262, 142, 20, '#7fd4e8', 'left'); g.fillStyle = '#ffc914'; g.fillRect(376, 78, 74, 92); this.txt(S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear), 413, 126, 68, '#0c0d0f'); this.txt(manual ? 'M' : 'D', 480, 126, 34, '#7fd4e8');
+    this.txt(String(Math.round(kmh)), 250, 118, 82, '#f4f1e8', 'right'); this.txt('km/sa', 262, 142, 20, '#7fd4e8', 'left'); g.fillStyle = '#ffc914'; g.fillRect(376, 78, 74, 92); this.txt(S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear), 413, 126, 68, '#0c0d0f'); this.txt(S.pk > 0.15 ? 'P' : manual ? 'M' : 'D', 480, 126, 34, '#7fd4e8'); if (S.absK > 0.12) this.txt('ABS', 480, 92, 22, '#ffc914'); else if (S.brk > 0.08) this.txt('FREN', 480, 92, 18, '#ff5a48');
     g.fillStyle = '#17202a'; g.fillRect(16, 176, 480, 8); g.fillStyle = '#4aa8ff'; g.fillRect(16, 176, 480 * clamp(nit, 0, 1), 8); this.done(); if (this.mid) this.mid.map(time);
   }
   /* Jet: çevre radarı */

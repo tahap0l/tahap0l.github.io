@@ -85,6 +85,7 @@ const Gfx = (() => {
     C.fog_fragment = '';
     /* Hava perspektifi: uzaktaki cisim, arkasındaki gökyüzünün rengine karışır; sis alçakta yoğundur */
     C.opaque_fragment += `
+      gl_FragColor.rgb = min( max( gl_FragColor.rgb, vec3( 0.0 ) ), vec3( 3.0e4 ) );      // yuvarlama hatasından doğan geçersiz renk yansımaya ve ışımaya bulaşmasın
       #ifdef USE_FOG
       #ifdef AI_STD
       {

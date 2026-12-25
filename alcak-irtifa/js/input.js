@@ -17,16 +17,16 @@ const Input = (() => {
   let enabled = false, mLeft = false, dev = 'mouse', spaceFire = true, grid = null, override = null, safety = false;
   /* imleç: x, y = -1..1 (sağ ve yukarı artı); live = kalkıştan sonra fare en az bir kez oynadı; out = pencere dışında geçen süre */
   const cur = { x: 0, y: 0, live: false, inside: true, out: 0 };
-  const tch = { jx: 0, jy: 0, fire: false, boost: false, rocket: false, seen: false, h: Object.create(null), id: -1, px: 0, py: 0, dx: 0, dy: 0, vx: 0, vy: 0, ox: 0, oy: 0 };
+  const tch = { jx: 0, jy: 0, fire: false, boost: false, rocket: false, seen: false, h: Object.create(null), id: -1, px: 0, py: 0, dx: 0, dy: 0, vx: 0, vy: 0, ox: 0, oy: 0, brk: 0 };
 
   function typing(t) { return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'); }
-  function clear() { for (const c in codes) codes[c] = false; mLeft = false; tch.fire = false; tch.boost = false; tch.rocket = false; tch.jx = 0; tch.jy = 0; for (const a in tch.h) tch.h[a] = false; tch.id = -1; tch.dx = tch.dy = tch.vx = tch.vy = tch.ox = tch.oy = 0; }
+  function clear() { for (const c in codes) codes[c] = false; mLeft = false; tch.fire = false; tch.boost = false; tch.rocket = false; tch.jx = 0; tch.jy = 0; for (const a in tch.h) tch.h[a] = false; tch.brk = 0; tch.id = -1; tch.dx = tch.dy = tch.vx = tch.vy = tch.ox = tch.oy = 0; }
 
   function hold(id, key, act) {
     const el = $(id); let px = 0, py = 0;
     if (!el) return;
     el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
+      e.preventDefault(); if (e.pointerType === 'touch') dev = 'touch'; Titre.tap();
       if (key) tch[key] = true;
       once[act] = true; tch.h[act] = true; px = e.clientX; py = e.clientY;
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* yakalama desteklenmiyorsa sorun değil */ }
@@ -93,6 +93,13 @@ const Input = (() => {
     }
     hold('tFire', 'fire', 'fire'); hold('tBoost', 'boost', 'boost'); hold('tRocket', 'rocket', 'rocket');
     hold('tMissile', null, 'missile'); hold('tBomb', null, 'bomb'); hold('tPause', null, 'pause'); hold('tCam', null, 'cam'); hold('tBase', null, 'base'); hold('tForm', null, 'fnext'); hold('tUp', null, 'hand'); hold('tDown', null, 'brake'); hold('tEvent', null, 'event');
+    /* Fren pedalı: parmağın pedaldaki yeri basıncı verir; üst uç hafif, alt uç sonuna kadar. Her çeyrekte küçük bir tık gelir */
+    const ped = $('tBrake');
+    if (ped) {
+      let id = -1, top = 0, h = 1, st = 0; const at = (e) => { tch.brk = clamp(0.3 + 0.7 * (e.clientY - top) / (h * 0.8), 0.3, 1); const n = Math.floor(tch.brk * 4 + 0.001); if (n > st) Titre.notch(tch.brk); st = n; };
+      ped.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id !== -1) return; if (e.pointerType === 'touch') dev = 'touch'; id = e.pointerId; const r = ped.parentNode.getBoundingClientRect(); top = r.top + ped.offsetTop; h = ped.offsetHeight; st = 0; at(e); try { ped.setPointerCapture(id); } catch (err) { /* yok say */ } });
+      ped.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); }); const up = (e) => { if (e.pointerId !== id) return; id = -1; tch.brk = 0; }; ped.addEventListener('pointerup', up); ped.addEventListener('pointercancel', up); ped.addEventListener('lostpointercapture', up);
+    }
     /* boş yerde parmak kaydırmak kamerayı ve nişanı çevirir */
     stage.addEventListener('pointerdown', (e) => { if (!enabled || e.pointerType !== 'touch' || tch.id !== -1) return; tch.id = e.pointerId; tch.px = e.clientX; tch.py = e.clientY; });
     window.addEventListener('pointermove', (e) => { if (e.pointerId !== tch.id || e.pointerType !== 'touch') return; tch.dx += e.clientX - tch.px; tch.dy += e.clientY - tch.py; tch.px = e.clientX; tch.py = e.clientY; });
@@ -106,7 +113,7 @@ const Input = (() => {
   const pad = () => (typeof Pads !== 'undefined' && Pads.S.on ? Pads.S : null);
   function key(a) { const l = ACT[a]; if (!l) return false; for (let i = 0; i < l.length; i++) if (codes[l[i]]) return true; return false; }
   const padDev = () => dev === 'pad' || dev === 'wheel';
-  const DR = { steer: 0, gas: 0, brake: 0, clutch: 0, hand: false, analog: false, wheel: false, hold: false }, LK = { x: 0, y: 0 }, STK = { x: 0, y: 0 };
+  const DR = { steer: 0, gas: 0, brake: 0, clutch: 0, hand: false, analog: false, wheel: false, hold: false, pedal: false }, LK = { x: 0, y: 0 }, STK = { x: 0, y: 0 };
 
   return {
     init, clear, cur, ACT,
@@ -153,14 +160,14 @@ const Input = (() => {
     /* Kara ve deniz araçları: direksiyon -1..1, gaz/fren 0..1 */
     drive() {
       if (override) return override();
-      const o = DR; o.hold = !!grid; o.steer = o.gas = o.brake = o.clutch = 0; o.hand = o.analog = o.wheel = false;
+      const o = DR; o.hold = !!grid; o.steer = o.gas = o.brake = o.clutch = 0; o.hand = o.analog = o.wheel = o.pedal = false;
       if (!enabled) return o;
       const p = padDev() ? pad() : null;
       const ks = (key('rr') ? 1 : 0) - (key('rl') ? 1 : 0), kg = key('pd') ? 1 : 0, kb = key('pu') ? 1 : 0;
       if (p) { o.steer = p.steer; o.gas = p.gas; o.brake = p.brake; o.clutch = p.clutch; o.analog = true; o.wheel = p.kind === 'wheel'; }
       if (ks) { o.steer = ks; o.analog = false; o.wheel = false; }
       o.gas = Math.max(o.gas, kg); o.brake = Math.max(o.brake, kb);
-      if (tch.seen) { if (Math.abs(tch.jx) > 0.05) { o.steer = clamp(tch.jx * 1.1, -1, 1); o.analog = true; } o.gas = Math.max(o.gas, clamp(-tch.jy * 1.5 - 0.15, 0, 1)); o.brake = Math.max(o.brake, clamp(tch.jy * 1.5 - 0.3, 0, 1)); }
+      if (tch.seen) { if (Math.abs(tch.jx) > 0.05) { o.steer = clamp(tch.jx * 1.1, -1, 1); o.analog = true; } o.gas = Math.max(o.gas, clamp(-tch.jy * 1.5 - 0.15, 0, 1)); o.brake = Math.max(o.brake, clamp(tch.jy * 1.5 - 0.3, 0, 1)); if (tch.brk > 0) { o.pedal = o.analog = true; o.gas = 0; o.brake = tch.brk; } }
       o.hand = key('hand') || !!tch.h.hand || !!(p && p.held.hand);
       return o;
     },

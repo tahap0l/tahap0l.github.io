@@ -34,8 +34,8 @@ const Veh = (() => {
     for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) {
       const k = cls((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2, i, j); if (!k) continue;
       const q = flip ? [i * nv + j, i * nv + j + 1, (i + 1) * nv + j + 1, (i + 1) * nv + j] : [i * nv + j, (i + 1) * nv + j, (i + 1) * nv + j + 1, i * nv + j + 1], s = g.n;
-      for (const n of q) { g.pos.push(P[n][0], P[n][1], P[n][2]); g.nor.push(N[n][0], N[n][1], N[n][2]); g.uv.push(k[1], k[2]); g.col.push(k[0][0], k[0][1], k[0][2]); g.glow.push(k[3] || 0); }
-      g.idx.push(s, s + 1, s + 2, s, s + 2, s + 3); g.n += 4;
+      for (const n of q) g.vert(P[n][0], P[n][1], P[n][2], N[n][0], N[n][1], N[n][2], k[1], k[2], k[0][0], k[0][1], k[0][2], k[3]);
+      g.tri(s, s + 1, s + 2); g.tri(s, s + 2, s + 3);
     }
   }
   const seq = (a, b, n) => { const o = []; for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; };
@@ -60,11 +60,11 @@ const Veh = (() => {
         .replace('#include <color_fragment>', '#include <color_fragment>\nif (vPt > 0.9) diffuseColor.rgb *= uPaint;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(0.045, vRM.x);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          { float gk = vGl; if (gk > 39.5) gk = (gk - 40.0) * uLite.w; else if (gk > 29.5) gk = (gk - 30.0) * uLite.z; else if (gk > 19.5) gk = (gk - 20.0) * uLite.y; else if (gk > 9.5) gk = (gk - 10.0) * uLite.x; totalEmissiveRadiance += diffuseColor.rgb * gk; }`)
+          { float gk = vGl; vec3 gc = diffuseColor.rgb; if (gk > 49.5) { gk = (gk - 50.0) * uHeat; gc = vec3(1.0, 0.075 + 0.05 * uHeat, 0.008); } else if (gk > 39.5) gk = (gk - 40.0) * uLite.w; else if (gk > 29.5) gk = (gk - 30.0) * uLite.z; else if (gk > 19.5) gk = (gk - 20.0) * uLite.y; else if (gk > 9.5) gk = (gk - 10.0) * uLite.x; totalEmissiveRadiance += gc * gk; }`)
         + '';
       if (!camo && !o.inside) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           if (vPt > 0.9) {
-            float cn = saturate(dot(geometryNormal, geometryViewDir)), cf = 0.045 + 0.72 * pow(1.0 - cn, 5.0); vec3 cr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
+            float cn = saturate(dot(geometryNormal, geometryViewDir)), cf = 0.045 + 0.72 * pow(max(1.0 - cn, 0.0), 5.0); vec3 cr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);
             ${o.local ? 'vec3 ce = textureLod(uLocEnv, cr, 0.8).rgb;' : 'float ck = 1.0 - smoothstep(40.0, 190.0, vWPos.y + cr.y * 120.0); vec3 ce = mix(textureLod(uSkyEnv, cr, 0.8).rgb, textureLod(uCityEnv, cr, 0.8).rgb, ck) * (0.4 + 0.6 * aiA.x);'}
             reflectedLight.directDiffuse *= 1.0 - cf; reflectedLight.indirectDiffuse *= 1.0 - cf; reflectedLight.indirectSpecular += ce * cf;
             vec3 ch = normalize(directLight.direction + geometryViewDir); reflectedLight.directSpecular += directLight.color * (cf * 26.0 * pow(saturate(dot(geometryNormal, ch)), 900.0) * step(0.0, dot(geometryNormal, directLight.direction)));
@@ -127,7 +127,7 @@ const Veh = (() => {
       g.add(new THREE.CylinderGeometry(rr * 0.2, rr * 0.25, w * 0.13, 20), mat4(hw * 0.62, 0, 0, 0, 0, -RX), rim); for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * TAU; g.add(new THREE.CylinderGeometry(rr * 0.022, rr * 0.022, w * 0.03, 8), mat4(hw * 0.75, Math.cos(a) * rr * 0.13, Math.sin(a) * rr * 0.13, 0, 0, -RX), C.black); }
     });
     mt(g, 0.5, 0.2, () => g.add(new THREE.CylinderGeometry(rr * 0.075, rr * 0.075, w * 0.05, 14), mat4(hw * 0.76, 0, 0, 0, 0, -RX), o.capC || C.red));
-    mt(g, 0.42, 0.75, () => g.add(new THREE.CylinderGeometry(rr * 0.8, rr * 0.8, 0.028, 32), mat4(hw * 0.12, 0, 0, 0, 0, -RX), C.steel)); mt(g, 0.7, 0.3, () => g.add(new THREE.CylinderGeometry(rr * 0.42, rr * 0.42, 0.04, 20), mat4(hw * 0.12, 0, 0, 0, 0, -RX), C.dark));
+    mt(g, 0.42, 0.75, () => g.add(new THREE.CylinderGeometry(rr * 0.8, rr * 0.8, 0.028, 32), mat4(hw * 0.12, 0, 0, 0, 0, -RX), C.steel, o.hot)); mt(g, 0.7, 0.3, () => g.add(new THREE.CylinderGeometry(rr * 0.42, rr * 0.42, 0.04, 20), mat4(hw * 0.12, 0, 0, 0, 0, -RX), C.dark));
     return g.build(false);
   }
 

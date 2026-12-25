@@ -11,7 +11,7 @@ const Trackside = (() => {
   function face(b, A, B, C, D, c, lay) { const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = D[0] - A[0], vy = D[1] - A[1], vz = D[2] - A[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; b.quad(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], D[0], D[1], D[2], nx, ny, nz, 0, 0, 1, 1, c[0], c[1], c[2], lay); }
   /* yerel kurucuyu döndürüp büyük kurucuya katar */
   const _v = new THREE.Vector3(), _n3 = new THREE.Matrix3();
-  function merge(dst, src, M) { const o = dst.n; _n3.getNormalMatrix(M); for (let i = 0; i < src.n; i++) { _v.set(src.pos[i * 3], src.pos[i * 3 + 1], src.pos[i * 3 + 2]).applyMatrix4(M); dst.pos.push(_v.x, _v.y, _v.z); _v.set(src.nor[i * 3], src.nor[i * 3 + 1], src.nor[i * 3 + 2]).applyMatrix3(_n3).normalize(); dst.nor.push(_v.x, _v.y, _v.z); dst.uv.push(src.uv[i * 2], src.uv[i * 2 + 1]); dst.col.push(src.col[i * 3], src.col[i * 3 + 1], src.col[i * 3 + 2]); if (dst.glow) dst.glow.push(src.glow ? src.glow[i] : 0); } for (const k of src.idx) dst.idx.push(k + o); dst.n += src.n; }
+  function merge(dst, src, M) { dst.addBuilder(src, M); }
 
   /* ---------------- levha dokuları ---------------- */
   function board(lines, w, h, bg, fg, o) {

@@ -81,7 +81,7 @@ const UI = (() => {
     if (root.hidden) return;
     const act = document.activeElement, keep = act && act.id && root.contains(act) ? act.id : null;
     if (!base) $('evCount').textContent = Events.medals() + '/' + Events.LIST.length * 3;
-    if (base) { $('svcBank').textContent = fmtNum(Save.data.bank); renderUpgrades('svcUpgrades', 'svc-'); } else { renderPilot(); renderSectors(); renderUpgrades('upgradeList', 'buy-'); Garage.render(); }
+    if (base) { $('svcBank').textContent = fmtNum(Save.data.bank); renderUpgrades('svcUpgrades', 'svc-'); } else { renderPilot(); renderSectors(); renderUpgrades('upgradeList', 'buy-'); Garage.render(); modes(); }
     if (keep) focusOn(keep);
   }
 
@@ -128,7 +128,7 @@ const UI = (() => {
     const S = World.S;
     hideAll();
     $('service').hidden = false;
-    $('svcScore').textContent = fmtNum(S.score);
+    $('svcScore').textContent = fmtNum(S.score); $('btnServiceQuit').textContent = World.free ? 'Hangara dön' : 'Sortiyi bitir'; $('btnEvFree').textContent = 'Serbest dolaş';
     $('serviceNote').textContent = '';
     svcT = 0; serviceTick(0);
     refresh();
@@ -150,7 +150,7 @@ const UI = (() => {
   function panel(id) {
     if (openPanel) $(openPanel).hidden = true; else lastFocus = document.activeElement;
     openPanel = id;
-    if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') Panels.pads(); else if (id === 'panelEvents') Events.pick(evOnly); else if (id === 'panelOnline') Lobby.sync();
+    if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') { Panels.pads(); brakeText(); } else if (id === 'panelEvents') Events.pick(evOnly); else if (id === 'panelOnline') Lobby.sync();
     $(id).hidden = false;
     const b = $(id).querySelector('.btn-dir');
     focusOn(b);
@@ -165,14 +165,18 @@ const UI = (() => {
 
   function syncSettings() {
     const o = Save.opt;
-    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optBlur').checked = o.blur !== false; $('optDrift').checked = !!o.drift;
+    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optBlur').checked = o.blur !== false; $('optDrift').checked = !!o.drift; $('optBrake').value = String(Math.round(o.brakeK * 100)); $('optAbs').checked = o.abs !== false; brakeText();
     $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute; $('optMusic').value = String(Math.round(o.music * 100)); $('optRadio').value = o.radio;
   }
+  /* Fren gücünün karşılığı: kuru yolda 100 km/sa'ten durma mesafesi (ölçülmüş değerler) */
+  const STOP = [[0.5, 39.6], [0.7, 28.4], [1, 26.7], [1.3, 25.3], [1.5, 23.7]];
+  function brakeText() { const o = Save.opt, k = o.brakeK; let m = STOP[0][1]; for (let i = 1; i < STOP.length; i++) { const a = STOP[i - 1], b = STOP[i]; if (k >= a[0]) m = lerp(a[1], b[1], clamp((k - a[0]) / (b[0] - a[0]), 0, 1)); } $('optBrakeT').textContent = '%' + Math.round(k * 100) + ' · 100 km/sa’ten yaklaşık ' + Math.round(m) + ' metrede durur'; for (const id of ['optSens', 'optSens2']) $(id).value = String(Math.round(o.brakeSens * 100)); }
+  function modes() { const f = !!Save.opt.free; for (const [id, v] of [['modeSortie', !f], ['modeFree', f]]) { $(id).classList.toggle('sel', v); $(id).setAttribute('aria-pressed', v); } }
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
 
   function showPause() {
-    const S = World.S, ev = Events.on; const on = Online.on; $('btnEvAgain').hidden = !ev || on; $('btnEvQuit').hidden = !ev; $('btnEvQuit').textContent = on ? 'Yarıştan çık' : 'Etkinliği bırak'; $('btnQuit').hidden = ev && !on; $('btnPauseEvents').hidden = ev || on; $('btnQuit').textContent = on ? 'Odadan ayrıl' : 'Sortiyi bitir'; $('btnPauseOnline').hidden = ev && !on; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
-    $('pauseInfo').textContent = on && ev ? 'Yarış ötekiler için sürüyor. Çıkarsan şehre, düelloya dönersin.' : on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
+    const S = World.S, ev = Events.on; const on = Online.on; $('btnEvAgain').hidden = !ev || on; $('btnEvQuit').hidden = !ev; $('btnEvQuit').textContent = on ? 'Yarıştan çık' : 'Etkinliği bırak'; $('btnQuit').hidden = ev && !on; $('btnPauseEvents').hidden = ev || on; $('btnQuit').textContent = on ? 'Odadan ayrıl' : World.free ? 'Hangara dön' : 'Sortiyi bitir'; $('btnPauseFree').hidden = ev || on; $('btnPauseFree').textContent = World.free ? 'Sortiye dön' : 'Serbest dolaşmaya geç'; $('btnPauseOnline').hidden = ev && !on; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
+    $('pauseInfo').textContent = on && ev ? 'Yarış ötekiler için sürüyor. Çıkarsan şehre, düelloya dönersin.' : on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : World.free ? 'Serbest dolaşma: düşman ve hasar yok, cephane ve nitro bitmez. Drift ve uçuş puanları kasana yazılır, yıkım puan kazandırmaz.' : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
     $('pause').hidden = false;
     focusOn('btnResume');
   }
@@ -201,7 +205,7 @@ const UI = (() => {
 
   /* ---------------- etkinlikler ---------------- */
   function showEvents(ids) { evOnly = ids || null; panel('panelEvents'); const b = $('evList').querySelector('.ev'); if (b) focusOn(b); }
-  function showEventEnd(r) { hideAll(); Events.showEnd(r); $('evEnd').hidden = false; focusOn('btnEvRetry'); }
+  function showEventEnd(r) { hideAll(); Events.showEnd(r); $('btnEvFree').textContent = World.free ? 'Serbest dolaş' : 'Sortiye dön'; $('evEnd').hidden = false; focusOn('btnEvRetry'); }
 
   function init() {
     Photo.init(); MapView.init(); $('btnPauseMap').addEventListener('click', () => { Sfx.ui(); Game.map(); }); $('btnPausePhoto').addEventListener('click', () => { Sfx.ui(); Game.photo(); });
@@ -214,6 +218,7 @@ const UI = (() => {
     $('btnServiceControls').addEventListener('click', () => { Sfx.ui(); panel('panelControls'); });
     $('btnServiceSettings').addEventListener('click', () => { Sfx.ui(); panel('panelSettings'); });
     $('btnTakeoff').addEventListener('click', () => Game.takeoff());
+    for (const [id, v] of [['modeSortie', false], ['modeFree', true]]) $(id).addEventListener('click', () => { Sfx.init(); Sfx.ui(); Game.free(v); modes(); }); $('btnPauseFree').addEventListener('click', () => { Sfx.ui(); Game.free(!World.free); });
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
     $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel); $('btnFfOpen').addEventListener('click', () => { Sfx.ui(); panel('panelPads'); });
@@ -239,6 +244,8 @@ const UI = (() => {
     $('optRadio').addEventListener('change', (e) => { Save.opt.radio = e.target.value; Save.saveOpt(); Sfx.init(); });
     { const wake = () => { Sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
     $('optDrift').addEventListener('change', (e) => Car.mode(e.target.checked, true));
+    $('optBrake').addEventListener('input', (e) => { Save.opt.brakeK = clamp(Number(e.target.value) / 100, 0.5, 1.5); Save.saveOpt(); brakeText(); }); $('optAbs').addEventListener('change', (e) => { Save.opt.abs = e.target.checked; Save.saveOpt(); });
+    for (const id of ['optSens', 'optSens2']) $(id).addEventListener('input', (e) => { Save.opt.brakeSens = clamp(Number(e.target.value) / 100, 0.5, 2); Save.saveOpt(); brakeText(); });
     $('optBlur').addEventListener('change', (e) => { Save.opt.blur = e.target.checked; Save.saveOpt(); });
     $('optHud3').addEventListener('change', (e) => { Save.opt.hud3 = e.target.checked; Save.saveOpt(); document.body.classList.toggle('h3', Hud3D.on); if (!e.target.checked) Hud3D.off(); });
     $('optMute').addEventListener('change', (e) => { Save.opt.mute = e.target.checked; Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });

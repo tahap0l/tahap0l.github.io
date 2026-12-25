@@ -12,8 +12,8 @@ const Online = (() => {
   const wrap = (a) => a - TWOPI * Math.round(a / TWOPI), mixA = (a, b, k) => a + wrap(b - a) * k;
   const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
 
-  /* live: çevrimiçi sorti sürüyor · duel: odada başkası da var · hold: tur arası (kimse hasar almaz) */
-  const S = { sec: 0, sky: ['', ''], round: 1, end: 0, get hold() { return S.end ? Math.max(0, (S.end - T()) / 1000) : 0; }, set hold(v) { S.end = v > 0 ? T() + v * 1000 : 0; }, note: '', err: '', busy: false, form: 0, last: null, by: null };
+  /* live: çevrimiçi sorti sürüyor · free: serbest dolaşma odası (düşman, hasar ve tur yok) · duel: odada başkası da var ve savaşılıyor · hold: tur arası (kimse hasar almaz) */
+  const S = { sec: 0, sky: ['', ''], free: false, round: 1, end: 0, get hold() { return S.end ? Math.max(0, (S.end - T()) / 1000) : 0; }, set hold(v) { S.end = v > 0 ? T() + v * 1000 : 0; }, note: '', err: '', busy: false, form: 0, last: null, by: null };
   let duo = false, clk = 0, live = false, duel = false, want = null, sendT = 0, hitT = 0, ep = 0, away = false, awayAt = 0, shots = [], dents = new Map(), dentT = 0, fallQ = [], inc = [], feedT = 0, rowT = 0, warnT = 0, sndOn = false;
   const them = new Map();
   /* Benim vurulma kapsülüm: başkalarının mermisi bunun içinde durur, füzesi buna döner */
@@ -53,7 +53,7 @@ const Online = (() => {
     const r = them.get(slot); if (!r || a.length < 42) return; const d = new DataView(a.buffer, a.byteOffset, a.length), form = d.getUint8(0), sp = Twin.SPEC[form]; if (!sp || a.length < 40 + sp.length * 2) return;
     const t = d.getUint32(3) / 4, lag = T() - t, s = { t, form, fl: d.getUint16(1), ep: d.getUint8(7), x: d.getFloat32(8), y: d.getFloat32(12), z: d.getFloat32(16), qx: d.getInt16(20) / 32767, qy: d.getInt16(22) / 32767, qz: d.getInt16(24) / 32767, qw: d.getInt16(26) / 32767, vx: d.getInt16(28) / 32767 * 800, vy: d.getInt16(30) / 32767 * 800, vz: d.getInt16(32) / 32767 * 800, hp: d.getUint8(34), ay: d.getInt16(35) / 32767 * Math.PI, ap: d.getInt16(37) / 32767 * Math.PI, f: [], race: 0 };
     if (!(Math.abs(s.x) < 9000 && Math.abs(s.z) < 9000 && s.y > -200 && s.y < 3000)) return; let i = 39; for (const m of sp) { const v = d.getInt16(i) / 32767; s.f.push(m === 'a' ? v * Math.PI : v * m); i += 2; }
-    const n = d.getUint8(i++); for (let k = 0; k < n && k < 12 && i + 18 <= a.length; k++, i += 18) { const y = { k: d.getUint8(i), t: t - d.getUint8(i + 1) * 2, x: s.x + d.getInt16(i + 2) / 32767 * 60, y: s.y + d.getInt16(i + 4) / 32767 * 60, z: s.z + d.getInt16(i + 6) / 32767 * 60, dx: d.getInt16(i + 8) / 32767, dy: d.getInt16(i + 10) / 32767, dz: d.getInt16(i + 12) / 32767, v: d.getUint16(i + 14) / 20, r: d.getUint16(i + 16) / 20, g: -1 }; if (y.k < 2 || y.k === 7) r.shots.push(y); }
+    const n = d.getUint8(i++); for (let k = 0; k < n && k < 12 && i + 18 <= a.length; k++, i += 18) { const y = { k: d.getUint8(i), t: t - d.getUint8(i + 1) * 2, x: s.x + d.getInt16(i + 2) / 32767 * 60, y: s.y + d.getInt16(i + 4) / 32767 * 60, z: s.z + d.getInt16(i + 6) / 32767 * 60, dx: d.getInt16(i + 8) / 32767, dy: d.getInt16(i + 10) / 32767, dz: d.getInt16(i + 12) / 32767, v: d.getUint16(i + 14) / 20, r: d.getUint16(i + 16) / 20, g: -1 }; if (y.k === 1) y.r = Math.min(y.r, 4); if ((y.k < 2 || y.k === 7) && r.shots.length < 60) r.shots.push(y); }
     r.rc = !!(s.fl & 512); if (i + 16 <= a.length) { s.race = num(d.getFloat32(i)); r.done = num(d.getFloat32(i + 4)); r.off = num(d.getFloat64(i + 8)); if (a.length > i + 18) Sprint.read(r, t, d, i + 16, a.length); } else r.done = 0; r.old = T(); if (r.lag.length && Math.abs(lag - r.lag[r.lag.length - 1]) > 4000) { r.lag.length = r.buf.length = 0; r.shots.length = 0; r.base = null; } r.lag.push(lag); if (r.lag.length > 60) r.lag.shift();
     const B = r.buf; if (B.length && t <= B[B.length - 1].t) return; B.push(s); if (B.length > 40) B.splice(0, B.length - 40);
   }
@@ -84,7 +84,7 @@ const Online = (() => {
   function fire(r, s) {
     const d = Math.hypot(s.x - Player.x, s.y - Player.y, s.z - Player.z); if (d > 3200) return; if (s.k === 7) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09 }); Fx.glow(s.x, s.y, s.z, 2.6, 0.06, 1.2, 9, 4.5); if (d < 420) Sfx.laser(); return; }
     const t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t), big = s.k > 1; if (s.dx === undefined) Fx.glow(s.x, s.y, s.z, big ? 5 : 2, big ? 0.1 : 0.05, 8, 5, 2); else Fx.muzzle(s.x, s.y, s.z, s.dx, s.dy, s.dz, big ? 3.6 : 1.4);
-    if (s.k === 5) { Gfx.flash(s.x, s.y, s.z, 1600, 0.14, 0xff9a48); Sfx.explosion(0.7, d); if (r.pup[r.form] && r.pup[r.form].kick) r.pup[r.form].kick(); } else Sfx.enemyShot(big ? d * 0.5 : d); if (o && s.k === 3 && t === me) inc.push({ o, t: -1 });
+    if (s.k === 5) { Gfx.flash(s.x, s.y, s.z, 1600, 0.14, 0xff9a48); Sfx.explosion(0.7, d); if (r.pup[r.form] && r.pup[r.form].kick) r.pup[r.form].kick(); } else Sfx.enemyShot(big ? d * 0.5 : d); if (o && s.k === 3 && t === me && !S.free) inc.push({ o, t: -1 });
   }
   const zaps = [];
 
@@ -92,19 +92,19 @@ const Online = (() => {
   /* Makinelerin silahları düşman ordusuna göre ayarlıdır; oyuncular arasında saniyelik hasarları birbirine yaklaştırılır */
   const FAC = [0.46, 0.42, 0.42, 0.16, 0.36, 0.42, 0.3, 0.22, 0.2, 0.38], force = (d) => (d > 50 ? 21 + (d - 50) * 0.3 : d * FAC[Player.form]);
   function hit(e, dmg) {
-    const r = them.get(e.slot); if (!live || !r || !r.alive) return; if (e.ram) { e.ram = false; if (r.ramT > 0) return; r.ramT = 0.8; const v = Math.hypot(Player.vx - r.vx, Player.vy - r.vy, Player.vz - r.vz); r.out += clamp(v * 1.3, 6, 60); S.w = 1; return; }
+    const r = them.get(e.slot); if (S.free) { e.ram = false; return; } if (!live || !r || !r.alive) return; if (e.ram) { e.ram = false; if (r.ramT > 0) return; r.ramT = 0.8; const v = Math.hypot(Player.vx - r.vx, Player.vy - r.vy, Player.vz - r.vz); r.out += clamp(v * 1.3, 6, 60); S.w = 1; return; }
     r.out += force(dmg); if (r.inv) r.shT = 0.4;
   }
-  function flushHits() { for (const r of them.values()) if (r.out > 0.05) { Net.say({ t: 'h', d: Math.round(r.out * 10) / 10, p: [Math.round(Player.x), Math.round(Player.y), Math.round(Player.z)] }, r.slot); r.out = 0; } }
+  function flushHits() { for (const r of them.values()) if (r.out > 0.05) { r.mine = T(); Net.say({ t: 'h', d: Math.round(r.out * 10) / 10, p: [Math.round(Player.x), Math.round(Player.y), Math.round(Player.z)] }, r.slot); r.out = 0; } }
   function wound(from, m) {
-    const r = them.get(from); if (!r || !live || !Player.alive || Sprint.on || S.hold > 0 || (away && T() - awayAt > 2500) || !Array.isArray(m.p)) return; const d = clamp(num(m.d), 0, 400); if (!(d > 0) || Player.inv > 0) return; S.last = { slot: from, t: T() }; Player.damage(Player.form === 1 ? d * 0.75 : d, num(m.p[0]), num(m.p[1]), num(m.p[2]));
+    const r = them.get(from); if (!r || !live || S.free || !Player.alive || Sprint.on || S.hold > 0 || (away && T() - awayAt > 2500) || !Array.isArray(m.p)) return; const d = clamp(num(m.d), 0, 400); if (!(d > 0) || Player.inv > 0) return; S.last = { slot: from, t: T() }; Player.damage(Player.form === 1 ? d * 0.75 : d, num(m.p[0]), num(m.p[1]), num(m.p[2]));
   }
   /* Üstüme devrilen kuleyi yıkan */
   function blame(o) { if (o && o.slot !== undefined) S.last = { slot: o.slot, t: T() }; }
   function died() { const by = S.last && T() - S.last.t < 9000 ? S.last.slot : -1; S.last = null; S.by = by >= 0 && them.has(by) ? { name: them.get(by).name, form: them.get(by).form } : null; if (!live) return; Net.say({ t: 'k', b: by, f: by >= 0 && them.has(by) ? them.get(by).form : -1 }); killed(N.slot, by, by >= 0 && them.has(by) ? them.get(by).form : -1); if (S.by) Hud.banner('VURULDUN', S.by.name + ' · ' + Forms.LIST[S.by.form].name, 'warn'); }
   const who = (s) => { const p = Net.at(s); return p ? { name: s === N.slot ? 'Sen' : nameOf(p), col: Twin.COLORS[p.c] } : null; };
   function killed(v, by, f) {
-    const a = who(by), b = who(v); if (b) feed(a && by !== v ? [a, '▸', b] : [b, v === N.slot ? 'düştün' : 'düştü', null], f); if (by === N.slot && v !== N.slot && b) { Hud.banner('VURDUN', b.name, 'good'); Sfx.mission(); Hud.hitMark(); World.bonus(400); }
+    const a = who(by), b = who(v); if (b) feed(a && by !== v ? [a, '▸', b] : [b, v === N.slot ? 'düştün' : 'düştü', null], f); const q = them.get(v); if (by === N.slot && v !== N.slot && b && q && T() - Math.max(q.mine || -1e9, fellT) < 12000) { Hud.banner('VURDUN', b.name, 'good'); Sfx.mission(); Hud.hitMark(); World.bonus(400); }
     if (N.host) { const p = Net.at(v), q = Net.at(by); if (p) p.d++; if (q && q !== p && S.hold <= 0) q.k++; Net.share(); if (q && q.k >= WIN && S.hold <= 0) { q.w++; Net.share(); Net.say({ t: 'win', s: q.s }); won(q.s); } } rowT = 0;
   }
   function won(s) { const a = who(s); S.hold = 8; if (a && Sprint.on) feed([a, s === N.slot ? 'turu kazandın' : 'turu kazandı', null]); else if (a) { Hud.banner(s === N.slot ? 'TURU KAZANDIN' : 'TUR BİTTİ', s === N.slot ? WIN + ' vuruşa ilk sen ulaştın' : a.name + ' kazandı', s === N.slot ? 'gold' : 'info'); if (s === N.slot) Sfx.levelUp(); else Sfx.threat(); } }
@@ -130,26 +130,31 @@ const Online = (() => {
   function field(form) { const s = spot(form); Player.spawn(); put(s.form === undefined ? form : s.form, s.x, s.y, s.z, s.yaw, form === 0 ? Save.stat('engine').cruise : form > 6 ? 16 : 0); Hud.formChange(); }
   function down() { S.by = null; field(S.form); }
 
+  /* Mesaj freni: bir oyuncudan saniyede en çok rate, birikmiş en çok max tane işlenir */
+  function calm(r, id, rate, max) { const n = T(), b = r[id] || (r[id] = { n: max, t: n }); b.n = Math.min(max, b.n + (n - b.t) * rate / 1000); b.t = n; if (b.n < 1) return false; b.n--; return true; }
+
   /* ---------------- binalar ---------------- */
   function dent(b, dmg) { if (them.size) dents.set(b.id, (dents.get(b.id) || 0) + dmg); }
-  function fell(b) { dents.delete(b.id); const f = b.fall || [0, 0]; Net.say({ t: 'f', i: b.id, x: Math.round(f[0] * 1000) / 1000, z: Math.round(f[1] * 1000) / 1000, g: b.gen || 0 }); }
+  let fellT = -1e9;
+  function fell(b) { fellT = T(); dents.delete(b.id); const f = b.fall || [0, 0]; Net.say({ t: 'f', i: b.id, x: Math.round(f[0] * 1000) / 1000, z: Math.round(f[1] * 1000) / 1000, g: b.gen || 0 }); }
   function fallen() { const l = []; City.buildings.forEach((b, i) => { if (!b.alive) l.push(i); }); return l; }
   function flushDents() { if (!dents.size) return; const l = []; for (const [i, d] of dents) { l.push([i, Math.round(d)]); if (l.length > 40) break; } dents.clear(); Net.say({ t: 'b', l }); }
   function built(from, m) {
-    if (!live) { if (m.t === 'f') fallQ.push(num(m.i, -1)); return; } const r = them.get(from), g = r ? r.prox : {};
-    if (m.t === 'f') { const b = City.buildings[num(m.i, -1)]; if (b && b.alive) World.raze(b, clamp(num(m.x), -1, 1), clamp(num(m.z), -1, 1), clamp(num(m.g), 0, 40), g); }
-    else if (Array.isArray(m.l)) for (const e of m.l.slice(0, 48)) { const b = Array.isArray(e) && City.buildings[num(e[0], -1)]; if (b && b.alive && b.hp > 2) City.hurt(b, Math.min(num(e[1]), b.hp - 1)); }
+    const r = them.get(from), g = r ? r.prox : {}; if (m.t === 'f' && r && !calm(r, 'fq', 10, 60)) return;      // bir oyuncu saniyede en çok 10 bina yıkabilir
+    if (!live) { if (m.t === 'f' && fallQ.length < 4000) fallQ.push(num(m.i, -1)); return; }
+    if (m.t === 'f') { const i = num(m.i, -1), b = City.buildings[i]; if (b && b.alive && City.collapsingCount > 12) City.vanish([i]); else if (b && b.alive) World.raze(b, clamp(num(m.x), -1, 1), clamp(num(m.z), -1, 1), clamp(num(m.g), 0, 40), g); }
+    else if (Array.isArray(m.l)) for (const e of m.l.slice(0, 48)) { const b = Array.isArray(e) && City.buildings[num(e[0], -1)]; if (b && b.alive && b.hp > 2) City.hurt(b, clamp(num(e[1]), 0, b.hp - 1)); }
   }
 
   /* ---------------- oda olayları ---------------- */
   Object.assign(Net.H, {
     status(t) { S.note = t; panel(); }, state: receive, me: ident,
-    world() { return { v: VER, sec: S.sec, sky: S.sky, r: S.round, h: S.hold, rc: Sprint.state(), fell: live ? fallen() : fallQ.slice() }; },
+    world() { return { v: VER, sec: S.sec, sky: S.sky, fr: S.free ? 1 : 0, r: S.round, h: S.hold, rc: Sprint.state(), fell: live ? fallen() : fallQ.slice() }; },
     ready(w) {
-      if (w && (w.v !== VER || !SECTORS[w.sec])) { Net.leave(true); lost('Oyunun sürümleri farklı. Sayfayı yenileyip yeniden dene.'); return; }
+      if (w && (w.v !== VER || !Number.isInteger(w.sec) || !SECTORS[w.sec])) { Net.leave(true); lost('Oyunun sürümleri farklı. Sayfayı yenileyip yeniden dene.'); return; }
       if (w) Sprint.adopt(w.rc);
-      if (live && (!w || w.sec === S.sec)) { if (w) { tune(w); for (const i of list(w.fell)) { const b = City.buildings[i]; if (b && b.alive) World.raze(b, 0, 1, 0, {}); } } rowT = 0; panel(); return; }
-      S.sec = w ? w.sec : Save.data.sector; S.round = w ? num(w.r, 1) : 1; S.hold = w ? clamp(num(w.h), 0, 9) : 0; S.last = null; fallQ = w ? list(w.fell) : []; if (w) tune(w); else { S.sky = [Save.opt.time || '', Save.opt.weather || '']; heaven(); } live = false; want = { text: 'Şehir hazırlanıyor…' }; panel();
+      if (live && (!w || w.sec === S.sec)) { if (w) { tune(w); mode(N.open ? N.calm : !!w.fr); for (const i of list(w.fell)) { const b = City.buildings[i]; if (b && b.alive) World.raze(b, 0, 1, 0, {}); } } rowT = 0; panel(); return; }
+      S.sec = w ? w.sec : Save.data.sector; S.free = N.open ? N.calm : w ? !!w.fr : API.pick; S.round = w ? num(w.r, 1) : 1; S.hold = w ? clamp(num(w.h), 0, 9) : 0; S.last = null; fallQ = w ? list(w.fell) : []; if (w) tune(w); else { S.sky = [Save.opt.time || '', Save.opt.weather || '']; heaven(); } live = false; want = { text: 'Şehir hazırlanıyor…' }; panel();
     },
     join(p) { roster(); rowT = 0; if (live) { feed([who(p.s), 'katıldı', null]); Sfx.ui(); } panel(); }, leave(p) { roster(); rowT = 0; if (live) feed([{ name: nameOf(p), col: Twin.COLORS[p.c] }, 'ayrıldı', null]); panel(); },
     moved(host) { if (live && host) { heaven(); if (S.hold > 0) S.hold = Math.max(S.hold, 2); feed([{ name: 'Oda', col: '#fff' }, 'artık senin', null]); } rowT = 0; panel(); }, lost, msg
@@ -161,27 +166,32 @@ const Online = (() => {
   function msg(from, m) {
     switch (m.t) {
       case 'h': wound(from, m); break;
-      case 'k': if (from !== N.slot) { const r = them.get(from); if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
-      case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && k >= 2 && k <= 6 && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: num(m.d[0]), dy: num(m.d[1]), dz: num(m.d[2]), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, 90), g: num(m.g, -1) }); break; }
+      case 'k': if (from !== N.slot) { const r = them.get(from); if (r) { if (T() - (r.kT || -1e9) < 2500) break; r.kT = T(); } if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
+      case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6].includes(k) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, 90), g: num(m.g, -1) }); break; }
       case 'b': case 'f': built(from, m); break; case 'r': Sprint.msg(from, m); break;
       case 'a': { const r = them.get(from); if (r) { r.away = !!m.v; rowT = 0; } break; }
       case 'sky': if (from === Net.hostSlot) { tune({ sky: m.v }); Hud.banner(Weather.label('time').toLocaleUpperCase('tr') + ' · ' + Weather.label('weather').toLocaleUpperCase('tr'), 'Odanın sahibi seçti', 'info'); } break;
+      case 'mode': if (from === Net.hostSlot && !N.open) mode(!!m.v); break;
       case 'win': if (from === Net.hostSlot && !N.host) won(num(m.s, -1)); break;
       case 'new': if (from === Net.hostSlot && !N.host) fresh(m); break;
     }
   }
+  /* Oda türü: sahibi oda kurarken seçer, özel odada sonradan da değiştirebilir */
+  let want0 = null;
+  function mode(v) { if (S.free === v) return; S.free = v; S.hold = 0; inc.length = 0; if (live) { World.roam(v); if (v || !them.size) Hud.banner(v ? 'SERBEST DOLAŞMA' : 'DÜELLO ODASI', v ? 'Düşman yok, kimse hasar almaz' : 'İlk ' + WIN + ' vuruşa ulaşan turu kazanır', v ? 'info' : 'warn'); } rowT = 0; panel(); }
+  function choose(v) { if (!N.on) { want0 = !!v; panel(); return; } if (!N.host || N.open || S.free === !!v) return; for (const p of N.list) p.k = p.d = 0; Net.share(); Net.say({ t: 'mode', v: v ? 1 : 0 }); mode(!!v); }
   function sky() { S.sky = Weather.sel(); if (N.host) Net.say({ t: 'sky', v: S.sky }); }
 
   /* ---------------- sortinin başı ve sonu ---------------- */
   function begin() {
-    if (!N.on) { live = false; return; } live = true; duel = false; ep++; shots.length = 0; dents.clear(); inc.length = 0; zaps.length = 0; away = false; if (fallQ.length) { City.vanish(fallQ); fallQ = []; } roster(); if (them.size) { duel = true; World.quiet(); } heaven();
+    if (!N.on) { live = false; return; } live = true; duel = false; ep++; shots.length = 0; dents.clear(); inc.length = 0; zaps.length = 0; away = false; if (fallQ.length) { City.vanish(fallQ); fallQ = []; } roster(); if (them.size && !S.free) { duel = true; World.quiet(); } heaven();
     S.form = clamp(Save.opt.start || 0, 0, 9); field(S.form); show(true); rowT = 0; Net.say({ t: 'a', v: 0 });
-    Hud.banner(N.open ? 'AÇIK ODA' : 'ODA ' + N.code, them.size ? them.size + 1 + ' oyuncu · ilk ' + WIN + ' vuruş kazanır' : 'Arkadaşın gelene kadar şehir senin', 'info');
+    Hud.banner(N.open ? 'AÇIK ODA' : 'ODA ' + N.code, S.free ? 'Serbest dolaşma: düşman yok, kimse hasar almaz' : them.size ? them.size + 1 + ' oyuncu · ilk ' + WIN + ' vuruş kazanır' : 'Arkadaşın gelene kadar şehir senin', 'info');
   }
   function clean() { Sprint.reset(); for (const r of them.values()) forget(r); them.clear(); inc.length = 0; zaps.length = 0; shots.length = 0; S.hold = 0; S.by = S.last = null; me.alive = false; show(false); if (sndOn) { sndOn = false; Sfx.rival(0); } }
   /* Odadan çıkış: oyun tek başına sürer (dur: hangara dönülüyor) */
   function quit(stay) {
-    want = null; const was = live; live = false; if (N.on || N.busy) Net.leave(); S.note = ''; Save.net = null; Weather.follow(null); clean(); if (was && !stay) { Player.loadout(); if (duel) World.wake(); Weather.change(); } duel = false; panel();
+    want = null; const was = live; live = false; if (N.on || N.busy) Net.leave(); S.note = ''; Save.net = null; Weather.follow(null); clean(); if (was && !stay) { Player.loadout(); if (World.free !== !!Save.opt.free) World.roam(Save.opt.free); else if (duel) World.wake(); Weather.change(); } duel = false; panel();
   }
   function lost(text) { const was = live; S.err = text; quit(!was); if (was) Hud.banner('BAĞLANTI KOPTU', 'Oyun tek başına sürüyor', 'warn'); panel(); }
   function jumped() { ep++; }
@@ -195,9 +205,9 @@ const Online = (() => {
   function tick(dt) {
     if (!live) return; beat(dt); const P = Player, now = T(), b = Twin.BOX[P.form], dom = P.form ? Forms.LIST[P.form].dom : 'air'; me.alive = P.alive; me.x = P.x; me.y = P.y + b[2]; me.z = P.z; me.vx = P.vx; me.vy = P.vy; me.vz = P.vz; me.r = b[0]; me.K.h = b[1]; me.K.sea = dom === 'sea'; me.K.air = dom === 'air'; if (P.alive && !Sprint.on) S.form = P.form; P.safe = false;
     turn(); if (!live) return;
-    const others = them.size > 0; if (others !== duel && !Sprint.on) { duel = others; if (duel) { World.quiet(); Hud.banner('DÜELLO', 'İlk ' + WIN + ' vuruşa ulaşan turu kazanır', 'warn'); Sfx.threat(); } else { World.wake(); Hud.banner('ODA BOŞALDI', 'Şehrin düşmanları geri döndü', 'info'); } }
+    const fight = them.size > 0 && !S.free; if (fight !== duel && !Sprint.on) { duel = fight; if (duel) { World.quiet(); Hud.banner('DÜELLO', 'İlk ' + WIN + ' vuruşa ulaşan turu kazanır', 'warn'); Sfx.threat(); } else if (!S.free) { World.wake(); Hud.banner('ODA BOŞALDI', 'Şehrin düşmanları geri döndü', 'info'); } }
     for (const r of them.values()) {
-      sample(r, dt); if (Sprint.on) Sprint.lead(r); if (r.ramT > 0) r.ramT -= dt; if (r.shT > 0) r.shT -= dt; const e = r.prox, stale = now - r.old > 3000; r.stale = stale; const on = r.seen && r.alive && !(stale && !r.away); r.on = on;
+      sample(r, dt); if (Sprint.on) Sprint.lead(r); if (r.ramT > 0) r.ramT -= dt; if (r.shT > 0) r.shT -= dt; const e = r.prox; e.pal = S.free; const stale = now - r.old > 3000; r.stale = stale; const on = r.seen && r.alive && !(stale && !r.away); r.on = on;
       if (on && !r.race) { const k = Twin.BOX[r.form], F = Forms.LIST[r.form], d2 = r.form ? F.dom : 'air'; e.x = r.x; e.y = r.y + k[2]; e.z = r.z; e.vx = r.vx; e.vy = r.vy; e.vz = r.vz; e.r = k[0]; e.K.h = k[1]; e.K.air = d2 === 'air'; e.K.sea = d2 === 'sea'; e.hp = r.hp; e.yaw = r.yaw; e.fx = -r.bx; e.fz = -r.bz; if (!e.alive || !World.ents.includes(e)) { e.alive = true; if (!World.ents.includes(e)) World.ents.push(e); } } else e.alive = false;
       const Q = r.shots; if (Q.length) { Q.sort((p, q) => p.t - q.t); while (Q.length && Q[0].t <= (r.t || 0)) { const s = Q.shift(); if (r.t - s.t < 900) fire(r, s); } }
       /* sokaktaki arabalar öteki oyuncunun aracından da savrulur */
@@ -224,20 +234,21 @@ const Online = (() => {
     for (const r of them.values()) {
       if (!r.on) continue; const top = r.y + (r.form === 6 ? 10 : r.form === 7 ? 5 : 3.6), d = Math.hypot(r.x - Player.x, r.y - Player.y, r.z - Player.z), ds = d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
       if (HK.view(r.x, top, r.z) && HK.sx > 24 && HK.sx < W - 24 && HK.sy > 30 && HK.sy < H - 30) {
-        const x = HK.sx, y = HK.sy - 16; HK.txt(r.name, x, y - 12, r.col, HK.F_TXT); const w = 46; HK.rect(x - w / 2 - 1, y - 2, w + 2, 5, 'rgba(0,0,0,.55)'); HK.rect(x - w / 2, y - 1, w * r.hp / 100, 3, r.inv || r.away ? '#cfd6dc' : r.hp > 50 ? '#7fe08a' : r.hp > 25 ? '#ffc914' : '#ff5a48'); HK.txt(r.race ? 'YARIŞTA' : r.away ? 'MOLA' : r.stale ? '…' : r.inv ? 'KORUMALI' : ds, x, y + 11, '#f4f1e8', HK.F_TXT);
+        const x = HK.sx, y = HK.sy - 16; HK.txt(r.name, x, y - 12, r.col, HK.F_TXT); const w = 46; if (!S.free) { HK.rect(x - w / 2 - 1, y - 2, w + 2, 5, 'rgba(0,0,0,.55)'); HK.rect(x - w / 2, y - 1, w * r.hp / 100, 3, r.inv || r.away ? '#cfd6dc' : r.hp > 50 ? '#7fe08a' : r.hp > 25 ? '#ffc914' : '#ff5a48'); } HK.txt(r.race ? 'YARIŞTA' : r.away ? 'MOLA' : r.stale ? '…' : r.inv && !S.free ? 'KORUMALI' : ds, x, y + (S.free ? 4 : 11), '#f4f1e8', HK.F_TXT);
       } else if (!r.race) {
-        _v.set(r.x, top, r.z).applyMatrix4(cam.matrixWorldInverse); let ux = _v.x, uy = -_v.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; if (l < 0.001) { ux = 0; uy = 1; } const rx = W / 2 - (Input.touch && W >= 700 ? 222 : 52), ry = H / 2 - (Input.touch && W < 700 ? 262 : 84), k = 1 / Math.max(Math.abs(ux) / rx, Math.abs(uy) / ry), x = W / 2 + ux * k, y = H / 2 + uy * k;
+        _v.set(r.x, top, r.z).applyMatrix4(cam.matrixWorldInverse); let ux = _v.x, uy = -_v.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; if (l < 0.001) { ux = 0; uy = 1; } const rx = W / 2 - (Input.touch && (W >= 700 || W > H) ? 222 : 52), ry = H / 2 - (Input.touch && W < 700 && H > W ? 262 : 84), k = 1 / Math.max(Math.abs(ux) / rx, Math.abs(uy) / ry), x = W / 2 + ux * k, y = H / 2 + uy * k;
         for (const s of [-1, 1]) HK.line(x, y, x - ux * 13 - uy * 8 * s, y - uy * 13 + ux * 8 * s, 3, r.col); HK.txt(ds, x - ux * 32, y - uy * 24, r.col, HK.F_TXT);
       }
     }
     if (inc.length && Player.alive && HK.time * 5 % 2 < 1.3) { let d = 1e9; for (const q of inc) d = Math.min(d, Math.hypot(q.o.x - Player.x, q.o.y - Player.y, q.o.z - Player.z)); HK.rect(W / 2 - 118, H * 0.39 - 17, 236, 34, 'rgba(8,10,12,.72)'); HK.txt('FÜZE GELİYOR · ' + Math.round(d / 10) * 10 + ' m', W / 2, H * 0.39, '#ff7a68', HK.F_BIG); }
     if (S.hold > 0) HK.txt('Yeni tur ' + Math.ceil(S.hold), W / 2, H * 0.3, '#ffc914', HK.F_BIG);
   }
+  const form = (i) => (Forms.LIST[i] ? Forms.LIST[i].short || Forms.LIST[i].name : '');
   const esc = (s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function order() { return N.list.slice().sort((a, b) => b.k - a.k || a.d - b.d || a.o - b.o); }
   function rows() {
-    const el = $('odaList'); document.body.classList.toggle('duello', live && duel); if (!el) return; if (live) roster(); if (!live) { el.innerHTML = ''; return; } let h = '<div class="oda-h"><span>' + (N.open ? 'AÇIK ODA' : 'ODA <b>' + N.code + '</b>') + '</span><i>' + (duel ? 'İLK ' + WIN : 'TEK BAŞINA') + '</i></div>';
-    for (const p of order()) { const r = them.get(p.s), my = p.s === N.slot; h += '<div class="oda-r' + (my ? ' ben' : '') + '"><u style="background:' + Twin.COLORS[p.c] + '"></u><span>' + esc(nameOf(p)) + (my ? '<em>sen</em>' : r && r.rc ? '<em>yarışta</em>' : r && r.away ? '<em>mola</em>' : '') + '</span>' + (p.w ? '<s>' + '★'.repeat(Math.min(3, p.w)) + (p.w > 3 ? p.w : '') + '</s>' : '') + '<b>' + p.k + '</b></div>'; } if (h !== rows.h) { rows.h = h; el.innerHTML = h; }
+    const el = $('odaList'); document.body.classList.toggle('duello', live && duel); if (!el) return; if (live) roster(); if (!live) { el.innerHTML = ''; return; } let h = '<div class="oda-h"><span>' + (N.open ? 'AÇIK ODA' : 'ODA <b>' + N.code + '</b>') + '</span><i>' + (S.free ? 'SERBEST' : duel ? 'İLK ' + WIN : 'TEK BAŞINA') + '</i></div>';
+    for (const p of order()) { const r = them.get(p.s), my = p.s === N.slot; h += '<div class="oda-r' + (my ? ' ben' : '') + '"><u style="background:' + Twin.COLORS[p.c] + '"></u><span>' + esc(nameOf(p)) + (my ? '<em>sen</em>' : r && r.rc ? '<em>yarışta</em>' : r && r.away ? '<em>mola</em>' : '') + '</span>' + (p.w ? '<s>' + '★'.repeat(Math.min(3, p.w)) + (p.w > 3 ? p.w : '') + '</s>' : '') + (S.free ? '<i>' + esc(form(my ? Player.form : r ? r.form : -1)) + '</i>' : '<b>' + p.k + '</b>') + '</div>'; } if (h !== rows.h) { rows.h = h; el.innerHTML = h; }
   }
   /* Olay satırları: kim kimi vurdu, kim geldi, kim gitti */
   function feed(a, f) { const el = $('odaFeed'); if (!el || !a[0]) return; const d = document.createElement('div'), sp = (o) => '<b style="color:' + o.col + '">' + esc(o.name) + '</b>'; d.innerHTML = sp(a[0]) + ' ' + a[1] + (a[2] ? ' ' + sp(a[2]) : '') + (f >= 0 && a[2] && Forms.LIST[f] ? ' <i>' + esc(Forms.LIST[f].short || Forms.LIST[f].name) + '</i>' : ''); d.dataset.t = T(); el.appendChild(d); while (el.children.length > 5) el.firstChild.remove(); feedT = 1; }
@@ -249,7 +260,7 @@ const Online = (() => {
   let panel = () => {};
   const API = {
     S, N, me, them, WIN, COLORS: Twin.COLORS, FAC, nameOf, ident, order, tick, frame, draw, hud, shot, hit, dent, fell, blame, died, down, jumped, still, key, sky, quit, begin, feed, field, sync: () => panel(),
-    onPanel(f) { panel = f; }, cancel() { S.err = ''; quit(true); }, create() { S.err = ''; return Net.create(); }, join(c) { S.err = ''; return Net.join(c); }, quick() { S.err = ''; return Net.quick(); },
+    onPanel(f) { panel = f; }, cancel() { S.err = ''; quit(true); }, create() { S.err = ''; return Net.create(); }, join(c) { S.err = ''; return Net.join(c); }, quick() { S.err = ''; return Net.quick(API.pick); }, choose, get pick() { return want0 === null ? !!Save.opt.free : want0; }, get crew() { return live && them.size > 0; },
     get clk() { return clk; }, get on() { return live; }, get duel() { return live && duel; }, get wait() { return N.busy || !!want; }, get able() { return Net.able(); }, get inc() { return inc.length; }
   };
   return API;

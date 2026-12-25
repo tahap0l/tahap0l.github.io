@@ -95,7 +95,7 @@ const Player = (() => {
   function shake(k) { shakeAmt = Math.min(2, Math.max(shakeAmt, k)); Ffb.jolt(k); }
 
   function damage(dmg, sx, sy, sz) {
-    if (!P.alive || P.inv > 0 || !(dmg > 0) || Events.noDamage()) return; dmg *= Events.soft(); if (P.safeDeep && sy > WATER_Y - 1) return; if (P.form) dmg *= Forms.impl[P.form].armor || 1; if (P.auto) dmg *= 0.35;                    // otomatik inişte uçak düz ve yavaş uçar: haksız ölüm olmasın
+    if (!P.alive || P.inv > 0 || !(dmg > 0) || Events.noDamage() || World.calm) return; dmg *= Events.soft(); if (P.safeDeep && sy > WATER_Y - 1) return; if (P.form) dmg *= Forms.impl[P.form].armor || 1; if (P.auto) dmg *= 0.35;                    // otomatik inişte uçak düz ve yavaş uçar: haksız ölüm olmasın
     P.hp -= dmg; sinceHit = 0; P.hurtFlash = 1;
     shake(0.45);
     const dx = sx - pos.x, dz = sz - pos.z;
@@ -125,8 +125,7 @@ const Player = (() => {
     Sfx.crash(); shake(1.6);
     if (b) World.hurtBuilding(b, 180);
     if (e) World.hurt(e, 220);
-    P.hp -= Math.max(38, P.maxHp * 0.42); sinceHit = 0; P.hurtFlash = 1;
-    if (P.hp <= 0) { die(); return; }
+    const soft = World.calm; if (!soft) { P.hp -= Math.max(38, P.maxHp * 0.42); sinceHit = 0; P.hurtFlash = 1; if (P.hp <= 0) { die(); return; } }
     /* kurtarma: aynı yönde, güvenli irtifada devam */
     const hdg = Math.atan2(-fwd.x, -fwd.z);
     pos.y = Math.max(City.maxRoofAround(pos.x, pos.z, 220) + 70, 150);
@@ -136,7 +135,7 @@ const Player = (() => {
     P.speed = Save.stat('engine').cruise; P.inv = 3; P.invHit = true;
     ctl.p = 0; ctl.r = 0; ctl.y = 0; ctl.mx = 0; ctl.my = 0;
     camF.copy(fwd); camU.set(0, 1, 0);
-    Hud.banner(why || 'ÇARPIŞMA', 'Gövde ağır hasar aldı — irtifa geri kazanıldı', 'warn');
+    Hud.banner(why || 'ÇARPIŞMA', soft ? 'Hasar yok, uçmaya devam' : 'Gövde ağır hasar aldı — irtifa geri kazanıldı', 'warn');
   }
 
   function muzzle(lx, ly, lz) { return _v.set(lx, ly, lz).applyQuaternion(quat).add(pos); }
@@ -161,7 +160,7 @@ const Player = (() => {
       const list = World.ents;
       for (let i = 0; i < list.length; i++) {
         const e = list[i];
-        if (!e.alive) continue;
+        if (!e.alive || e.pal) continue;
         const ex = e.x - ox, ey = World.aimY(e) - oy, ez = e.z - oz, d = Math.hypot(ex, ey, ez), al = ex * _r.x + ey * _r.y + ez * _r.z;
         if (d > 1100 || al < 40) continue;
         const a = Math.acos(clamp(al / d, -1, 1)) - Math.min(0.05, e.r / d);
@@ -193,7 +192,7 @@ const Player = (() => {
     const range = mst ? mst.range : 0, cur = P.lockTarget, ax = P.ax, ay = P.ay, az = P.az;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
-      if (!e.alive) continue;
+      if (!e.alive || e.pal) continue;
       const dx = e.x - pos.x, dy = World.aimY(e) - pos.y, dz = e.z - pos.z;
       const d = Math.hypot(dx, dy, dz);
       if (d < 20 || d > 1500) continue;
@@ -547,7 +546,12 @@ const Player = (() => {
   /* Üste yükseltme alınınca: yeni üst sınırlar hemen geçerli olur, ikmal ekibi tamamlar */
   function refit() {
     const r = Save.stat('rocket'), m = Save.stat('missile'), b = Save.stat('bomb'), hp = Save.stat('armor').hp, tank = Save.stat('engine').tank;
-    P.maxHp = hp; P.tank = tank; P.rkMax = r ? r.cap : 0; P.msMax = m ? m.cap : 0; P.bmMax = b ? b.cap : 0;
+    P.maxHp = hp; P.tank = tank; P.rkMax = r ? r.cap : 0; P.msMax = m ? m.cap : 0; P.bmMax = b ? b.cap : 0; P.rk = Math.min(P.rk, P.rkMax); P.ms = Math.min(P.ms, P.msMax); P.bm = Math.min(P.bm, P.bmMax);
+  }
+  /* Serbest dolaşma: gövde, yakıt ve cephane hep dolu */
+  function plenty() {
+    P.hp = P.maxHp; P.fuel = P.tank; P.rk = P.rkMax; P.ms = P.msMax; P.bm = P.bmMax; const F = P.form && Forms.impl[P.form], s = F && F.S; if (!s) return;
+    if (P.form === 4) s.torp = F.slots[2]()[1]; else if (P.form === 5) s.torp = F.slot0()[1]; else if (P.form === 7) s.heat = 1; else if (s.en !== undefined) s.en = 1;
   }
   function relaunch() { loadout(); if (P.form) { P.phase = 'drive'; P.inv = 2; P.invHit = false; } else lineUp(); }
 
@@ -573,7 +577,7 @@ const Player = (() => {
     }
     if (Input.take('cam')) { P.cam = (P.cam + 1) % 3; if (P.form && Forms.impl[P.form].cams === 2 && P.cam === 2) P.cam = 0; Hud.camName(P.cam); }
     P.inv = Math.max(0, P.inv - dt); if (P.inv === 0) P.invHit = false;
-    crashCd = Math.max(0, crashCd - dt);
+    crashCd = Math.max(0, crashCd - dt); if (World.calm) plenty();
     Forms.tick(dt); Forms.keys(); if (!P.alive) return;
     if (P.form) {
       sinceHit += dt; const ar = Save.stat('armor'); if (sinceHit > 4 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + ar.regen * 1.6 * dt);

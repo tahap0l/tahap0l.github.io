@@ -6,7 +6,7 @@ const Panels = (() => {
   const GUN = [['Sol tık'], 'Ateş'], RK = [['R'], 'Roket'], MS = [['Sağ tık', 'F'], 'Güdümlü füze: hedef kırmızı karoya girince kilitlenir'];
   const KEYS = {
     jet: [[['Fare'], 'Uçak imlecin gösterdiği yere döner'], [['Sol tık', 'Boşluk'], 'Makineli top: imlecin altındaki hedefe ateş eder'], MS, RK, [['Orta tık', 'B'], 'Bomba: mavi halka düşeceği yeri gösterir'], [['Shift'], 'Art yakıcı'], [['X'], 'Hava freni'], [['W', 'S', 'A', 'D'], 'Klavyeyle burun ve dönüş'], [['Q', 'E'], 'Dümen']],
-    car: [[['W', 'S'], 'Gaz, fren ve geri'], [['A', 'D'], 'Direksiyon'], [['X'], 'Drift modu: aç, kapat'], [['Boşluk'], 'El freni'], [['Shift'], 'Nitro'], [['Q', 'E'], 'Vites düşür, yükselt'], GUN, RK, MS, [['Z'], 'Arkaya bak'], [['K'], 'Aracı düzelt']],
+    car: [[['W', 'S'], 'Gaz ve fren; durunca basılı tut, geri gider'], [['A', 'D'], 'Direksiyon'], [['X'], 'Drift modu: aç, kapat'], [['Boşluk'], 'El freni'], [['Shift'], 'Nitro'], [['Q', 'E'], 'Vites düşür, yükselt'], GUN, RK, MS, [['Z'], 'Arkaya bak'], [['K'], 'Aracı düzelt']],
     tank: [[['W', 'S'], 'İleri, geri'], [['A', 'D'], 'Gövdeyi döndür'], [['Fare'], 'Taret'], [['Sol tık'], '120 mm top'], [['B'], 'Makineli tüfek'], MS, [['Shift'], 'Turbo'], [['C'], 'İç kamera, sonra nişangâh']],
     flak: [[['Fare'], 'Taret: namlu önleme noktasına kendisi döner'], [['Sol tık'], 'İkiz top, mermiler hedefin yanında patlar'], MS, RK, [['W', 'S', 'A', 'D'], 'Sürüş'], [['Shift'], 'Turbo']],
     boat: [[['W', 'S'], 'Gaz, geri'], [['A', 'D'], 'Dümen'], [['Boşluk'], 'Sert dönüş'], [['Shift'], 'Turbo'], [['Sol tık'], 'İkiz top'], [['B'], 'Torpido'], RK, MS],
@@ -19,7 +19,7 @@ const Panels = (() => {
   const ALL = [[['1', '…', '9', '0'], 'Makine değiştir (her an, havada bile)'], [['Tab'], 'Harita: etkinlik başlat, istediğin yere git'], [['O'], 'Fotoğraf modu'], [['V'], 'Sonraki makine'], [['C'], 'Kamera: dış, iç, yakın'], [['T'], 'Saati değiştir'], [['N'], 'Havayı değiştir'], [['H'], 'Korna'], [['L'], 'Farlar'], [['G'], 'Üsse dön, otomatik iniş'], [['P', 'Esc'], 'Duraklat'], [['Y'], 'Müziği değiştir'], [['M'], 'Ses']];
   const TIPS = {
     jet: ['İnmek için piste hizalan ve alçal: iniş takımı kendiliğinden açılır. Vazgeçmek için Shift.', '70 metrenin altında, şehrin içinde uçarken her vuruş ×1,5 puan getirir.'],
-    car: ['Suya sürersen araba hücumbota dönüşür, rıhtıma çıkınca yeniden araba olur.', 'Drift modunda kırıp gazda kal: açıyı bozmadan kaydıkça puan çarpanı büyür, çarparsan zincir kopar.', 'Uzun uçuş ve trafikteki arabaları patlatmak da puan kazandırır.', 'Peşine takipçi düşerse köşeyi dönüp ışıklarından çık ya da kimse görmezken başka bir makineye dönüş.'],
+    car: ['Suya sürersen araba hücumbota dönüşür, rıhtıma çıkınca yeniden araba olur.', 'ABS açıkken frene sonuna kadar basıp direksiyonu kırabilirsin. Fren gücü, pedal hassasiyeti ve ABS Ayarlar’da.', 'Direksiyonla oynarken araba durunca freni bırakıp yeniden basarsan geri gider.', 'Drift modunda kırıp gazda kal: açıyı bozmadan kaydıkça puan çarpanı büyür, çarparsan zincir kopar.', 'Uzun uçuş ve trafikteki arabaları patlatmak da puan kazandırır.', 'Peşine takipçi düşerse köşeyi dönüp ışıklarından çık ya da kimse görmezken başka bir makineye dönüş.'],
     tank: ['Park etmiş arabaların üstünden geçebilirsin.', 'Çelik Dev’in göğsündeki fırın açıkken vuruşlar iki kat hasar verir.'],
     flak: ['Dron sürüsüne karşı en etkili makine: patlayan mermiler tek tek nişan istemez.'],
     boat: ['Hücumbotları torpidoyla tek atışta batırabilirsin.'], sub: ['Su altındayken düşman ateşi sana ulaşamaz.'],
@@ -71,18 +71,39 @@ const Panels = (() => {
     $('btnFfHint').addEventListener('click', async () => { Sfx.init(); Sfx.ui(); const ok = await connect(); UI.note(ok ? 'Direksiyon bağlandı: ayarı “Direksiyon” düğmesinde' : Ffb.why); });
     $('padTabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) { Sfx.ui(); show(b.dataset.t); } });
   }
+  /* Telefonun titreşimi: [ayar, ad, açıklama] */
+  const TL = [['gain', 'Genel güç', 'Bütün titreşimlerin ortak çarpanı'], ['brake', 'Fren ve ABS', 'Sert frende tekerlek kilitlenmeye yaklaşınca pedal gibi titrer'], ['kick', 'Çarpma ve patlama', 'Kaza, sert iniş, yakındaki patlama'], ['gun', 'Silah tepmesi', 'Top, roket, makineli'], ['road', 'Yol ve kayma', 'Toprak, kaldırım, palet, kayan lastik'], ['tap', 'Düğmelere basınca tık', 'Ekrandaki düğmeler ve menüler']];
+  function tlSets() { const n = Titre.presetName(); for (const b of $('tlSets').children) { const on = b.dataset.s === n; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } }
+  function tlShow() {
+    const c = Titre.conf(), on = Titre.can && c.on; for (const r of TL) { const e = $('tl-' + r[0]); e.disabled = !on; if (e.type === 'checkbox') e.checked = c[r[0]]; else { e.value = String(c[r[0]]); $('tlv-' + r[0]).textContent = '%' + c[r[0]]; } } tlSets(); $('tl-on').checked = on; $('tl-on').disabled = !Titre.can;
+    $('tlName').textContent = !Titre.can ? 'Bu tarayıcıda titreşim yok' : on ? 'Titreşim açık' : 'Titreşim kapalı'; $('tlName').classList.toggle('on', on); $('tlPic').classList.toggle('on', on);
+    $('tlWhy').textContent = !Titre.can ? Titre.why() : on ? 'Hissetmiyorsan telefon sessizde ya da Rahatsız Etme açık olabilir.' : 'Fren, çarpma, silah ve yol hissi telefonun motorundan gelir.'; for (const id of ['tlTry', 'tlSets']) for (const t of $(id).children) t.disabled = !on;
+  }
+  function tlInit() {
+    $('tlList').innerHTML = TL.map(r => { const l = Titre.LIM[r[0]]; return '<label class="opt ffo' + (l ? '' : ' ck') + '" for="tl-' + r[0] + '"><span>' + r[1] + '<small>' + r[2] + '</small></span><input id="tl-' + r[0] + '" data-k="' + r[0] + '" type="' + (l ? 'range" min="' + l[0] + '" max="' + l[1] + '" step="5' : 'checkbox') + '">' + (l ? '<output id="tlv-' + r[0] + '" for="tl-' + r[0] + '"></output>' : '') + '</label>'; }).join('');
+    $('tlList').addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; Titre.set(k, e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value)); if (e.target.type !== 'checkbox') { $('tlv-' + k).textContent = '%' + Titre.conf()[k]; tlSets(); } });
+    $('tlList').addEventListener('change', (e) => { const k = e.target.dataset.k; if (k) Titre.demo(k); });       // parmak kalkınca etkisi denenir
+    $('tl-on').addEventListener('change', (e) => { Titre.set('on', e.target.checked); tlShow(); if (e.target.checked) Titre.demo('gain'); });
+    $('tlSets').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Sfx.ui(); Titre.preset(b.dataset.s); tlShow(); Titre.demo('gain'); });
+    $('tlTry').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) Titre.demo(b.dataset.d); });
+  }
   function mapShow() { const o = Save.opt; $('optWheel').value = String(Math.round(o.wheelGain * 10)); $('optRumble').checked = o.rumble !== false; gainText(); $('padWizard').hidden = true; $('btnWizard').hidden = false; binds(); }
-  function show(t) { page = t; if (Ffb.testing) Ffb.relax(); if (t !== 'map') { Pads.cancel(); waiting = ''; } for (const b of $('padTabs').children) { const on = b.dataset.t === t; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } $('padFfb').hidden = t !== 'ffb'; $('padMap').hidden = t !== 'map'; if (t === 'ffb') ffShow(); else mapShow(); }
-  function pads() { open = true; lastName = null; waiting = ''; show(Pads.S.on && Pads.S.kind !== 'wheel' && !Ffb.on ? 'map' : 'ffb'); }
+  function show(t) { page = t; if (Ffb.testing) Ffb.relax(); if (t !== 'map') { Pads.cancel(); waiting = ''; } for (const b of $('padTabs').children) { const on = b.dataset.t === t; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } $('padFfb').hidden = t !== 'ffb'; $('padTel').hidden = t !== 'tel'; $('padMap').hidden = t !== 'map'; $('btnPadReset').hidden = false; if (t === 'ffb') ffShow(); else if (t === 'tel') tlShow(); else mapShow(); }
+  function pads() { open = true; lastName = null; waiting = ''; const t = phone(); $('pt-tel').hidden = !t; $('pt-ffb').hidden = t; $('padTitle').textContent = t ? 'TİTREŞİM VE KOL' : 'DİREKSİYON VE KOL'; show(Pads.S.on && Pads.S.kind !== 'wheel' && !Ffb.on ? 'map' : t ? 'tel' : 'ffb'); }
+  /* Telefon ve tablette direksiyon motorunun yerini titreşim motoru alır */
+  const phone = () => (Titre.tel || Input.touch) && !Ffb.on && !(Pads.S.on && Pads.S.kind === 'wheel');
+  let nam = null;
+  function names() { const t = phone(); if (t === nam) return; nam = t; for (const id of ['btnPads', 'btnPausePads']) $(id).textContent = t ? 'Titreşim' : 'Direksiyon'; $('optFfT').textContent = t ? 'Titreşim (geri tepme)' : 'Direksiyon ve geri tepme (FFB)'; $('optFfS').textContent = t ? 'Fren, çarpma, silah ve yol hissi telefonun motorundan gelir' : 'Kuvvet, silah tepmesi, titreşim, merkezleme, dönüş açısı'; }
   let wasOn = false, told = false, driveT = 0;
   function tick(dt) {
     hintT -= dt; if (hintT <= 0) {
-      hintT = 0.5; const w = Pads.S.on && Pads.S.kind === 'wheel' && Ffb.fits(Pads.S.id), miss = Ffb.can() && !Ffb.on; $('btnFfHint').hidden = !(miss && (Save.opt.ffb || w));
+      hintT = 0.5; names(); const w = Pads.S.on && Pads.S.kind === 'wheel' && Ffb.fits(Pads.S.id), miss = Ffb.can() && !Ffb.on; $('btnFfHint').hidden = !(miss && (Save.opt.ffb || w));
       /* direksiyonla sürülüyor ama motoru bağlı değil: oturumda bir kez söyle */
       if (miss && w && !told && Game.state === 'play' && Input.dev === 'wheel') { driveT += 0.5; if (driveT > 4) { told = true; Hud.banner('GERİ TEPME KAPALI', 'Duraklat, sonra “Direksiyon”', 'info'); } }
     }
     if (!open) return; if ($('panelPads').hidden) { open = false; Pads.cancel(); if (Ffb.testing) Ffb.relax(); return; }
     const S = Pads.S;
+    if (page === 'tel') { $('tlPic').classList.toggle('buzz', Titre.busy); return; }
     if (page === 'ffb') {
       if (Ffb.on !== wasOn) { wasOn = Ffb.on; ffShow(); }
       const v = Ffb.level, k = Math.min(100, Math.abs(v) * 100).toFixed(1); $('ffR').style.strokeDasharray = (v > 0 ? k : 0) + ' 200'; $('ffL').style.strokeDasharray = (v < 0 ? k : 0) + ' 200'; $('ffWheel').classList.toggle('clip', Ffb.clip > 0);
@@ -98,10 +119,10 @@ const Panels = (() => {
   }
 
   function init() {
-    ffInit();
+    ffInit(); tlInit(); names();
     $('ctlTabs').addEventListener('click', (e) => { const b = e.target.closest('.tab'); if (b) { Sfx.ui(); controls(Number(b.dataset.i)); UI.focusOn('ct-' + b.dataset.i); } });
     $('btnWizard').addEventListener('click', () => { Sfx.ui(); wizard(); }); $('wizSkip').addEventListener('click', () => Pads.skip()); $('wizCancel').addEventListener('click', () => { Pads.cancel(); $('padWizard').hidden = true; $('btnWizard').hidden = false; UI.focusOn('btnWizard'); });
-    $('btnPadReset').addEventListener('click', () => { Sfx.ui(); if (page === 'ffb') { Ffb.reset(); ffShow(); return; } Pads.resetProfile(); Save.opt.wheelGain = 2.2; Save.saveOpt(); setTimeout(() => { lastName = null; mapShow(); }, 60); });
+    $('btnPadReset').addEventListener('click', () => { Sfx.ui(); if (page === 'ffb') { Ffb.reset(); ffShow(); return; } if (page === 'tel') { Titre.reset(); tlShow(); Titre.demo('gain'); return; } Pads.resetProfile(); Save.opt.wheelGain = 2.2; Save.saveOpt(); setTimeout(() => { lastName = null; mapShow(); }, 60); });
     $('padBinds').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Sfx.ui(); waiting = b.dataset.a; binds(); UI.focusOn('bd-' + waiting); Pads.bind(waiting, () => { const a = waiting; waiting = ''; binds(); UI.focusOn('bd-' + a); Sfx.buy(); }); });
     $('optWheel').addEventListener('input', (e) => { Save.opt.wheelGain = clamp(Number(e.target.value) / 10, 1, 5); Save.saveOpt(); gainText(); });
     $('optRumble').addEventListener('change', (e) => { Save.opt.rumble = e.target.checked; Save.saveOpt(); if (e.target.checked) Pads.rumble(1, 0.6, 220); });

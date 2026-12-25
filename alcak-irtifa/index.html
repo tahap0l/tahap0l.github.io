@@ -85,6 +85,7 @@ body.playing #hud { cursor: none; }
 .oda-r { display: flex; align-items: center; gap: 7px; padding: 4px 9px 3px; background: rgba(12,13,15,.72); font-weight: 600; font-size: 13.5px; line-height: 1.15; }
 .oda-r u { width: 9px; height: 9px; border-radius: 50%; flex: none; } .oda-r span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .oda-r em { font-style: normal; font-size: 11px; opacity: .7; margin-left: 6px; }
 .oda-r s { text-decoration: none; color: var(--tabela); font-size: 11px; letter-spacing: -1px; } .oda-r b { font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
+.oda-r i { font-style: normal; font-size: 12px; opacity: .75; }
 .oda-r.ben { background: rgba(38,42,46,.86); box-shadow: inset 3px 0 0 var(--tabela); }
 #odaFeedBox { position: absolute; right: 16px; top: 96px; } body.touch #odaFeedBox { top: 64px; } #odaFeed { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-top: 8px; } #odaFeed div { background: rgba(12,13,15,.66); padding: 3px 9px 2px; border-radius: 2px; font-size: 13px; font-weight: 600; white-space: nowrap; } #odaFeed b { font-weight: 700; } #odaFeed i { font-style: normal; opacity: .65; font-size: 12px; }
 body.oda #hudThreat, body.in-event #odaList { display: none; } body.oda.duello #hudMission { display: none; }
@@ -211,6 +212,7 @@ body.h3:not(.touch) #formBar { perspective: 700px; perspective-origin: 50% 0; ga
 #formBar .fm.pic.sel { background: linear-gradient(180deg, #ffd84a, #d99f00); color: #111; border-color: #ffe27a; box-shadow: 0 1px 0 #a87b00, 0 2px 0 #8f6900, 0 3px 0 #765600, 0 4px 0 #5c4300, 0 16px 20px rgba(0,0,0,.45); transform: translateY(-5px) translateZ(26px); }
 #formBar .fm.pic.sel kbd { color: #111; }
 @media (max-width: 1340px) { #formBar canvas { width: 60px; height: 26px; } #formBar .fm.pic { width: 62px; } #formBar .fm.pic b { font-size: 10px; letter-spacing: 0; } }
+@media (min-width: 761px) and (max-width: 1210px) { body:not(.touch) #formBar { left: max(344px, calc(100% - 606px)); } }
 /* pencereler: uzayda duran kalın levhalar */
 @media (min-width: 701px) and (min-height: 501px) {
   .scrim { perspective: 1300px; perspective-origin: 50% 46%; }
@@ -240,7 +242,7 @@ body.h3:not(.touch) .hud-dr { transform-origin: 100% 100%; transform: rotateY(ca
 #drBox.hot { border-color: var(--tabela); }
 #tDrift { display: none; right: 30px; bottom: 114px; width: 60px; height: 60px; background: rgba(244,241,232,.82); } body[data-m="car"] #tDrift { display: flex; }
 #tDrift.on { background: #111; color: var(--tabela); border-color: var(--tabela); }
-body.touch.ev-calm[data-m="car"] #tDrift { right: 24px; bottom: 116px; width: 62px; height: 62px; }
+body.touch.ev-calm[data-m="car"] #tDrift { right: 204px; bottom: 18px; width: 60px; height: 60px; }
 
 #touchUi { position: absolute; inset: 0; display: none; pointer-events: none; }
 body.touch.playing #touchUi { display: block; }
@@ -267,10 +269,17 @@ body.touch .chips { position: absolute; right: calc(100% + 12px); top: 2px; marg
 #tUp, #tDown { display: none; background: rgba(244,241,232,.82); }
 #tUp { right: 168px; bottom: 82px; width: 60px; height: 60px; } #tDown { right: 180px; bottom: 14px; width: 60px; height: 60px; }
 body[data-m="car"] #tUp, body[data-m="sub"] #tUp, body[data-m="mech"] #tUp, body[data-m="dragon"] #tUp, body[data-m="ufo"] #tUp, body[data-m="heli"] #tUp, body[data-m="dragon"] #tDown, body[data-m="ufo"] #tDown, body[data-m="heli"] #tDown { display: flex; }
+/* Fren pedalı: alt ucuna doğru bastıkça sertleşir */
+#tBrake { position: absolute; display: none; right: 178px; bottom: 12px; width: 72px; height: 118px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; border: 2px solid #111; border-radius: 9px 9px 15px 15px; overflow: hidden; background: repeating-linear-gradient(180deg, #353c44 0 9px, #59626c 9px 12px); box-shadow: 0 6px 0 #14171a, 0 10px 16px rgba(0,0,0,.45); transform-origin: 50% 0; transform: perspective(260px) rotateX(calc(var(--v, 0) * -24deg)) scaleY(calc(1 - var(--v, 0) * .05)); transition: transform .07s linear; }
+#tBrake i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v, 0) * 100%); background: linear-gradient(180deg, rgba(255,120,60,.55), rgba(235,40,30,.92)); transition: height .07s linear; }
+#tBrake b { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 700 15px/1 var(--f-display); letter-spacing: .06em; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.8); pointer-events: none; }
+#tBrake em { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); padding: 3px 7px 2px; border-radius: 3px; background: rgba(12,13,15,.72); font: 700 11px/1 var(--f-body); letter-spacing: .06em; color: rgba(244,241,232,.4); pointer-events: none; } #tBrake.abs em { background: var(--tabela); color: #111; }
+body[data-m="car"] #tBrake { display: block; } body[data-m="car"] #tUp { right: 184px; bottom: 146px; } body[data-m="jet"] #tDown { display: flex; }
+body.touch.ev-calm[data-m="car"] #tBrake { right: 14px; bottom: 14px; width: 88px; height: 128px; }
 #tEvent { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); pointer-events: auto; padding: 11px 20px; border: 2px solid #111; border-radius: var(--r); background: var(--tabela); color: #111; font: 900 19px/1 var(--f-display); letter-spacing: .06em; }
 #tEvent[hidden] { display: none; }
 body.in-event #tForm, body.in-event #tBase, body.ev-calm #tFire, body.ev-calm #tRocket, body.ev-calm #tMissile, body.ev-calm #tBomb { display: none; }
-body.touch.ev-calm[data-m="car"] #tUp { right: 16px; bottom: 18px; width: 86px; height: 86px; } body.touch.ev-calm[data-m="car"] #tBoost { left: auto; right: 114px; bottom: 16px; width: 72px; height: 72px; }
+body.touch.ev-calm[data-m="car"] #tUp { right: 118px; bottom: 102px; width: 66px; height: 66px; } body.touch.ev-calm[data-m="car"] #tBoost { left: auto; right: 114px; bottom: 14px; width: 76px; height: 76px; }
 body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18px; width: 86px; height: 86px; }
 #tPause, #tCam, #tBase, #tForm { top: 96px; width: 42px; height: 42px; border-radius: var(--r); background: rgba(12,13,15,.7); color: var(--cizgi); border: 1.5px solid rgba(244,241,232,.5); }
 #tPause { left: 16px; } #tCam { left: 66px; } #tBase { left: 116px; color: var(--gok); border-color: var(--gok); } #tForm { left: 166px; width: 62px; color: var(--tabela); border-color: var(--tabela); font-size: 12px; }
@@ -330,6 +339,12 @@ body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18p
 .btn-go .arrow { transition: transform .18s; font-family: var(--f-body); font-weight: 700; }
 .btn-go:hover .arrow { transform: translateX(7px); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* oyun türü: sorti ya da serbest dolaşma */
+.mode { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); border: 2px solid rgba(244,241,232,.55); border-radius: var(--r); overflow: hidden; }
+.mode-b { display: grid; gap: 2px; text-align: left; padding: 8px 12px 6px; background: var(--levha); border: 0; border-radius: 0; color: var(--cizgi); }
+.mode-b b { font: 700 18px/1 var(--f-display); letter-spacing: .06em; white-space: nowrap; } .mode-b span { font-size: 13px; line-height: 1.15; opacity: .8; }
+.mode-b:hover { background: var(--asfalt-3); } .mode-b.sel { background: var(--cizgi); color: #111; } .mode-b:disabled { opacity: 1; cursor: default; } .mode-b:disabled:not(.sel) { opacity: .45; }
+body.gezi #hudThreat, body.gezi .hud-tr > .lbl, body.gezi #hudScore, body.gezi .hud-bl, body.gezi .map-key:has(.k-en), body.gezi .svc-n { display: none; } #hudMissionText:empty { display: none; }
 claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --claude-radius: 3px; --claude-height: 38px; --claude-font-family: "Barlow Semi Condensed", sans-serif; }
 .uplist { display: grid; gap: 6px; }
 /* makine seçimi */
@@ -400,7 +415,7 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 .ff-live { justify-items: center; text-align: center; gap: 7px; } #ffName { font-weight: 700; font-size: 15.5px; color: var(--soluk); line-height: 1.2; } #ffName.on { color: var(--tabela); } #ffWhy { min-height: 36px; font-size: 13px; line-height: 1.35; } #ffWhy.bad { color: #ff9d93; }
 #ffWheel { width: 118px; height: 118px; overflow: visible; } .ff-tr path, .ff-a { fill: none; stroke: rgba(244,241,232,.16); stroke-width: 6; } .ff-a { stroke: var(--gok); stroke-dasharray: 0 200; } #ffWheel.clip .ff-a { stroke: var(--zorunlu); }
 .ff-r0 { fill: none; stroke: #0a0b0c; stroke-width: 15; } .ff-r1 { fill: none; stroke: #474e56; stroke-width: 11; } .ff-gr { fill: none; stroke: #6b747d; stroke-width: 11; } .ff-sp { fill: none; stroke: #363c43; stroke-width: 11; } .ff-hub { fill: var(--asfalt-2); stroke: var(--soluk); stroke-width: 2; } #ffWheel.off #ffRim { opacity: .45; }
-.ff-g { display: grid; gap: 6px; } .ff-b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ff-b .btn { padding: 8px 4px; font-size: 13px; letter-spacing: .02em; } #ffTry { grid-template-columns: repeat(3, 1fr); } .ff-b .btn.sel { background: var(--tabela); color: #111; border-color: var(--tabela); }
+.ff-g { display: grid; gap: 6px; } .ff-b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .ff-b .btn { padding: 8px 4px; font-size: 13px; letter-spacing: .02em; } #ffTry, #tlTry, #tlSets { grid-template-columns: repeat(3, 1fr); } #tlPic { width: 132px; height: 111px; } #tlPic * { fill: none; stroke: #59626c; stroke-width: 4; stroke-linecap: round; } #tlPic .tl-p rect { fill: #23282e; } #tlPic .tl-s { fill: #0c0e10 !important; stroke-width: 0; } #tlPic.on .tl-p rect { stroke: var(--tabela); } #tlPic.on .tl-w path { stroke: rgba(255,201,20,.4); } #tlPic.buzz .tl-w path { stroke: var(--tabela); } #tlPic.buzz .tl-p { transform-origin: 50% 50%; animation: tlBuzz .07s linear infinite; } @keyframes tlBuzz { 0% { transform: translateX(-1.6px) rotate(-.7deg); } 50% { transform: translateX(1.6px) rotate(.7deg); } } #tlName { font-weight: 700; font-size: 15.5px; line-height: 1.2; color: var(--soluk); } #tlName.on { color: var(--tabela); } #tlWhy { font-size: 13px; line-height: 1.35; } #padTel .ff-side > .opt { padding: 2px 0 8px; font-weight: 700; } @media (max-height: 560px) { #padTel .ff-live { grid-template-columns: 78px minmax(0, 1fr); justify-items: start; text-align: left; gap: 2px 10px; padding: 8px 10px; } #tlPic { width: 74px; height: 62px; grid-row: 1 / span 2; } #tlName { align-self: end; } } .ff-b .btn.sel { background: var(--tabela); color: #111; border-color: var(--tabela); }
 #ffList { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 24px; }
 .opt.ffo { grid-template-columns: minmax(0, 1fr) 118px 42px; min-height: 56px; padding: 6px 0; } .opt.ffo.ck { grid-template-columns: minmax(0, 1fr) auto; } .ffo span { line-height: 1.2; } .opt.ffo span small { line-height: 1.2; margin-top: 1px; } .opt.ffo input[type=range] { width: 118px; margin: 0; } .ffo output { font-weight: 700; text-align: right; color: var(--tabela); font-variant-numeric: tabular-nums; }
 #padMap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 26px; align-items: start; } .pm-l { display: grid; gap: 14px; } #padMap .binds { grid-template-columns: 1fr; }
@@ -521,6 +536,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   #hangar, #service { display: block; overflow-y: auto; background: rgba(21,23,26,.88); }
   .hg-left, .hg-right { background: none; padding: var(--pad); display: flex; }
   .hg-scroll { overflow: visible; flex: none; }
+  #hangar .hg-left .hg-foot { order: 1; } #hangar .hg-left .hg-scroll { order: 2; }
   .hg-mid { display: none; }
   .brand h1 { font-size: clamp(40px, 13vw, 84px); }
   .brand h1 br { display: none; }
@@ -554,18 +570,22 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   #hudMissionText { font-size: 13px; }
 }
 @media (max-width: 699px) {
-  .hud-tl { max-width: calc(100vw - 118px); }
   .hud-bl { bottom: 86px; }
   #hudHint { bottom: 150px; }
   #hudFocus { bottom: 170px; }
+  body.touch #hudFocus { display: none; }
+}
+@media (max-width: 760px) and (orientation: landscape) { body.touch .hud-bl { width: 150px; } .hud-tl { max-width: calc(50vw - 98px); } }
+@media (max-width: 699px) and (orientation: portrait) {
+  .hud-tl { max-width: calc(100vw - 118px); }
   body.touch .hud-bl { left: 14px; bottom: 250px; transform: none; width: 150px; }
   body.touch #tBoost { left: 14px; bottom: 176px; }
-  body.touch #hudFocus { display: none; }
   body.touch .chips { position: fixed; right: auto; left: 16px; top: 148px; align-items: flex-start; }
 }
 @media (max-width: 699px) and (orientation: portrait) {
   #hudBanner { top: 212px; }
   #hudBoss { top: 146px; width: 150px; } body.in-event #hudBoss { top: 118px; }
+  body[data-m="car"] #tBrake { right: 14px; bottom: 192px; width: 84px; } body[data-m="car"] #tUp { right: 168px; bottom: 82px; } body.touch.ev-calm[data-m="car"] #tDrift { right: auto; left: 14px; bottom: 176px; }
 }
 @media (max-height: 700px) and (min-width: 901px) {
   .brand-tag, .brand .keys { display: none; }
@@ -582,7 +602,10 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .keys2 { gap: 10px 18px; }
   .opt { padding: 4px 0; }
   #hangar .hg-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #hangar .hg-foot > * { grid-column: 1 / -1; } #hangar .hg-foot > .btn-ev { grid-column: auto; padding: 8px 10px 6px; font-size: clamp(13.5px, 2.02vw, 17px); letter-spacing: .03em; gap: 6px; white-space: nowrap; } #btnOnline .ev-n, #btnEvents .md { display: none; } #onInfo { font-size: 12.5px; }
+  .mode-b { padding: 7px 11px 5px; } .mode-b b { font-size: 15px; } .mode-b span { display: none; }
 }
+@media (max-height: 520px) and (max-width: 900px) { .mk-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .mk b { font-size: 11.5px; letter-spacing: .01em; } .mk.has3d b { padding: 0 6px; } }
+@media (max-height: 520px) and (max-width: 760px) { .mk-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } #hangar .hg-foot .btn { padding: 6px 7px; font-size: 12px; letter-spacing: .02em; } }
 @media (max-height: 520px) and (max-width: 800px) { #hangar .hg-foot > .btn-ev { padding: 8px 8px 6px; font-size: 13px; letter-spacing: .02em; gap: 4px; } #btnEvents .ev-n { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) {
   #hudBanner, .btn-go .arrow { transition: none; }
@@ -598,7 +621,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   <div id="flightUi" hidden>
     <div id="hudVignette"></div>
     <div class="hud-tl">
-      <div id="hudMission" class="plate"><span id="hudMissionTag" class="plate-tag">SERBEST AV</span><span id="hudMissionText"></span><span id="hudMissionCount" class="num"></span></div>
+      <div id="hudMission" class="plate"><span id="hudMissionTag" class="plate-tag">SORTİ</span><span id="hudMissionText"></span><span id="hudMissionCount" class="num"></span></div>
       <div id="hudThreat"><span class="lbl">Tehdit</span><span id="hudThreatPips"></span></div>
       <div id="odaList" class="oda-l" hidden></div>
     </div>
@@ -644,6 +667,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     <button id="tBomb" class="tbtn" type="button">BOMBA</button>
     <button id="tUp" class="tbtn" type="button">YÜKSEL</button>
     <button id="tDown" class="tbtn" type="button">ALÇAL</button>
+    <div id="tBrake" role="button" aria-label="Fren pedalı"><i></i><b>FREN</b><em>ABS</em></div>
     <button id="tDrift" class="tbtn" type="button">DRİFT</button>
     <button id="tEvent" type="button" hidden></button>
     <button id="tPause" class="tbtn" type="button" aria-label="Duraklat">II</button>
@@ -672,6 +696,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <p id="sectorDesc" class="dim"></p>
       </div>
       <div class="hg-foot">
+        <div class="mode" role="group" aria-label="Oyun türü"><button id="modeSortie" class="mode-b" type="button"><b>SORTİ</b><span>Düşman, görev, puan</span></button><button id="modeFree" class="mode-b" type="button"><b>SERBEST DOLAŞMA</b><span>Düşman yok, hasar yok</span></button></div>
         <button id="btnTakeoff" class="btn-go" type="button"><span id="goText">KALKIŞ</span><span class="arrow" aria-hidden="true">→</span></button>
         <button id="btnFfHint" class="btn-ff" type="button" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14"/><path d="M17 17 4 15M17 17l13-2M17 17v14"/><circle cx="17" cy="17" r="3.5"/></svg><span><b>GERİ TEPMEYİ AÇ</b><small>Direksiyonu listeden seç, sonra Bağlan’a bas</small></span></button>
         <button id="btnOnline" class="btn-ev" type="button"><span>ÇEVRİMİÇİ OYNA</span><span class="ev-n"><svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="5" r="4"/><path d="M1 19c0-5 3-8 8-8s8 3 8 8z"/><circle cx="25" cy="5" r="4"/><path d="M19 19c0-3-.6-5-1.8-6.4C18.700 11.500 21.600 11 25 11c5 0 8 3 8 8z"/></g></svg></span></button>
@@ -720,10 +745,10 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
           </div>
         </div>
         <div class="pilot plate">
-          <div class="pilot-row"><span class="lbl">Bu sortide</span><b id="svcScore" class="num">0</b></div>
+          <div class="pilot-row svc-n"><span class="lbl">Bu sortide</span><b id="svcScore" class="num">0</b></div>
           <div class="pilot-bank"><span class="lbl">Harcanabilir puan</span><b id="svcBank" class="num">0</b></div>
         </div>
-        <p class="dim">Sorti sürüyor: puanın, görevin ve tehdit seviyen korunur.</p>
+        <p class="dim svc-n">Sorti sürüyor: puanın, görevin ve tehdit seviyen korunur.</p>
       </div>
       <div class="hg-foot">
         <button id="btnRelaunch" class="btn-go" type="button"><span>KALKIŞ</span><span class="arrow" aria-hidden="true">→</span></button>
@@ -777,6 +802,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <button id="btnPauseControls" class="btn" type="button">Kontroller</button>
         <button id="btnPausePads" class="btn" type="button">Direksiyon</button>
         <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
+        <button id="btnPauseFree" class="btn" type="button">Serbest dolaşmaya geç</button>
         <button id="btnPauseEvents" class="btn" type="button">Etkinlikler</button>
         <button id="btnPauseOnline" class="btn" type="button">Çevrimiçi</button>
         <button id="btnEvAgain" class="btn" type="button" hidden>Yeniden başlat</button>
@@ -828,6 +854,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   <div id="panelOnline" class="overlay scrim" hidden>
     <div class="card long wide">
       <div class="ev-head"><h2>ÇEVRİMİÇİ</h2><span id="onHead" class="num"></span></div>
+      <div class="mode" role="group" aria-label="Oyun türü"><button id="onDuel" class="mode-b" type="button"><b>DÜELLO</b><span>İlk 15 vuruşa ulaşan turu kazanır</span></button><button id="onFree" class="mode-b" type="button"><b>SERBEST DOLAŞMA</b><span>Düşman yok, kimse hasar almaz: birlikte gezin, yarışın</span></button></div>
       <div id="onStart">
         <div class="on-me"><b id="onName"></b><button id="onRoll" class="btn" type="button">Başka ad</button><div id="onCols" class="on-cols" role="group" aria-label="Rengin"></div></div>
         <div class="on-ways" style="margin-top:9px">
@@ -842,7 +869,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <div id="onList" class="oda-l"></div>
       </div>
       <p id="onNote" role="status"></p>
-      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla değiştirirsin. İlk 15 vuruşa ulaşan turu kazanır; yıkılan bina herkes için yıkılır. Yarışa herkes çağırabilir; boş yerleri yapay sürücüler doldurur. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
+      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla değiştirirsin. Yıkılan bina herkes için yıkılır. Yarışa herkes çağırabilir; boş yerleri yapay sürücüler doldurur. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
       <div class="row end"><button id="onCancel" class="btn" type="button" hidden>Vazgeç</button><button id="btnOnlineClose" class="btn-dir" type="button">Kapat</button></div>
     </div>
   </div>
@@ -856,15 +883,16 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <div><h3>HER ZAMAN</h3><dl id="ctlAll" class="keylist"></dl></div>
       </div>
       <ul id="ctlTips" class="tips"></ul>
-      <p class="dim">Dokunmatik ekranda sol alttaki çubukla yönlendirilir. Oyun kolu ve direksiyon takınca kendiliğinden tanınır.</p>
+      <p class="dim">Dokunmatik ekranda sol alttaki çubukla yönlendirilir; arabada FREN pedalının altına doğru bastıkça fren sertleşir. Oyun kolu ve direksiyon takınca kendiliğinden tanınır.</p>
       <div class="row end"><button id="btnControlsClose" class="btn-dir" type="button">Tamam</button></div>
     </div>
   </div>
 
   <div id="panelPads" class="overlay scrim" hidden>
     <div class="card long ffw">
-      <h2>DİREKSİYON VE KOL</h2>
+      <h2 id="padTitle">DİREKSİYON VE KOL</h2>
       <div id="padTabs" class="tabs two">
+        <button id="pt-tel" class="tab" type="button" data-t="tel" aria-pressed="false" hidden><span>TİTREŞİM</span></button>
         <button id="pt-ffb" class="tab sel" type="button" data-t="ffb" aria-pressed="true"><span>GERİ TEPME (FFB)</span></button>
         <button id="pt-map" class="tab" type="button" data-t="map" aria-pressed="false"><span>EKSENLER VE TUŞLAR</span></button>
       </div>
@@ -879,6 +907,18 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
           <div class="ff-g"><span class="lbl">Dene (direksiyonu iki elle tut)</span><div id="ffTry" class="ff-b"><button id="fd-left" class="btn" type="button" data-d="left">Sola çek</button><button id="fd-right" class="btn" type="button" data-d="right">Sağa çek</button><button id="fd-kick" class="btn" type="button" data-d="kick">Geri tep</button><button id="fd-gun" class="btn" type="button" data-d="gun">Silah</button><button id="fd-road" class="btn" type="button" data-d="road">Titret</button><button id="fd-center" class="btn" type="button" data-d="center">Ortala</button></div></div>
         </div>
         <div id="ffList"></div>
+      </div>
+      <div id="padTel" class="ff" hidden>
+        <div class="ff-side">
+          <label class="opt" for="tl-on"><span>Titreşim</span><input id="tl-on" data-k="on" type="checkbox"></label>
+          <div class="pad-live ff-live">
+            <svg id="tlPic" viewBox="0 0 140 118" aria-hidden="true"><g class="tl-w"><path d="M36 38q-9 21 0 42"/><path d="M24 30q-14 29 0 58"/><path d="M104 38q9 21 0 42"/><path d="M116 30q14 29 0 58"/></g><g class="tl-p"><rect x="47" y="12" width="46" height="94" rx="8"/><rect x="52" y="20" width="36" height="74" rx="2" class="tl-s"/><path d="M64 100h12"/></g></svg>
+            <b id="tlName" role="status"></b><p id="tlWhy" class="dim"></p>
+          </div>
+          <div class="ff-g"><span class="lbl">Hazır ayar</span><div id="tlSets" class="ff-b"><button id="ts-hafif" class="btn" type="button" data-s="hafif">Hafif</button><button id="ts-dengeli" class="btn" type="button" data-s="dengeli">Dengeli</button><button id="ts-guclu" class="btn" type="button" data-s="guclu">Güçlü</button></div></div>
+          <div class="ff-g"><span class="lbl">Dene (telefonu elinde tut)</span><div id="tlTry" class="ff-b"><button id="td-abs" class="btn" type="button" data-d="abs">ABS</button><button id="td-kick" class="btn" type="button" data-d="kick">Çarpma</button><button id="td-gun" class="btn" type="button" data-d="gun">Silah</button><button id="td-road" class="btn" type="button" data-d="road">Yol</button><button id="td-boom" class="btn" type="button" data-d="boom">Patlama</button></div></div>
+        </div>
+        <div id="tlList"></div>
       </div>
       <div id="padMap" hidden>
         <div class="pm-l">
@@ -896,6 +936,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
           </div>
           <div>
             <label class="opt" for="optWheel"><span>Direksiyon hassasiyeti<small id="optWheelT"></small></span><input id="optWheel" type="range" min="10" max="50" step="1" value="22"></label>
+            <label class="opt" for="optSens2"><span>Fren pedalı hassasiyeti<small>Yukarıdaki fren çubuğuna bakarak ayarla</small></span><input id="optSens2" type="range" min="50" max="200" step="5" value="120"></label>
             <label class="opt" for="optRumble"><span>Oyun kolu titreşimi</span><input id="optRumble" type="checkbox"></label>
           </div>
         </div>
@@ -916,9 +957,12 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <label class="opt" for="optMouse"><span>Fareyle uçuş<small>Uçak imlecin gösterdiği yere döner. Kapalıyken W A S D ile uçulur</small></span><input id="optMouse" type="checkbox"></label>
         <label class="opt" for="optExpert"><span>Serbest yatış (uzman)<small>Kendiliğinden düzelme kapanır; tam tono ve ters uçuş yapılabilir</small></span><input id="optExpert" type="checkbox"></label>
         <label class="opt" for="optDrift"><span>Arabada drift modu<small>Arka lastikler serbest kalır, gazla kayarsın. Kapalıyken araba yola tutunur. Sürerken X tuşu</small></span><input id="optDrift" type="checkbox"></label>
+        <label class="opt" for="optBrake"><span>Fren gücü<small id="optBrakeT"></small></span><input id="optBrake" type="range" min="50" max="150" step="5" value="100"></label>
+        <label class="opt" for="optSens"><span>Fren pedalı hassasiyeti<small>Direksiyon pedalı ve oyun kolu tetiği. Artırınca pedala daha az basman yeter</small></span><input id="optSens" type="range" min="50" max="200" step="5" value="120"></label>
+        <label class="opt" for="optAbs"><span>ABS<small>Sert frende tekerlekler kilitlenmez, araba direksiyonu dinler. Kapatırsan kilitlenip kayar</small></span><input id="optAbs" type="checkbox"></label>
+        <div class="opt"><span><span id="optFfT">Direksiyon ve geri tepme (FFB)</span><small id="optFfS">Kuvvet, silah tepmesi, titreşim, merkezleme, dönüş açısı</small></span><button id="btnFfOpen" class="btn sm" type="button">Aç</button></div>
         <label class="opt" for="optBlur"><span>Hız bulanıklığı<small>Hızlanınca yakındaki yol ve direkler akar, uzaklar net kalır. Yalnızca en yüksek kalitede görünür</small></span><input id="optBlur" type="checkbox"></label>
         <label class="opt" for="optHud3"><span>3D göstergeler<small>Maket radar, kabartma yazılar ve eğik levhalar. Kapatınca düz göstergeler gelir</small></span><input id="optHud3" type="checkbox"></label>
-        <div class="opt"><span>Direksiyon ve geri tepme (FFB)<small>Kuvvet, silah tepmesi, titreşim, merkezleme, dönüş açısı</small></span><button id="btnFfOpen" class="btn sm" type="button">Aç</button></div>
         <label class="opt" for="optVol"><span>Ses düzeyi</span><input id="optVol" type="range" min="0" max="100" step="5" value="80"></label>
         <label class="opt" for="optMusic"><span>Müzik düzeyi</span><input id="optMusic" type="range" min="0" max="100" step="5" value="50"></label>
         <label class="opt" for="optRadio"><span>Müzik<small>Oyunda Y tuşu sıradakine geçer</small></span><select id="optRadio"></select></label>
@@ -949,67 +993,69 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12251556"></script>
-<script src="js/config.js?v=12251556"></script>
-<script src="js/save.js?v=12251556"></script>
-<script src="js/audio.js?v=12251556"></script>
-<script src="js/sky.js?v=12251556"></script>
-<script src="js/gfx.js?v=12251556"></script>
-<script src="js/clouds.js?v=12251556"></script>
-<script src="js/mats.js?v=12251556"></script>
-<script src="js/textures.js?v=12251556"></script>
-<script src="js/effects.js?v=12251556"></script>
-<script src="js/sea.js?v=12251556"></script>
-<script src="js/deep.js?v=12251556"></script>
-<script src="js/scatter.js?v=12251556"></script>
-<script src="js/wreck.js?v=12251556"></script>
-<script src="js/ramps.js?v=12251556"></script>
-<script src="js/city.js?v=12251556"></script>
-<script src="js/terrain.js?v=12251556"></script>
-<script src="js/trackside.js?v=12251556"></script>
-<script src="js/models.js?v=12251556"></script>
-<script src="js/jet.js?v=12251556"></script>
-<script src="js/base.js?v=12251556"></script>
-<script src="js/world.js?v=12251556"></script>
-<script src="js/input.js?v=12251556"></script>
-<script src="js/ffb.js?v=12251556"></script>
-<script src="js/pads.js?v=12251556"></script>
-<script src="js/veh.js?v=12251556"></script>
-<script src="js/dash.js?v=12251556"></script>
-<script src="js/trim.js?v=12251556"></script>
-<script src="js/forms.js?v=12251556"></script>
-<script src="js/cockpit.js?v=12251556"></script>
-<script src="js/car.js?v=12251556"></script>
-<script src="js/tank.js?v=12251556"></script>
-<script src="js/boat.js?v=12251556"></script>
-<script src="js/mech.js?v=12251556"></script>
-<script src="js/dragon.js?v=12251556"></script>
-<script src="js/ufo.js?v=12251556"></script>
-<script src="js/heli.js?v=12251556"></script>
-<script src="js/weather.js?v=12251556"></script>
-<script src="js/traffic.js?v=12251556"></script>
-<script src="js/chase.js?v=12251556"></script>
-<script src="js/colossus.js?v=12251556"></script>
-<script src="js/race.js?v=12251556"></script>
-<script src="js/relay.js?v=12251556"></script>
-<script src="js/events.js?v=12251556"></script>
-<script src="js/music.js?v=12251556"></script>
-<script src="js/photo.js?v=12251556"></script>
-<script src="js/map.js?v=12251556"></script>
-<script src="js/player.js?v=12251556"></script>
-<script src="js/vitrin.js?v=12251556"></script>
-<script src="js/net.js?v=12251556"></script>
-<script src="js/twin.js?v=12251556"></script>
-<script src="js/online.js?v=12251556"></script>
-<script src="js/sprint.js?v=12251556"></script>
-<script src="js/lobby.js?v=12251556"></script>
-<script src="js/hud3d.js?v=12251556"></script>
-<script src="js/garage.js?v=12251556"></script>
-<script src="js/panels.js?v=12251556"></script>
-<script src="js/cizim.js?v=12251556"></script>
-<script src="js/hud.js?v=12251556"></script>
-<script src="js/ui.js?v=12251556"></script>
-<script src="js/prova.js?v=12251556"></script>
-<script src="js/main.js?v=12251556"></script>
+<script src="js/util.js?v=12251857"></script>
+<script src="js/config.js?v=12251857"></script>
+<script src="js/save.js?v=12251857"></script>
+<script src="js/audio.js?v=12251857"></script>
+<script src="js/sky.js?v=12251857"></script>
+<script src="js/gfx.js?v=12251857"></script>
+<script src="js/clouds.js?v=12251857"></script>
+<script src="js/mats.js?v=12251857"></script>
+<script src="js/textures.js?v=12251857"></script>
+<script src="js/effects.js?v=12251857"></script>
+<script src="js/sea.js?v=12251857"></script>
+<script src="js/deep.js?v=12251857"></script>
+<script src="js/scatter.js?v=12251857"></script>
+<script src="js/wreck.js?v=12251857"></script>
+<script src="js/ramps.js?v=12251857"></script>
+<script src="js/city.js?v=12251857"></script>
+<script src="js/terrain.js?v=12251857"></script>
+<script src="js/trackside.js?v=12251857"></script>
+<script src="js/models.js?v=12251857"></script>
+<script src="js/jet.js?v=12251857"></script>
+<script src="js/base.js?v=12251857"></script>
+<script src="js/world.js?v=12251857"></script>
+<script src="js/input.js?v=12251857"></script>
+<script src="js/titre.js?v=12251857"></script>
+<script src="js/ffb.js?v=12251857"></script>
+<script src="js/pads.js?v=12251857"></script>
+<script src="js/veh.js?v=12251857"></script>
+<script src="js/dash.js?v=12251857"></script>
+<script src="js/trim.js?v=12251857"></script>
+<script src="js/forms.js?v=12251857"></script>
+<script src="js/cockpit.js?v=12251857"></script>
+<script src="js/car.js?v=12251857"></script>
+<script src="js/tank.js?v=12251857"></script>
+<script src="js/boat.js?v=12251857"></script>
+<script src="js/mech.js?v=12251857"></script>
+<script src="js/dragon.js?v=12251857"></script>
+<script src="js/ufo.js?v=12251857"></script>
+<script src="js/heli.js?v=12251857"></script>
+<script src="js/weather.js?v=12251857"></script>
+<script src="js/traffic.js?v=12251857"></script>
+<script src="js/chase.js?v=12251857"></script>
+<script src="js/twister.js?v=12251857"></script>
+<script src="js/colossus.js?v=12251857"></script>
+<script src="js/race.js?v=12251857"></script>
+<script src="js/relay.js?v=12251857"></script>
+<script src="js/events.js?v=12251857"></script>
+<script src="js/music.js?v=12251857"></script>
+<script src="js/photo.js?v=12251857"></script>
+<script src="js/map.js?v=12251857"></script>
+<script src="js/player.js?v=12251857"></script>
+<script src="js/vitrin.js?v=12251857"></script>
+<script src="js/net.js?v=12251857"></script>
+<script src="js/twin.js?v=12251857"></script>
+<script src="js/online.js?v=12251857"></script>
+<script src="js/sprint.js?v=12251857"></script>
+<script src="js/lobby.js?v=12251857"></script>
+<script src="js/hud3d.js?v=12251857"></script>
+<script src="js/garage.js?v=12251857"></script>
+<script src="js/panels.js?v=12251857"></script>
+<script src="js/cizim.js?v=12251857"></script>
+<script src="js/hud.js?v=12251857"></script>
+<script src="js/ui.js?v=12251857"></script>
+<script src="js/prova.js?v=12251857"></script>
+<script src="js/main.js?v=12251857"></script>
 </body>
 </html>

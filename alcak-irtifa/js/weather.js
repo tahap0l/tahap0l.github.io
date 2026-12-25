@@ -72,7 +72,7 @@ const Weather = (() => {
   function lightning(dt) {
     nextL -= dt; if (nextL <= 0) { nextL = 3.5 + Math.random() * 9; const c = Gfx.camera, f = _f.set(0, 0, -1).transformDirection(c.matrixWorld), a = Math.atan2(f.x, f.z) + (Math.random() - 0.5) * 1.5, d = 500 + Math.random() * 1900; strike(c.position.x + Math.sin(a) * d, 0, c.position.z + Math.cos(a) * d); }
   }
-  const _f = new THREE.Vector3(), COLB = [22, 27, 40];
+  const _f = new THREE.Vector3(), COLB = [22, 27, 40], _w = { x: 0, y: 0, z: 0, k: 0 };
 
   /* Ayna görüntüsü (yüksek ve ultra): ıslak sokakta yol düzlemi, kıyıda ve denizde su düzlemi */
   let mir = 0;
@@ -98,7 +98,7 @@ const Weather = (() => {
     if (boltT > 0 || bolts.n) { bolts.begin(); if (boltT > 0) { boltT -= dt; const v = Math.max(0, boltT / 0.42) * (0.55 + 0.45 * Math.random()); for (const s of segs) { const a = s[0], b = s[1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = Math.hypot(dx, dy, dz) || 1; bolts.add((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, dx / l, dy / l, dz / l, l * 1.04, s[2], COLB[0] * v, COLB[1] * v, COLB[2] * v); } } bolts.end(); }
     const c = Gfx.camera, under = Gfx.shared.uUnder.value.w > 0; mesh.visible = k > 0 && !under; const cov = k > 0 && typeof Trackside !== 'undefined' && Trackside.roof(c.position.x, c.position.y, c.position.z); dry = damp(dry, cov ? 1 : 0, 7, dt); Sfx.rain((play && !under ? k : k * 0.35) * (1 - 0.6 * dry), Gfx.inner && Gfx.inner.on || cov); if (!mesh.visible) { lastCam.copy(c.position); return; }
     cv.copy(c.position).sub(lastCam).divideScalar(Math.max(dt, 0.004)); lastCam.copy(c.position); if (cv.length() > 420) cv.set(0, 0, 0);
-    const wx = storm ? 6.5 : 2.2, wz = storm ? -4 : 1.4, vy = -15; U.uOff.value.x = (U.uOff.value.x + wx * dt) % 4600; U.uOff.value.y = (U.uOff.value.y + vy * dt) % 3000; U.uOff.value.z = (U.uOff.value.z + wz * dt) % 4600;
+    const tw = Twister.wind(c.position.x, c.position.y, c.position.z, _w), wx = (storm ? 6.5 : 2.2) + tw.x * 0.4, wz = (storm ? -4 : 1.4) + tw.z * 0.4, vy = -15 + tw.y * 0.3; U.uOff.value.x = (U.uOff.value.x + wx * dt) % 4600; U.uOff.value.y = (U.uOff.value.y + vy * dt) % 3000; U.uOff.value.z = (U.uOff.value.z + wz * dt) % 4600;
     U.uVel.value.set(wx - cv.x * 0.55, vy - cv.y * 0.55, wz - cv.z * 0.55); U.uCam.value.copy(c.position); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42 * (1 - dry); if (dry > 0.97) mesh.visible = false;
     const day = 1 - Sky.st.night, b = Sky.fogC; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); const h = Gfx.head; U.uHp.value.set(h.x, h.y, h.z, h.k > 0 ? 1.6 : 0); U.uHd.value.set(h.dx, h.dy, h.dz);
     mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1) * (Gfx.lite ? 0.45 : 1));

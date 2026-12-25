@@ -109,7 +109,7 @@ const Forms = (() => {
     if (F) { rig.reset(s.yaw); F.enter(s); } else Player.toJet(s);
     Input.spaceFire = !F || !!F.spaceFire; Input.flush();
     Sfx.morph(i); Gfx.flash(P.x, P.y + 2, P.z, 60, 0.5, 0xffc060); if (!o.quiet) Hud.banner(info.name, info.desc, 'info'); Hud.formChange && Hud.formChange();
-    Pads.rumble(0.5, 0.8, 260); return true;
+    if (Input.dev === 'touch') Titre.form(); else Pads.rumble(0.5, 0.8, 260); return true;
   }
   /* Haritada seçilen yere: kara aracı en yakın yola, deniz aracı suya, uçanlar güvenli yüksekliğe */
   function warp(x, z) {
@@ -187,7 +187,7 @@ const Forms = (() => {
   function aim(ox, oy, oz, maxD, minT) {
     const P = Player, cam = Gfx.camera; cam.updateMatrixWorld(); _r.set(Input.aimX(), Input.aimY(), 0.5).unproject(cam).sub(cam.position).normalize();
     const c = cam.position, s0 = (minT === undefined ? Math.hypot(ox - c.x, oy - c.y, oz - c.z) + 2 : minT), as = Input.pad || Input.dev === 'key' ? 0.055 : 0.02; let t = maxD, best = null, ba = as;
-    for (const e of World.ents) { if (!e.alive) continue; const ex = e.x - c.x, ey = World.aimY(e) - c.y, ez = e.z - c.z, d = Math.hypot(ex, ey, ez), al = ex * _r.x + ey * _r.y + ez * _r.z; if (d > maxD || al < s0) continue; const a = Math.acos(clamp(al / d, -1, 1)) - Math.min(0.08, Math.max(e.r, e.K.h * 0.5) / d); if (a < ba) { ba = a; best = e; t = al; } }
+    for (const e of World.ents) { if (!e.alive || e.pal) continue; const ex = e.x - c.x, ey = World.aimY(e) - c.y, ez = e.z - c.z, d = Math.hypot(ex, ey, ez), al = ex * _r.x + ey * _r.y + ez * _r.z; if (d > maxD || al < s0) continue; const a = Math.acos(clamp(al / d, -1, 1)) - Math.min(0.08, Math.max(e.r, e.K.h * 0.5) / d); if (a < ba) { ba = a; best = e; t = al; } }
     if (!best) {
       if (City.segmentHit(c.x + _r.x * s0, c.y + _r.y * s0, c.z + _r.z * s0, c.x + _r.x * maxD, c.y + _r.y * maxD, c.z + _r.z * maxD)) t = s0 + City.hit.t * (maxD - s0);
       if (_r.y < -0.005) { let a = s0; for (let k = 0; k < 24 && a < t; k++) { const g = City.groundY(c.x + _r.x * a, c.z + _r.z * a), h = c.y + _r.y * a - g; if (h < 0.1) { t = a; break; } a += Math.max(1, h / Math.max(0.05, -_r.y) * 0.9); } }

@@ -40,6 +40,8 @@ const Pads = (() => {
     const v = g.axes[m.a]; if (v === undefined || !moved[m.a]) return 0;
     return clamp((v - m.r) / (m.f - m.r) * 1.06 - 0.03, 0, 1);
   }
+  /* Fren pedalı ve tetiği: hassasiyet yükseldikçe daha az basmak yeter; başlangıçta yumuşak, sonra sertleşir */
+  const press = (v) => Math.pow(clamp(v * (Save.opt.brakeSens || 1.2), 0, 1), 1.2);
   function hatDir(v) { if (v === undefined || v > 1.1 || v < -1.1) return ''; const k = Math.round((v + 1) / (2 / 7)); return ['u', 'ur', 'r', 'dr', 'd', 'dl', 'l', 'ul'][k] || ''; }
 
   let active = null;
@@ -68,13 +70,13 @@ const Pads = (() => {
     if (prof.kind === 'pad') {
       const l = Math.hypot(g.axes[0], g.axes[1]), k = l < 0.14 ? 0 : Math.min(1, (l - 0.14) / 0.82) / l;
       S.lx = g.axes[0] * k; S.ly = g.axes[1] * k; S.rx = dz(g.axes[2] || 0, 0.14); S.ry = dz(g.axes[3] || 0, 0.14);
-      S.steer = Math.sign(S.lx) * Math.pow(Math.abs(S.lx), 1.25); S.gas = clamp((g.buttons[7] ? g.buttons[7].value : 0) * 1.05 - 0.03, 0, 1); S.brake = clamp((g.buttons[6] ? g.buttons[6].value : 0) * 1.05 - 0.03, 0, 1);
+      S.steer = Math.sign(S.lx) * Math.pow(Math.abs(S.lx), 1.25); S.gas = clamp((g.buttons[7] ? g.buttons[7].value : 0) * 1.05 - 0.03, 0, 1); S.brake = press(clamp((g.buttons[6] ? g.buttons[6].value : 0) * 1.05 - 0.03, 0, 1));
       act = act || l > 0.25 || Math.abs(S.rx) + Math.abs(S.ry) > 0.2;
     } else if (wheel) {
       const st = prof.steer, sv = moved[st.a] ? (g.axes[st.a] || 0) * Math.sign(st.f) / Math.abs(st.f) : 0;
       /* oyundaki tam kırma, gerçek direksiyonun yarım turunda biter (900° set) */
       S.steer = clamp(sv * (Save.opt.wheelGain || 2.2), -1, 1); S.lx = S.steer; S.ly = 0; S.rx = S.ry = 0; S.turn = sv;
-      S.gas = pedal(g, prof.gas); S.brake = pedal(g, prof.brake); S.clutch = pedal(g, prof.clutch);
+      S.gas = pedal(g, prof.gas); S.brake = press(pedal(g, prof.brake)); S.clutch = pedal(g, prof.clutch);
       if (prof.shift) for (const i in prof.shift) if (down[i]) { S.gear = prof.shift[i]; S.shifter = true; }
       const d = prof.hat !== undefined && moved[prof.hat] ? hatDir(g.axes[prof.hat]) : '';
       if (d.includes('l')) S.rx = -1; if (d.includes('r')) S.rx = 1; if (d === 'u') S.ry = -1; if (d === 'd') S.ry = 1;
@@ -152,6 +154,7 @@ const Pads = (() => {
   /* ---------------- titreşim ---------------- */
   let rumT = 0;
   function rumble(strong, weak, ms) {
+    if (Input.dev === 'touch') { Titre.rumble(strong, weak, ms); return; }
     if (!active || Save.opt.rumble === false || Input.dev !== 'pad') return; const n = performance.now(); if (n < rumT && strong < 0.6) return; rumT = n + Math.min(90, ms * 0.6);
     const v = active.vibrationActuator; try { if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => {}); } catch (e) { /* desteklenmiyorsa sessizce geç */ }
   }

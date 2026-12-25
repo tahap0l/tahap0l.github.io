@@ -61,7 +61,7 @@ const Sea = (() => {
         .replace('#include <lights_fragment_end>', `
         if (uReflOn > 0.5 && abs(uReflY - (${WATER_Y}.0)) < 0.5) {
           vec4 rc = uReflM * vec4(vWPos.x, ${WATER_Y}.0, vWPos.z, 1.0); float wd = length(vViewPosition); vec2 ru = rc.xy / rc.w - seaSl * vec2(0.22, 0.34) * smoothstep(0.0, 60.0, wd) * smoothstep(3500.0, 200.0, wd);
-          vec3 rf = textureLod(uRefl, clamp(ru, 0.002, 0.998), 1.0 + 2.0 * smoothstep(100.0, 1500.0, wd)).rgb; radiance = mix(radiance, rf, smoothstep(5200.0, 3000.0, wd));
+          vec3 rf = clamp(textureLod(uRefl, clamp(ru, 0.002, 0.998), 1.0 + 2.0 * smoothstep(100.0, 1500.0, wd)).rgb, 0.0, 400.0); radiance = mix(radiance, rf, smoothstep(5200.0, 3000.0, wd));
         }
         #include <lights_fragment_end>`)
         /* yüzeyin alttan görünüşü: tepede parlak gökyüzü penceresi, kenarlarda ayna gibi koyu su */

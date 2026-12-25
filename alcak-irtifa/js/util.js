@@ -57,24 +57,30 @@ function linMul(c, k) { return [c[0] * k, c[1] * k, c[2] * k]; }
 const _gbV = new THREE.Vector3(), _gbA = new THREE.Vector3(), _gbB = new THREE.Vector3(), _gbC = new THREE.Vector3();
 const _gbN = new THREE.Matrix3();
 
+const _gbF = new Float32Array(0), _gbI = new Uint32Array(0);
+/* Diziler tiplenmiş ve yer bittikçe ikiye katlanır: düz dizilerle şehir kurulurken iki gigabayt çöp çıkıyordu */
 class GeoBuilder {
-  constructor(withGlow) {
-    this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = [];
-    this.glow = withGlow ? [] : null;
-    this.n = 0;
-    this.mesh = null;
+  constructor(withGlow) { this.lit = !!withGlow; this.mesh = null; this.clear(); }
+  clear() { this.pos = this.nor = this.uv = this.col = _gbF; this.glow = this.lit ? _gbF : null; this.idx = _gbI; this.n = this.ni = this.cap = this.icap = 0; }
+  /* v köşe ve i dizin daha sığsın */
+  room(v, i) {
+    let c = this.n + v; if (c > this.cap) { c = this.cap = Math.max(c, this.cap * 2, 32); const n = this.n, g = (a, k) => { const b = new Float32Array(c * k); if (n) b.set(a.subarray(0, n * k)); return b; }; this.pos = g(this.pos, 3); this.nor = g(this.nor, 3); this.uv = g(this.uv, 2); this.col = g(this.col, 3); if (this.glow) this.glow = g(this.glow, 1); }
+    c = this.ni + i; if (c > this.icap) { c = this.icap = Math.max(c, this.icap * 2, 48); const b = new Uint32Array(c); if (this.ni) b.set(this.idx.subarray(0, this.ni)); this.idx = b; }
   }
+  /* Tek köşe (yer, normal, doku, renk, ışıma) ve tek üçgen */
+  vert(x, y, z, a, b, c, u, v, r, g, q, w) {
+    if (this.n >= this.cap) this.room(1, 0); const i = this.n++, j = i * 3, P = this.pos, N = this.nor, C = this.col; P[j] = x; P[j + 1] = y; P[j + 2] = z; N[j] = a; N[j + 1] = b; N[j + 2] = c; C[j] = r; C[j + 1] = g; C[j + 2] = q; this.uv[i * 2] = u; this.uv[i * 2 + 1] = v; if (this.glow) this.glow[i] = w || 0; return i;
+  }
+  tri(a, b, c) { const t = this.ni; if (t + 3 > this.icap) this.room(0, 3); const X = this.idx; X[t] = a; X[t + 1] = b; X[t + 2] = c; this.ni = t + 3; }
 
   /* Dört köşe (dışarıdan bakınca saat yönünün tersine: sol-alt, sağ-alt, sağ-üst, sol-üst) */
   quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, u0, v0, u1, v1, r, g, b, glow) {
-    const i = this.n;
-    this.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
-    this.nor.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    this.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    this.col.push(r, g, b, r, g, b, r, g, b, r, g, b);
-    if (this.glow) { const q = glow || 0; this.glow.push(q, q, q, q); }
-    this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
-    this.n += 4;
+    if (this.n + 4 > this.cap || this.ni + 6 > this.icap) this.room(4, 6); const i = this.n, P = this.pos, N = this.nor, U = this.uv, C = this.col, X = this.idx, k = i * 2, t = this.ni; let j = i * 3;
+    P[j] = ax; P[j + 1] = ay; P[j + 2] = az; P[j + 3] = bx; P[j + 4] = by; P[j + 5] = bz; P[j + 6] = cx; P[j + 7] = cy; P[j + 8] = cz; P[j + 9] = dx; P[j + 10] = dy; P[j + 11] = dz;
+    for (let e = 0; e < 4; e++, j += 3) { N[j] = nx; N[j + 1] = ny; N[j + 2] = nz; C[j] = r; C[j + 1] = g; C[j + 2] = b; }
+    U[k] = u0; U[k + 1] = v0; U[k + 2] = u1; U[k + 3] = v0; U[k + 4] = u1; U[k + 5] = v1; U[k + 6] = u0; U[k + 7] = v1;
+    if (this.glow) { const q = glow || 0, G = this.glow; G[i] = q; G[i + 1] = q; G[i + 2] = q; G[i + 3] = q; }
+    X[t] = i; X[t + 1] = i + 1; X[t + 2] = i + 2; X[t + 3] = i; X[t + 4] = i + 2; X[t + 5] = i + 3; this.n = i + 4; this.ni = t + 6;
   }
 
   /* Kutunun dört yan yüzü; u yatayda, v dikeyde metre başına ölçeklenir */
@@ -100,54 +106,48 @@ class GeoBuilder {
 
   /* Hazır three.js geometrisini dönüştürüp ekler */
   add(geom, m, c, glow) {
-    const pa = geom.attributes.position, na = geom.attributes.normal, ua = geom.attributes.uv;
-    const base = this.n;
+    const pa = geom.attributes.position, na = geom.attributes.normal, ua = geom.attributes.uv, X = geom.index ? geom.index.array : null, n = pa.count, cnt = X ? geom.index.count : n;
+    this.room(n, cnt); const base = this.n, pos = this.pos, nor = this.nor, uv = this.uv, col = this.col, gl = this.glow, r = c[0], g = c[1], b = c[2], k = glow || 0;
     if (m) _gbN.getNormalMatrix(m);
     /* Düz (araya serpiştirilmemiş) dizilerde hızlı yol: şehir kurulurken yüz binlerce köşe buradan geçer */
     if (m && na && !pa.isInterleavedBufferAttribute && !na.isInterleavedBufferAttribute && !pa.normalized && !na.normalized) {
-      const P = pa.array, N = na.array, U = ua ? ua.array : null, e = m.elements, q = _gbN.elements, n = pa.count, pos = this.pos, nor = this.nor, uv = this.uv, col = this.col, gl = this.glow, r = c[0], g = c[1], b = c[2], k = glow || 0;
-      for (let i = 0, j = 0, w = 0; i < n; i++, j += 3, w += 2) {
-        let x = P[j], y = P[j + 1], z = P[j + 2]; pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
-        x = N[j]; y = N[j + 1]; z = N[j + 2]; const a = q[0] * x + q[3] * y + q[6] * z, s = q[1] * x + q[4] * y + q[7] * z, t = q[2] * x + q[5] * y + q[8] * z, l = 1 / (Math.sqrt(a * a + s * s + t * t) || 1); nor.push(a * l, s * l, t * l);
-        if (U) uv.push(U[w], U[w + 1]); else uv.push(0, 0); col.push(r, g, b); if (gl) gl.push(k);
+      const P = pa.array, N = na.array, U = ua ? ua.array : null, e = m.elements, q = _gbN.elements;
+      for (let i = 0, j = 0, w = 0, o = base * 3, d = base * 2; i < n; i++, j += 3, w += 2, o += 3, d += 2) {
+        let x = P[j], y = P[j + 1], z = P[j + 2]; pos[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        x = N[j]; y = N[j + 1]; z = N[j + 2]; const a = q[0] * x + q[3] * y + q[6] * z, s = q[1] * x + q[4] * y + q[7] * z, t = q[2] * x + q[5] * y + q[8] * z, l = 1 / (Math.sqrt(a * a + s * s + t * t) || 1); nor[o] = a * l; nor[o + 1] = s * l; nor[o + 2] = t * l;
+        if (U) { uv[d] = U[w]; uv[d + 1] = U[w + 1]; } col[o] = r; col[o + 1] = g; col[o + 2] = b; if (gl) gl[base + i] = k;
       }
-    } else for (let i = 0; i < pa.count; i++) {
-      _gbV.fromBufferAttribute(pa, i); if (m) _gbV.applyMatrix4(m);
-      this.pos.push(_gbV.x, _gbV.y, _gbV.z);
-      if (na) { _gbV.fromBufferAttribute(na, i); if (m) _gbV.applyMatrix3(_gbN).normalize(); this.nor.push(_gbV.x, _gbV.y, _gbV.z); }
-      else this.nor.push(0, 1, 0);
-      if (ua) this.uv.push(ua.getX(i), ua.getY(i)); else this.uv.push(0, 0);
-      this.col.push(c[0], c[1], c[2]);
-      if (this.glow) this.glow.push(glow || 0);
+    } else for (let i = 0; i < n; i++) {
+      const o = (base + i) * 3, d = (base + i) * 2; _gbV.fromBufferAttribute(pa, i); if (m) _gbV.applyMatrix4(m); pos[o] = _gbV.x; pos[o + 1] = _gbV.y; pos[o + 2] = _gbV.z;
+      if (na) { _gbV.fromBufferAttribute(na, i); if (m) _gbV.applyMatrix3(_gbN).normalize(); nor[o] = _gbV.x; nor[o + 1] = _gbV.y; nor[o + 2] = _gbV.z; } else nor[o + 1] = 1;
+      if (ua) { uv[d] = ua.getX(i); uv[d + 1] = ua.getY(i); } col[o] = r; col[o + 1] = g; col[o + 2] = b; if (gl) gl[base + i] = k;
     }
-    const flip = m ? m.determinant() < 0 : false, X = geom.index ? geom.index.array : null, cnt = X ? geom.index.count : pa.count, idx = this.idx;
-    for (let i = 0; i < cnt; i += 3) {
-      const a = X ? X[i] : i, b = X ? X[i + 1] : i + 1, d = X ? X[i + 2] : i + 2;
-      if (flip) idx.push(base + a, base + d, base + b); else idx.push(base + a, base + b, base + d);
+    const flip = m ? m.determinant() < 0 : false, idx = this.idx; let t = this.ni;
+    for (let i = 0; i < cnt; i += 3, t += 3) {
+      const a = X ? X[i] : i, p = X ? X[i + 1] : i + 1, d = X ? X[i + 2] : i + 2;
+      idx[t] = base + a; idx[t + 1] = base + (flip ? d : p); idx[t + 2] = base + (flip ? p : d);
     }
-    this.n += pa.count;
+    this.n += n; this.ni = t;
   }
 
   /* Başka bir kurucunun bütün parçalarını dönüştürüp ekler */
   addBuilder(o, m) {
-    const base = this.n; if (m) _gbN.getNormalMatrix(m);
-    for (let i = 0; i < o.n; i++) { _gbV.set(o.pos[i * 3], o.pos[i * 3 + 1], o.pos[i * 3 + 2]); if (m) _gbV.applyMatrix4(m); this.pos.push(_gbV.x, _gbV.y, _gbV.z); _gbV.set(o.nor[i * 3], o.nor[i * 3 + 1], o.nor[i * 3 + 2]); if (m) _gbV.applyMatrix3(_gbN).normalize(); this.nor.push(_gbV.x, _gbV.y, _gbV.z); if (this.glow) this.glow.push(o.glow ? o.glow[i] : 0); }
-    for (const v of o.uv) this.uv.push(v); for (const v of o.col) this.col.push(v); for (const v of o.idx) this.idx.push(base + v); this.n += o.n;
+    this.room(o.n, o.ni); const base = this.n, P = this.pos, N = this.nor, n = o.n; if (m) _gbN.getNormalMatrix(m);
+    for (let i = 0, j = 0, k = base * 3; i < n; i++, j += 3, k += 3) { _gbV.set(o.pos[j], o.pos[j + 1], o.pos[j + 2]); if (m) _gbV.applyMatrix4(m); P[k] = _gbV.x; P[k + 1] = _gbV.y; P[k + 2] = _gbV.z; _gbV.set(o.nor[j], o.nor[j + 1], o.nor[j + 2]); if (m) _gbV.applyMatrix3(_gbN).normalize(); N[k] = _gbV.x; N[k + 1] = _gbV.y; N[k + 2] = _gbV.z; }
+    this.uv.set(o.uv.subarray(0, n * 2), base * 2); this.col.set(o.col.subarray(0, n * 3), base * 3); if (this.glow && o.glow) this.glow.set(o.glow.subarray(0, n), base);
+    for (let i = 0; i < o.ni; i++) this.idx[this.ni + i] = base + o.idx[i]; this.n += n; this.ni += o.ni;
   }
 
   _v(x, y, z, m, c, glow) {
-    _gbV.set(x, y, z); if (m) _gbV.applyMatrix4(m);
-    this.pos.push(_gbV.x, _gbV.y, _gbV.z); this.nor.push(0, 1, 0); this.uv.push(0, 0);
-    this.col.push(c[0], c[1], c[2]); if (this.glow) this.glow.push(glow || 0);
-    return this.n++;
+    _gbV.set(x, y, z); if (m) _gbV.applyMatrix4(m); return this.vert(_gbV.x, _gbV.y, _gbV.z, 0, 1, 0, 0, 0, c[0], c[1], c[2], glow);
   }
   _flatTri(a, b, c) {
     /* Üç ayrı köşe için düz yüz normali yazar */
-    const p = this.pos;
+    const p = this.pos, N = this.nor;
     _gbA.set(p[a * 3], p[a * 3 + 1], p[a * 3 + 2]); _gbB.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); _gbC.set(p[c * 3], p[c * 3 + 1], p[c * 3 + 2]);
     _gbB.sub(_gbA); _gbC.sub(_gbA); _gbB.cross(_gbC).normalize();
-    for (const i of [a, b, c]) { this.nor[i * 3] = _gbB.x; this.nor[i * 3 + 1] = _gbB.y; this.nor[i * 3 + 2] = _gbB.z; }
-    this.idx.push(a, b, c);
+    for (const i of [a, b, c]) { N[i * 3] = _gbB.x; N[i * 3 + 1] = _gbB.y; N[i * 3 + 2] = _gbB.z; }
+    this.tri(a, b, c);
   }
 
   /* Dışbükey çokgen tabanlı prizma. pts: [[x,z],...]; y0..y1 arası; m: isteğe bağlı dönüşüm */
@@ -189,7 +189,7 @@ class GeoBuilder {
       for (let k = 0; k < seg; k++) {
         const k2 = (k + 1) % seg;
         const A = base + i * seg + k, B = base + i * seg + k2, C = base + (i + 1) * seg + k2, D = base + (i + 1) * seg + k;
-        this.idx.push(A, B, C, A, C, D);
+        this.tri(A, B, C); this.tri(A, C, D);
       }
     }
     return base;
@@ -198,24 +198,20 @@ class GeoBuilder {
   /* Izgara yüzey. rows[i][j] = [x, y, z, u, v, renk?]. Normaller yalnızca bu yüzeyin içinde yumuşatılır (aynı konumdaki
      köşeler birleşik sayılır); böylece komşu parçalarla arasındaki kenar keskin kalır. */
   patch(rows, c, glow, flip) {
-    const base = this.n, m = rows[0].length, n = rows.length, acc = new Map(), keys = [], P = this.pos;
+    const base = this.n, m = rows[0].length, n = rows.length, acc = new Map(), keys = []; this.room(n * m, (n - 1) * (m - 1) * 6);
     for (const row of rows) for (const p of row) {
-      this.pos.push(p[0], p[1], p[2]); this.nor.push(0, 1, 0); this.uv.push(p[3] || 0, p[4] || 0);
-      const q = p[5] || c;
-      this.col.push(q[0], q[1], q[2]);
-      if (this.glow) this.glow.push(glow || 0);
+      const q = p[5] || c; this.vert(p[0], p[1], p[2], 0, 1, 0, p[3] || 0, p[4] || 0, q[0], q[1], q[2], glow);
       const k = Math.round(p[0] * 1000) + ',' + Math.round(p[1] * 1000) + ',' + Math.round(p[2] * 1000);
       let s = acc.get(k);
       if (!s) { s = [0, 0, 0]; acc.set(k, s); }
       keys.push(s);
-      this.n++;
     }
-    const tri = (a, b, d) => {
+    const P = this.pos, N = this.nor, tri = (a, b, d) => {
       const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2];
       const ux = P[b * 3] - ax, uy = P[b * 3 + 1] - ay, uz = P[b * 3 + 2] - az, vx = P[d * 3] - ax, vy = P[d * 3 + 1] - ay, vz = P[d * 3 + 2] - az;
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       if (nx * nx + ny * ny + nz * nz < 1e-14) return;
-      this.idx.push(a, b, d);
+      this.tri(a, b, d);
       for (const i of [a, b, d]) { const s = keys[i - base]; s[0] += nx; s[1] += ny; s[2] += nz; }
     };
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) {
@@ -224,19 +220,16 @@ class GeoBuilder {
     }
     for (let i = 0; i < keys.length; i++) {
       const s = keys[i], l = Math.hypot(s[0], s[1], s[2]) || 1, o = (base + i) * 3;
-      this.nor[o] = s[0] / l; this.nor[o + 1] = s[1] / l; this.nor[o + 2] = s[2] / l;
+      N[o] = s[0] / l; N[o + 1] = s[1] / l; N[o + 2] = s[2] / l;
     }
     return base;
   }
 
   build(smooth) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    if (this.glow) g.setAttribute('aGlow', new THREE.Float32BufferAttribute(this.glow, 1));
-    g.setIndex(this.idx);
+    const g = new THREE.BufferGeometry(), n = this.n, A = (a, k) => new THREE.BufferAttribute(a.slice(0, n * k), k), X = this.idx.subarray(0, this.ni);
+    g.setAttribute('position', A(this.pos, 3)); g.setAttribute('normal', A(this.nor, 3)); g.setAttribute('uv', A(this.uv, 2)); g.setAttribute('color', A(this.col, 3));
+    if (this.glow) g.setAttribute('aGlow', A(this.glow, 1));
+    g.setIndex(new THREE.BufferAttribute(n > 65535 ? X.slice() : new Uint16Array(X), 1));
     if (smooth) g.computeVertexNormals();
     /* sınırlar doğrudan diziden: three'nin köşe köşe okuyan yolundan çok daha hızlı */
     const p = g.attributes.position.array, B = g.boundingBox = new THREE.Box3(), S = g.boundingSphere = new THREE.Sphere();

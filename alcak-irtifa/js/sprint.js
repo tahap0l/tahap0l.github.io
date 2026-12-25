@@ -8,6 +8,7 @@ const Sprint = (() => {
     car: { form: 1, name: 'ARABA YARIŞI', place: 'Kartal Adası', goal: 'Bir tur, herkeste aynı araba', path: () => Terrain.main, full: 8, lo: 0.75, hi: 0.89 },
     boat: { form: 4, name: 'TEKNE YARIŞI', place: 'Ada çevresi', goal: 'Şamandıraların arasından bir tur', path: () => Race.seaPath(), full: 6, lo: 0.73, hi: 0.87 }
   };
+  const kindOf = (k) => (k === 'car' || k === 'boat' ? KIND[k] : null);
   const WAIT = 20, LEAD = 10.6, LATE = 45, O = Online, N = Net.N, R = Race.R, T = () => performance.now(), num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d || 0), TWOPI = Math.PI * 2, wrap = (a) => a - TWOPI * Math.round(a / TWOPI), rd = (v, p) => Math.round(v * p) / p;
   const A = {}, B = {}, _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3();
   /* call: açık çağrı · on: yarıştayım · watch: odada süren yarış (yarışmasam da izlenir, yıldızı odanın sahibi verir) · own: yapay sürücüleri ben yürütüyorum */
@@ -18,10 +19,10 @@ const Sprint = (() => {
   const running = () => !!(S.watch && !S.watch.over) || S.on;
 
   /* ---------------- çağrı ---------------- */
-  function ask(k) { if (!O.duel || S.call || running()) return; if (N.host) open(k, N.slot); else Net.say({ t: 'r', a: 'ask', k }, Net.hostSlot); }
-  function open(k, by) { if (!N.host || !KIND[k] || S.call || running() || N.list.length < 2) return; const m = { t: 'r', a: 'call', i: S.id + 1, k, b: by, w: WAIT }; Net.say(m); called(m); }
+  function ask(k) { if (!O.crew || S.call || running()) return; if (N.host) open(k, N.slot); else Net.say({ t: 'r', a: 'ask', k }, Net.hostSlot); }
+  function open(k, by) { if (!N.host || !kindOf(k) || S.call || running() || N.list.length < 2) return; const m = { t: 'r', a: 'call', i: S.id + 1, k, b: by, w: WAIT }; Net.say(m); called(m); }
   function called(m) {
-    if (!KIND[m.k]) return; S.id = num(m.i); S.call = { i: S.id, k: m.k, b: num(m.b, -1), end: T() + clamp(num(m.w), 0, 60) * 1000, in: new Set(Array.isArray(m.in) ? m.in.map(v => num(v, -1)) : [num(m.b, -1)]) };
+    if (!kindOf(m.k)) return; S.id = num(m.i); S.call = { i: S.id, k: m.k, b: num(m.b, -1), end: T() + clamp(num(m.w), 0, 60) * 1000, in: new Set(Array.isArray(m.in) ? m.in.map(v => num(v, -1)) : [num(m.b, -1)]) };
     if (O.on && !Array.isArray(m.in)) { say(S.call.b, 'yarışa çağırdın', 'yarışa çağırıyor'); if (S.call.b !== N.slot) Sfx.mission(); } O.sync();
   }
   function join(v) { const c = S.call; if (!c || c.in.has(N.slot) === !!v) return; Net.say({ t: 'r', a: 'in', i: c.i, v: v ? 1 : 0 }); joined(N.slot, v); Sfx.ui(); }
@@ -38,14 +39,16 @@ const Sprint = (() => {
   function msg(from, m) {
     if (m.a === 'ask') open(m.k, from); else if (m.a === 'in') { if (S.call && m.i === S.call.i) joined(from, !!m.v); } else if (m.a === 'b') bumped(m); else if (from === Net.hostSlot && !N.host) { if (m.a === 'call') called(m); else if (m.a === 'off') off(); else if (m.a === 'go') go(m); }
   }
-  /* Sonradan gelen oyuncu açık çağrıyı da görür */
-  function state() { const c = S.call; return c ? { i: c.i, k: c.k, b: c.b, w: Math.max(0, (c.end - T()) / 1000), in: [...c.in] } : null; }
-  function adopt(m) { if (m && typeof m === 'object') called(m); }
+  /* Sonradan gelen oyuncu açık çağrıyı da, süren yarışı da görür */
+  function state() { const c = S.call, w = S.watch; if (w && !w.over) return { go: 1, g: w.grid, s: Math.round(w.t0 + Net.now() - T()) }; return c ? { i: c.i, k: c.k, b: c.b, w: Math.max(0, (c.end - T()) / 1000), in: [...c.in] } : null; }
+  function adopt(m) { if (!m || typeof m !== 'object') return; if (m.go && Array.isArray(m.g)) S.watch = { grid: m.g.map(v => num(v, -1)).filter(v => v >= 0).slice(0, 8), t0: clamp(num(m.s) - Net.now() + T(), T() - 900000, T() + 20000), t1: 0, done: new Map(), over: false }; else called(m); }
+  /* Bildirilen bitiş süresi inandırıcı mı: yol en çok saatte 400 km ile gidilir, süre de geçen zamandan uzun olamaz */
+  const fair = (r, min, now) => (r && r.rc && r.done > min && r.done < now + 2 ? r.done : 0);
 
   /* ---------------- diziliş ---------------- */
   let met = false;
   function go(m) {
-    const K = KIND[m.k]; S.call = null; if (!K || !Array.isArray(m.g) || !Array.isArray(m.d)) return; const g = m.g.map(v => num(v, -1)).filter(v => v >= 0).slice(0, 8), base = Net.now() - T(), t0 = clamp(num(m.s) - base, T() - 5000, T() + 20000); S.id = num(m.i); S.watch = { grid: g, t0, t1: 0, done: new Map(), over: false }; O.sync(); if (!g.includes(N.slot) || !O.on) return;
+    const K = kindOf(m.k), mine = !!(S.call && S.call.in.has(N.slot)); S.call = null; if (!K || !Array.isArray(m.g) || !Array.isArray(m.d) || m.d.length < 7) return; const g = m.g.map(v => num(v, -1)).filter(v => v >= 0).slice(0, 8), base = Net.now() - T(), t0 = clamp(num(m.s) - base, T() - 5000, T() + 20000); S.id = num(m.i); S.watch = { grid: g, t0, t1: 0, done: new Map(), over: false }; O.sync(); if (!g.includes(N.slot) || !O.on || !mine || S.on) return;
     if (Game.state === 'map') Game.map(); if (Game.state === 'photo') Game.photo(); if (Game.state === 'paused') Game.resume(); if (Game.state !== 'play') return;
     const men = []; g.forEach((s, i) => { const p = Net.at(s); if (s !== N.slot && p) men.push({ slot: s, at: i, name: O.nameOf(p).toLocaleUpperCase('tr'), hex: O.COLORS[p.c] }); }); if (!S.on) S.back = O.S.form;
     Object.assign(S, { on: true, kind: m.k, grid: g, t0, base, gen: 1, owner: g[0], own: g[0] === N.slot, end: 0, t1: 0 }); if (!Player.alive) Player.spawn();
@@ -66,14 +69,14 @@ const Sprint = (() => {
     _a.set(0, 0, -1).applyQuaternion(r.q); r.yaw = c.yaw = Math.atan2(-_a.x, -_a.z); const l = Math.hypot(_a.x, _a.z) || 1; r.bx = -_a.x / l; r.bz = -_a.z / l; c.x = r.x; c.y = r.y - (S.kind === 'car' ? 0.47 : 0); c.z = r.z; c.tx = B.tx; c.tz = B.tz; c.total = s1; c.d = d1; c.v = Math.max(0, v); c.vd = u; c.push = 0; c.age = age;
   }
   /* Kim yarışta, kim çıktı, kim bitirdi */
-  function look(dt) { for (const c of R.cars) if (c.net !== undefined) { const r = O.them.get(c.net), on = !!(r && r.on && r.race); if (on) { c.seen = true; c.gone = 0; } else if (c.seen || R.run) c.gone = (c.gone || 0) + dt; c.off = !on; if (r && r.rc && r.done > 0) c.done = r.done; c.out = !c.done && c.gone > (c.seen ? 1.5 : 3); if (c.out) c.v = 0; } }
+  function look(dt) { for (const c of R.cars) if (c.net !== undefined) { const r = O.them.get(c.net), on = !!(r && r.on && r.race); if (on) { c.seen = true; c.gone = 0; } else if (c.seen || R.run) c.gone = (c.gone || 0) + dt; c.off = !on; const f = fair(r, R.path.len / 110, R.t); if (f) c.done = f; c.out = !c.done && c.gone > (c.seen ? 1.5 : 3); if (c.out) c.v = 0; } }
 
   /* ---------------- yapay sürücüler ---------------- */
   /* Yürüten paketine ekler: kuşak(1) sayı(1), her araba 17 bayt: yol(4) yan(2) hız(2) yan hız(2) savrulma(2) hava(1) bitiş(4) */
   const i16 = (v, m) => Math.round(clamp(v / m, -1, 1) * 32767);
   function pack(dv, i) { const L = R.cars.filter(c => c.net === undefined); dv.setUint8(i++, S.gen & 255); dv.setUint8(i++, L.length); for (const c of L) { const k = R.path.k[Math.floor((((c.total % R.path.len) + R.path.len) % R.path.len) / R.path.st) % R.path.n]; dv.setFloat32(i, c.total); dv.setInt16(i + 4, i16(c.d, 160)); dv.setUint16(i + 6, clamp(Math.round(c.v / clamp(1 - c.d * k, 0.8, 1.25) * 200), 0, 65535)); dv.setInt16(i + 8, i16(c.vd + c.push, 40)); dv.setInt16(i + 10, i16(wrap(c.spin), Math.PI)); dv.setUint8(i + 12, clamp(Math.round(c.air * 20), 0, 255)); dv.setFloat32(i + 13, c.done || 0); i += 17; } return i; }
   function read(r, t, d, i, len) {
-    if (!S.on || len < i + 2) return; const g = d.getUint8(i), n = d.getUint8(i + 1); i += 2; if (len < i + n * 17 || g < S.gen || (S.own && g === S.gen && S.grid.indexOf(r.slot) > S.grid.indexOf(N.slot))) return; S.gen = g; S.own = false; S.owner = r.slot; const at = t + r.off; let j = 0;
+    if (!S.on || len < i + 2 || !r.rc || !S.grid.includes(r.slot)) return; const g = d.getUint8(i), n = d.getUint8(i + 1); i += 2; if (len < i + n * 17 || g < S.gen || g > S.gen + 8 || (S.own && g === S.gen && S.grid.indexOf(r.slot) > S.grid.indexOf(N.slot))) return; S.gen = g; S.own = false; S.owner = r.slot; const at = t + r.off; let j = 0;
     for (const c of R.cars) { if (c.net !== undefined || j++ >= n) continue; const o = c.rx, q = { t: at, s: num(d.getFloat32(i)), d: d.getInt16(i + 4) / 32767 * 160, v: d.getUint16(i + 6) / 200, n: d.getInt16(i + 8) / 32767 * 40, sp: d.getInt16(i + 10) / 32767 * Math.PI, air: d.getUint8(i + 12) / 20, done: num(d.getFloat32(i + 13)) }; i += 17; if (o && at <= o.t) continue; c.ac = o && at - o.t < 1000 ? clamp((q.v - o.v) / (at - o.t) * 1000, -14, 14) : 0; c.rx = q; }
   }
   function follow(c, dt) {
@@ -110,7 +113,7 @@ const Sprint = (() => {
   function reset() { S.call = S.watch = null; if (S.on) { S.on = false; Events.clear(); } }
   /* Odadaki yarışın sonucu herkeste aynı paketlerden çıkar; yıldızı yalnızca odanın sahibi yazar */
   function watch() {
-    const w = S.watch, n = T(); if (!w || w.over || n < w.t0 + 500) return; let all = true; for (const s of w.grid) { const r = O.them.get(s), me = s === N.slot, d = me ? S.on && R.me.done : r && r.rc && r.done; if (d > 0) w.done.set(s, d); if (!w.done.has(s) && (me ? S.on : r && r.rc && n - r.old < 9000)) all = false; } if (w.done.size && !w.t1) w.t1 = n;
+    const w = S.watch, n = T(); if (!w || w.over || n < w.t0 + 500) return; let all = true; for (const s of w.grid) { const r = O.them.get(s), me = s === N.slot, d = me ? S.on && R.me.done : fair(r, 25, (n - w.t0) / 1000); if (d > 0) w.done.set(s, d); if (!w.done.has(s) && (me ? S.on : r && r.rc && n - r.old < 9000)) all = false; } if (w.done.size && !w.t1) w.t1 = n;
     if (!all && !(w.t1 && n - w.t1 > (LATE + 1) * 1000) && n - w.t0 < 905000) return; w.over = true; let b = -1, t = 1e9; for (const [s, d] of w.done) if (d < t) { t = d; b = s; } const p = Net.at(b); if (p) { if (N.host) { p.w++; Net.share(); } say(b, 'yarış yıldızını aldın', 'yarış yıldızını aldı'); } O.sync();
   }
 

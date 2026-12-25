@@ -76,7 +76,7 @@ const Ffb = (() => {
      a: f'nin yalnızca lastikten gelen payı, k: direksiyon bir radyan dönünce a'nın değişimi, v: hız payı (0..1).
      Direksiyon kullanılmıyorsa (klavye, fare) ya da aracı oyun sürüyorsa kuvvet verilmez: boştaki direksiyon kendi kendine dönmez */
   function force(f, rpmK, o) {
-    if (!dev) return; const now = performance.now(); if (Input.override || !document.hasFocus() || (Input.dev !== 'wheel' && now - Pads.S.at > 4000)) return;
+    if (Input.dev === 'touch') { Titre.force(rpmK, o); return; } if (!dev) return; const now = performance.now(); if (Input.override || !document.hasFocus() || (Input.dev !== 'wheel' && now - Pads.S.at > 4000)) return;
     T.f = isFinite(f) ? clamp(f, -1.4, 1.4) : 0; T.k = clamp(V(o, 'k', 0) || 0, -4, 0); T.th = Pads.S.turn * conf().range / 2 * DEG; T.v = V(o, 'v', 0);
     { const g = T.k ? V(o, 'a', 0) - T.k * T.th : 0, h = (now - T.at) / 1000; T.gd = T.k && h < 0.15 ? damp(T.gd, clamp((g - T.g) / Math.max(h, 0.004), -5, 5), 45, h) : 0; T.g = g; }      // arabanın savrulmasından gelen payın değişim hızı
     T.road = V(o, 'road', 0); T.rf = V(o, 'rf', 20); T.slip = V(o, 'slip', 0); T.sf = V(o, 'sf', 27); T.eng = V(o, 'eng', 0.3); T.ef = 17 + clamp(rpmK, 0, 1.1) * 21; T.spring = V(o, 'spring', 0.8); T.damp = V(o, 'damp', 0.6); T.at = now;
@@ -87,12 +87,12 @@ const Ffb = (() => {
   function pulse(k, f, d, w) { if (!dev || !live()) return; if (Math.abs(k) >= 0.3) { joltT = performance.now(); for (let i = P.length - 1; i >= 0; i--) if (P[i].w === 'jolt' && P[i].t < 0.06) P.splice(i, 1); } add(k, f, d, w); }
   const flip = () => (side = -side);
   /* Çarpma: bir yana sert çekiş, ardından zayıf geri sekme. dir: + sağa iter, 0 sırayla */
-  function hit(k, dir) { pulse(clamp(k, 0, 1.3) * (Math.abs(dir || 0) > 0.2 ? Math.sign(dir) : flip()), 7, 0.085, 'kick'); }
-  function land(k) { pulse(clamp(k, 0, 1.2) * flip(), 12, 0.07, 'kick'); }
+  function hit(k, dir) { if (Input.dev === 'touch') Titre.hit(k); pulse(clamp(k, 0, 1.3) * (Math.abs(dir || 0) > 0.2 ? Math.sign(dir) : flip()), 7, 0.085, 'kick'); }
+  function land(k) { if (Input.dev === 'touch') Titre.land(k); pulse(clamp(k, 0, 1.2) * flip(), 12, 0.07, 'kick'); }
   /* Silah: çok kısa, sırayla iki yana vuruş */
-  function gun(k) { pulse(clamp(k, 0, 1.3) * flip(), 20, 0.032, 'gun'); }
+  function gun(k) { if (Input.dev === 'touch') Titre.gun(k); pulse(clamp(k, 0, 1.3) * flip(), 20, 0.032, 'gun'); }
   /* Ekrandaki her sarsıntı direksiyona da gelir; aynı anda yönlü bir çarpma varsa o geçerlidir */
-  function jolt(k) { if (!dev || k < 0.15 || performance.now() - joltT < 60) return; joltT = performance.now(); if (live()) add(clamp(k * 0.42, 0, 0.9) * flip(), 9, 0.08, 'jolt'); }
+  function jolt(k) { if (Input.dev === 'touch') Titre.jolt(k); if (!dev || k < 0.15 || performance.now() - joltT < 60) return; joltT = performance.now(); if (live()) add(clamp(k * 0.42, 0, 0.9) * flip(), 9, 0.08, 'jolt'); }
 
   /* Bırakılan direksiyon savruluyor mu: kısa aralıklarla yön değiştiren hızlı dönüşleri sayar. Savruluyorsa sönümü direksiyonun kendi yürüttüğü kanal artırır; oyun yavaşlasa da gecikmez */
   const G = { s: 0, pk: 0, t: 0, n: 0, o: 0 };
@@ -137,7 +137,7 @@ const Ffb = (() => {
   }
 
   /* Bütün kuvvetleri hemen keser: duraklatma, menü, pencere değişimi */
-  function relax() { T.at = -1e9; D.kind = ''; P.length = 0; base = amp = aR = aS = aE = level = clip = G.n = G.o = 0; HW.damp = HW.spring = HW.lock = ''; idle = true; if (!dev) return; q.length = 0; want = sent = 128; cmd([0xf3]); if (led) { led = 0; cmd([0xf8, 0x12, 0]); } }
+  function relax() { Titre.relax(); T.at = -1e9; D.kind = ''; P.length = 0; base = amp = aR = aS = aE = level = clip = G.n = G.o = 0; HW.damp = HW.spring = HW.lock = ''; idle = true; if (!dev) return; q.length = 0; want = sent = 128; cmd([0xf3]); if (led) { led = 0; cmd([0xf8, 0x12, 0]); } }
   /* Direksiyonu bırakırken fabrika davranışına dön: kuvvet yok, tam açı, merkezleme yayı açık. Sayfa kapanırken yanıt beklenmez */
   const BYE = [[0xf3], [0xf8, 0x12, 0], [0xf8, 0x81, 900 & 255, 900 >> 8], [0x14]];
   function release() { if (!dev) return; relax(); q.length = 0; for (const a of BYE) { try { raw(a).catch(() => {}); } catch (e) { /* bağlantı kopmuş olabilir */ } } }

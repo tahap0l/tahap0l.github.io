@@ -515,13 +515,8 @@ const Jet = (() => {
     const p = build(), g = new GeoBuilder(true);
     const put = (geo, x, y, z) => {
       const base = g.n, a = geo.attributes, ix = geo.index;
-      for (let i = 0; i < a.position.count; i++) {
-        g.pos.push(a.position.getX(i) + x, a.position.getY(i) + y, a.position.getZ(i) + z);
-        g.nor.push(a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i)); g.uv.push(a.uv.getX(i), a.uv.getY(i));
-        g.col.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i)); g.glow.push(0);
-      }
-      for (let i = 0; i < ix.count; i++) g.idx.push(base + ix.getX(i));
-      g.n += a.position.count;
+      for (let i = 0; i < a.position.count; i++) g.vert(a.position.getX(i) + x, a.position.getY(i) + y, a.position.getZ(i) + z, a.normal.getX(i), a.normal.getY(i), a.normal.getZ(i), a.uv.getX(i), a.uv.getY(i), a.color.getX(i), a.color.getY(i), a.color.getZ(i), 0);
+      for (let i = 0; i < ix.count; i += 3) g.tri(base + ix.getX(i), base + ix.getX(i + 1), base + ix.getX(i + 2));
     };
     put(p.body, 0, 0, 0); put(p.pit, 0, 0, 0); put(p.nozzle, 0, 0, 0);
     for (const k of ['flapL', 'flapR', 'stabL', 'stabR', 'rudL', 'rudR', 'brake']) put(p[k].geo, p[k].pivot[0], p[k].pivot[1], p[k].pivot[2]);

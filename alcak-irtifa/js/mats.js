@@ -317,7 +317,7 @@ const Mats = (() => {
         vec2 wn2 = hi - lo, w = (g - lo) / wn2, wm = wn2 * SZ, mt = abs(fract(w * sB.yz + 0.5) - 0.5) / sB.yz * wm; float ea = pw * 0.6 + 0.002;
         float fr = 1.0 - smoothstep(sB.w - ea, sB.w + ea, min(mt.x, mt.y)); fr = mix(fr, clamp(2.0 * sB.w * (sB.y / wm.x + sB.z / wm.y), 0.0, 0.6), smoothstep(sB.w * 1.5, sB.w * 7.0, pw));
         vec2 gc = floor(g), gf = g - gc, rid = id + gc; vec3 h = h33(vec3(rid, vSt + 3.0)), hb = h33(vec3(rid + 71.0, vSt)); vec2 pid = floor(w * sB.yz) + id * vec2(7.0, 5.0);
-        float cosv = v.z, F0 = max(dot(sE.rgb, vec3(0.333)), 0.13), Fr = F0 + (1.0 - F0) * pow(1.0 - cosv, 5.0), day = 1.0 - uNight;
+        float cosv = v.z, F0 = max(dot(sE.rgb, vec3(0.333)), 0.13), Fr = F0 + (1.0 - F0) * pow(max(1.0 - cosv, 0.0), 5.0), day = 1.0 - uNight;
         vec3 inC = vec3(0.0); float bld = 0.0; vec3 bc = vec3(0.0);
         if (kind < 2.5) {
           float lit = wreck ? 0.0 : step(1.0 - sD.y, h.x), shop = step(0.5, kind) * step(kind, 1.5), lob = step(1.5, kind);
@@ -446,8 +446,8 @@ const Mats = (() => {
   /* Islak zeminde düzlem yansıması */
   const WET_F = `
     if (uReflOn > 0.5 && aiPud > 0.02 && abs(vWPos.y - uReflY) < 0.4) {
-      vec4 rc = uReflM * vec4(vWPos, 1.0); vec2 ru = rc.xy / rc.w + aiNt * vec2(0.05, 0.09); float cv = max(dot(geometryNormal, geometryViewDir), 0.0), fr = 0.03 + 0.97 * pow(1.0 - cv, 5.0);
-      vec3 rf = textureLod(uRefl, ru, 1.0 + material.roughness * 7.0).rgb; radiance = mix(radiance, rf, clamp(aiPud * 1.6, 0.0, 1.0));
+      vec4 rc = uReflM * vec4(vWPos, 1.0); vec2 ru = rc.xy / rc.w + aiNt * vec2(0.05, 0.09); float cv = max(dot(geometryNormal, geometryViewDir), 0.0), fr = 0.03 + 0.97 * pow(max(1.0 - cv, 0.0), 5.0);
+      vec3 rf = clamp(textureLod(uRefl, ru, 1.0 + material.roughness * 7.0).rgb, 0.0, 400.0); radiance = mix(radiance, rf, clamp(aiPud * 1.6, 0.0, 1.0));
     }`;
 
   function facadeMat() {

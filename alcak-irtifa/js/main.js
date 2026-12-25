@@ -100,7 +100,7 @@ const Game = (() => {
     const go = () => {
       Player.spawn();
       World.begin(true); Traffic.reset();
-      Hud.reset(); Hud.visible(true); Garage.launch(); Events.spotList();
+      Hud.reset(); Hud.visible(true); Garage.launch(); Events.spotList(); if (World.free) Hud.banner('SERBEST DOLAŞMA', 'Düşman yok, hasar yok, cephane ve nitro bitmez', 'info');
       if (!Save.opt.seenHelp) { Hud.hint(16); Save.opt.seenHelp = true; Save.saveOpt(); }
       Save.data.sorties++; Save.commit(false);
       enter();
@@ -120,11 +120,11 @@ const Game = (() => {
   function online(sec, cb, text) {
     if (state === 'busy' || state === 'boot' || state === 'dead') return false; if (state === 'photo') photo(); if (state === 'map') map();
     Events.clear(); Sfx.init(); UI.hideAll(); leave(); hush(); Hud.visible(false); if (auto.pend) lower(); const re = City.dirty || City.sectorIdx !== sec; state = 'busy'; loading(text || 'Oda hazırlanıyor…', Prova.done);
-    after(async () => { if (re) buildSector(sec); if (Prova.done) Gfx.prime(); else await Prova.run(bar); Player.spawn(); World.begin(true); Traffic.reset(); Hud.reset(); Hud.visible(true); Events.spotList(); Save.data.sorties++; Save.commit(false); state = 'play'; cb(); enter(); reveal(3); UI.focusOn('hud'); }); return true;
+    after(async () => { if (re) buildSector(sec); if (Prova.done) Gfx.prime(); else await Prova.run(bar); Player.spawn(); World.begin(true, Online.S.free); Traffic.reset(); Hud.reset(); Hud.visible(true); Events.spotList(); Save.data.sorties++; Save.commit(false); state = 'play'; cb(); enter(); reveal(3); UI.focusOn('hud'); }); return true;
   }
 
   /* Motor sesleri, titreşim ve direksiyon kuvveti kesilir */
-  function hush() { Sfx.engine(false, 0, false); Sfx.rival(0); Sfx.motor(null); Sfx.tyres(0, 0); Ffb.relax(); }
+  function hush() { Sfx.engine(false, 0, false); Sfx.rival(0); Sfx.motor(null); Sfx.tyres(0, 0); Ffb.relax(); Titre.stop(); }
   function pause() {
     if (state !== 'play') return;
     state = 'paused';
@@ -167,10 +167,13 @@ const Game = (() => {
     leave();
     Hud.visible(false);
     hush();
+    if (World.free) { state = 'paused'; toMenu(); return; }
     state = 'summary';
     UI.showSummary(dead, record);
   }
-  function playerDown() { if (Online.on) { Online.down(); return; } if (Events.on) { Events.dead(); return; } endSortie(true); }
+  function playerDown() { if (Online.on) { Online.down(); return; } if (Events.on) { Events.dead(); return; } if (World.free) { Player.spawn(); Garage.launch(); Hud.reset(); return; } endSortie(true); }
+  /* Sorti ile serbest dolaşma arasında geçiş: hangarda seçim, duraklatınca anında */
+  function free(v) { Save.opt.free = !!v; Save.saveOpt(); if (state !== 'paused' || Events.on || Online.on) return; World.roam(v); resume(); if (v) Hud.banner('SERBEST DOLAŞMA', 'Düşman yok, hasar yok, cephane ve nitro bitmez', 'info'); else Hud.banner('SORTİ', 'Düşmanlar ve görevler geri geldi', 'warn'); }
 
   /* ---------------- fotoğraf modu ve harita ---------------- */
   function side(name, view) {
@@ -239,7 +242,7 @@ const Game = (() => {
     if (Save.opt.quality !== 'auto') return;
     if (fps < 50) { auto.low++; auto.good = 0; }
     else { auto.low = 0; auto.good = fps >= 57 ? auto.good + 1 : 0; }
-    auto.calm = auto.low ? 0 : auto.calm + 1; if (auto.dirty && auto.calm >= 4) { auto.dirty = false; remember(); }      // tutan ayar saklanır: bir sonraki açılış buradan başlar
+    if (state === 'play') { auto.calm = auto.low ? 0 : auto.calm + 1; if (auto.calm >= 8) auto.pend = false; } if (auto.dirty && auto.calm >= 4) { auto.dirty = false; remember(); }      // tutan ayar saklanır: bir sonraki açılış buradan başlar
     if (auto.low >= 2) {
       auto.low = 0;
       if (auto.raisedAt && performance.now() - auto.raisedAt < 25000) auto.noRaise = true;
@@ -309,7 +312,7 @@ const Game = (() => {
     if (state === 'play' || state === 'evend') {
       const slow = Online.on ? 1 : MapView.diving ? 0.1 : Forms.st.slow > 0 ? 0.45 : 1, rt = dt; if (slow < 1) dt *= slow;                  // biçim değişirken zaman bir an yavaşlar
       dt *= Events.pace(); Player.update(dt); Events.tick(dt, rt); Online.tick(dt);
-      World.update(dt); Chase.update(dt); Traffic.update(dt);
+      World.update(dt); Chase.update(dt); Traffic.update(dt); Twister.update(dt);
       City.update(dt); Fx.update(dt); Gfx.tick(dt);
       Player.camera(dt); Events.cam(rt); MapView.fall(rt);
     } else if (state === 'menu') {
@@ -326,7 +329,7 @@ const Game = (() => {
       City.update(dt); Fx.update(dt); Gfx.tick(dt);
       if (Player.phase === 'parked') Player.parkedCam(dt); else Player.camera(dt);
     } else if (Online.on) {                                             // duraklatma, harita ve fotoğrafta öteki oyuncular için dünya sürer
-      Online.tick(dt); World.update(dt); Traffic.update(dt); City.update(dt); Fx.update(dt); Gfx.tick(dt);
+      Online.tick(dt); World.update(dt); Traffic.update(dt); Twister.update(dt); City.update(dt); Fx.update(dt); Gfx.tick(dt);
     }
 
     if (state === 'map') {                                            // harita: dünya durur, kamera maketin çevresinde gezer
@@ -342,7 +345,7 @@ const Game = (() => {
   }
 
   /* Yüklenirken dönen ipuçları; ilk açılışta önce neden beklendiği yazar */
-  const TIPS = ['1’den 0’a kadar olan tuşlar seni anında başka bir makineye geçirir.', 'Bulutun içine girersen düşman seni göremez.', 'Tab haritayı açar. Bir yere tıkla, makinenle oraya ışınlan.', 'O tuşu oyunu dondurur; fotoğrafını çek.', 'Ön lastikler kayınca direksiyonu biraz topla, araba yeniden tutunur.', 'T saati, N havayı değiştirir.', 'İnce kule devrilirken çarptığı binayı da sürükler.', 'Direksiyonun geri tepmesini Ayarlar’dan açıp güçlendirebilirsin.', 'Peşine takipçi düştüyse kimse görmezken başka bir makineye dönüş; seni tanımazlar.'];
+  const TIPS = ['1’den 0’a kadar olan tuşlar seni anında başka bir makineye geçirir.', 'Bulutun içine girersen düşman seni göremez.', 'Tab haritayı açar. Bir yere tıkla, makinenle oraya ışınlan.', 'O tuşu oyunu dondurur; fotoğrafını çek.', 'Ön lastikler kayınca direksiyonu biraz topla, araba yeniden tutunur.', 'T saati, N havayı değiştirir.', 'Serbest dolaşmada düşman ve hasar yoktur. Hangarda ya da duraklatınca seçebilirsin.', 'İnce kule devrilirken çarptığı binayı da sürükler.', 'Direksiyonun geri tepmesini Ayarlar’dan açıp güçlendirebilirsin.', 'Peşine takipçi düştüyse kimse görmezken başka bir makineye dönüş; seni tanımazlar.'];
   let tipI = -1, tipT = 0;
   function tips(first) { const el = byId('loadTip'); if (tipI < 0) tipI = Math.floor(Math.random() * TIPS.length); el.textContent = first ? 'İlk açılışta gölgelendiriciler bir kez hazırlanır. Sonraki açılışlar daha hızlıdır.' : TIPS[tipI]; tipT = setInterval(() => { tipI = (tipI + 1) % TIPS.length; el.textContent = TIPS[tipI]; }, 4200); }
 
@@ -369,7 +372,7 @@ const Game = (() => {
       try { Gfx.init(byId('gl')); safe(); const g = guess(); Gfx.setQuality(g[0], g[1]); }
       catch (e) { console.error(e); fail(Save.opt.crash ? 'Tarayıcı, ekran kartı hatasından sonra 3B grafiği kapattı. Tarayıcıyı tamamen kapatıp yeniden aç; oyun daha hafif ayarla başlar.' : 'Bu tarayıcıda 3B grafik (WebGL) açılamadı. Donanım hızlandırmayı açıp yeniden dene.'); return; }
       await step(0.08); Tex.build();
-      await step(0.12); Fx.init();
+      await step(0.12); Fx.init(); Twister.build();
       World.init();
       Player.init();
       await step(0.18);
@@ -434,9 +437,9 @@ const Game = (() => {
   } else start((hot && hot.data) || {});
 
   return {
-    veil, event, online, photo, map, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
+    veil, event, online, photo, map, free, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
     get state() { return state; }, get fps() { return fps; }, get auto() { return auto; }
   };
 })();
 
-window.__ai = { Net, Twin, Online, Sprint, Lobby, Chase, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Net, Twin, Online, Sprint, Lobby, Chase, Twister, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

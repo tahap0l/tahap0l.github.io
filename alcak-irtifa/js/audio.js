@@ -74,7 +74,7 @@ const Sfx = (() => {
     const nz = ctx.createBufferSource(); nz.buffer = noise; nz.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8; const ng = ctx.createGain(); ng.gain.value = 0; nz.connect(bp); bp.connect(ng); ng.connect(master);
     const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 5.2; vg.gain.value = 0; vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency); for (const o of [o1, o2, o3, nz, vib]) o.start(); mot = { o1, o2, o3, lp, g, bp, ng, vg, kind: null };
     const sn = ctx.createBufferSource(); sn.buffer = noise; sn.loop = true; const sb = ctx.createBiquadFilter(); sb.type = 'bandpass'; sb.Q.value = 6; sb.frequency.value = 900; const sg = ctx.createGain(); sg.gain.value = 0; sn.connect(sb); sb.connect(sg); sg.connect(master);
-    const wn = ctx.createBufferSource(); wn.buffer = noise; wn.loop = true; wn.playbackRate.value = 0.7; const wb = ctx.createBiquadFilter(); wb.type = 'lowpass'; wb.frequency.value = 500; const wg = ctx.createGain(); wg.gain.value = 0; wn.connect(wb); wb.connect(wg); wg.connect(master); const rn = ctx.createBufferSource(); rn.buffer = noise; rn.loop = true; rn.playbackRate.value = 1.3; const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 5200; const rh = ctx.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 380; const rg = ctx.createGain(); rg.gain.value = 0; rn.connect(rh); rh.connect(rf); rf.connect(rg); rg.connect(master); rn.start(); sn.start(); wn.start(); sk = { sb, sg, wb, wg, rf, rg };
+    const wn = ctx.createBufferSource(); wn.buffer = noise; wn.loop = true; wn.playbackRate.value = 0.7; const wb = ctx.createBiquadFilter(); wb.type = 'lowpass'; wb.frequency.value = 500; const wg = ctx.createGain(); wg.gain.value = 0; wn.connect(wb); wb.connect(wg); wg.connect(master); const rn = ctx.createBufferSource(); rn.buffer = noise; rn.loop = true; rn.playbackRate.value = 1.3; const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 5200; const rh = ctx.createBiquadFilter(); rh.type = 'highpass'; rh.frequency.value = 380; const rg = ctx.createGain(); rg.gain.value = 0; rn.connect(rh); rh.connect(rf); rf.connect(rg); rg.connect(master); rn.start(); sn.start(); wn.start(); const gn = ctx.createBufferSource(); gn.buffer = noise; gn.loop = true; gn.playbackRate.value = 0.42; const gf = ctx.createBiquadFilter(); gf.type = 'lowpass'; gf.frequency.value = 160; gf.Q.value = 1.4; const gg = ctx.createGain(); gg.gain.value = 0; gn.connect(gf); gf.connect(gg); gg.connect(master); gn.start(); sk = { sb, sg, wb, wg, rf, rg, gf, gg };
   }
   /* kind: MOTOR anahtarı ya da null (sustur); k: devir oranı 0..1.1; thr: gaz 0..1 */
   function motor(kind, k, thr) {
@@ -153,6 +153,8 @@ const Sfx = (() => {
     beep(go) { tone({ f0: go ? 1046 : 523, dur: go ? 0.55 : 0.16, type: 'square', gain: 0.07, wet: 0.6 }); },
     gate2() { tone({ f0: 880, dur: 0.08, type: 'triangle', gain: 0.1 }); tone({ f0: 1320, dur: 0.14, type: 'triangle', gain: 0.1, delay: 0.06 }); },
     /* yağmur sesi (sürekli) ve gök gürültüsü */
+    /* hortumun uğultusu: yaklaştıkça hem yükselir hem açılır, hafifçe dalgalanır */
+    gale(k) { if (!sk || !sk.gg || !ctx) return; const t = ctx.currentTime; sk.gg.gain.setTargetAtTime(k * (0.62 + 0.14 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 5.9)), t, 0.18); sk.gf.frequency.setTargetAtTime(130 + 420 * k, t, 0.3); },
     rain(k, inside) { if (!sk || !sk.rg || !ctx) return; const t = ctx.currentTime; sk.rg.gain.setTargetAtTime(k * (inside ? 0.11 : 0.075), t, 0.3); sk.rf.frequency.setTargetAtTime(inside ? 900 : 5200, t, 0.2); },
     thunder(d) { const a = clamp(1.25 - d / 2600, 0.25, 1.1); burst({ dur: 0.5, f0: 2600 * a, f1: 160, type: 'lowpass', q: 0.6, gain: 0.55 * a * a, attack: 0.01, wet: 1.5 }); burst({ dur: 3.6, f0: 420, f1: 40, type: 'lowpass', q: 0.5, gain: 0.75 * a, attack: 0.12, wet: 2 }); burst({ dur: 2.2, f0: 240, f1: 46, type: 'lowpass', q: 0.7, gain: 0.5 * a, attack: 0.3, delay: 0.7, wet: 2 }); },
     shutter() { burst({ dur: 0.04, f0: 4200, type: 'highpass', q: 0.6, gain: 0.2 }); burst({ dur: 0.05, f0: 2600, type: 'bandpass', q: 2, gain: 0.2, delay: 0.07 }); },
@@ -185,7 +187,7 @@ const Sfx = (() => {
     },
     lock(done) { tone({ f0: done ? 1320 : 880, dur: 0.06, type: 'square', gain: 0.035 }); },
     warn() { tone({ f0: 640, dur: 0.11, type: 'square', gain: 0.05 }); },
-    ui() { tone({ f0: 520, f1: 760, dur: 0.07, type: 'triangle', gain: 0.07 }); },
+    ui() { Titre.tap(8); tone({ f0: 520, f1: 760, dur: 0.07, type: 'triangle', gain: 0.07 }); },
     buy() {
       tone({ f0: 660, dur: 0.09, type: 'triangle', gain: 0.08 });
       tone({ f0: 880, dur: 0.09, type: 'triangle', gain: 0.08, delay: 0.08 });
@@ -202,7 +204,7 @@ const Sfx = (() => {
     },
     /* takipçinin tarama sesi */
     scan(k, hot) { if (k < 0.02) return; tone({ f0: hot ? 1660 : 1120, f1: hot ? 1240 : 1060, dur: 0.09, type: 'triangle', gain: 0.05 * k, wet: 1 }); tone({ f0: hot ? 2210 : 1680, f1: hot ? 1660 : 1590, dur: 0.07, type: 'triangle', gain: 0.034 * k, delay: 0.1, wet: 1 }); },
-    deny() { tone({ f0: 170, f1: 120, dur: 0.14, type: 'square', gain: 0.06 }); },
+    deny() { Titre.tap(24); tone({ f0: 170, f1: 120, dur: 0.14, type: 'square', gain: 0.06 }); },
     levelUp() {
       [523, 659, 784, 1047].forEach((f, i) => tone({ f0: f, dur: 0.14, type: 'triangle', gain: 0.07, delay: i * 0.09 }));
     },

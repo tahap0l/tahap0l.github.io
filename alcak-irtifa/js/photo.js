@@ -10,7 +10,7 @@ const Photo = (() => {
 
   const say = (t) => { $('phNote').textContent = t; clearTimeout(noteT); noteT = setTimeout(() => { $('phNote').textContent = ''; }, 3600); };
   function label() {
-    $('phFil').textContent = 'Renk: ' + FIL[S.fil][0]; $('phCrop').textContent = 'Kadraj: ' + CROP[S.crop][0]; $('phTime').textContent = 'Saat: ' + (Save.opt.time ? Weather.label('time') : 'Doğal'); $('phWea').textContent = 'Hava: ' + (Save.opt.weather ? Weather.label('weather') : 'Doğal');
+    $('phFil').textContent = 'Renk: ' + FIL[S.fil][0]; $('phCrop').textContent = 'Kadraj: ' + CROP[S.crop][0]; const w = Weather.sel(); $('phTime').textContent = 'Saat: ' + (w[0] ? Weather.label('time') : 'Doğal'); $('phWea').textContent = 'Hava: ' + (w[1] ? Weather.label('weather') : 'Doğal');
     $('phBlur').value = String(Math.round(S.blur * 100)); $('phFov').value = String(Math.round(112 - S.fov)); $('phBlurL').hidden = !Gfx.depth; $('gl').style.filter = FIL[S.fil][1]; frame();
   }
   /* Kadraj çerçevesi: seçilen oranın dışında kalan yer karartılır */
@@ -46,7 +46,7 @@ const Photo = (() => {
     const t = new Date(), two = n => String(n).padStart(2, '0'), name = 'alcak-irtifa-' + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + '-' + two(t.getHours()) + two(t.getMinutes()) + two(t.getSeconds()) + '.png';
     try { o.toBlob(b => { if (!b) { say('Resim kaydedilemedi'); return; } const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); say('Kaydedildi: İndirilenler klasörü, ' + name); }, 'image/png'); } catch (err) { say('Resim kaydedilemedi'); }
   }
-  function next(what) { if (what === 'fil') S.fil = (S.fil + 1) % FIL.length; else if (what === 'crop') S.crop = (S.crop + 1) % CROP.length; else { const L = what === 'time' ? Weather.TIMES : Weather.KINDS, i = L.findIndex(q => q[0] === (Save.opt[what] || '')); Weather.pick(what, L[(i + 1) % L.length][0]); } Sfx.ui(); label(); }
+  function next(what) { if (what === 'fil') S.fil = (S.fil + 1) % FIL.length; else if (what === 'crop') S.crop = (S.crop + 1) % CROP.length; else { if (Online.on && !Net.N.host) { say('Saati ve havayı odanın sahibi seçer'); Sfx.deny(); return; } const t = what === 'time', L = t ? Weather.TIMES : Weather.KINDS, i = L.findIndex(q => q[0] === Weather.sel()[t ? 0 : 1]); Weather.pick(what, L[(i + 1) % L.length][0]); if (Online.on) Online.sky(); } Sfx.ui(); label(); }
 
   function init() {
     if (bound) return; bound = true; const root = $('photo');

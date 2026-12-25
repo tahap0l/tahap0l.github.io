@@ -82,7 +82,7 @@ const Sky = (() => {
       vec3 c = scatter(d, uSun);
       if (uNight > 0.0) {
         float e = pow(1.0 - clamp(d.y, 0.0, 1.0), 5.0);
-        vec3 n = mix(vec3(0.0035, 0.0055, 0.014), vec3(0.010, 0.014, 0.028), pow(1.0 - d.y, 3.0));
+        vec3 n = mix(vec3(0.0035, 0.0055, 0.014), vec3(0.010, 0.014, 0.028), pow(max(1.0 - d.y, 0.0), 3.0));
         n += uGlow * e;                                          // şehrin ışığı ufukta
         n += vec3(0.10, 0.12, 0.17) * pow(max(dot(d, uMoon), 0.0), 60.0) * 0.35;
         c = c + n * uNight;

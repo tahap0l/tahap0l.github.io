@@ -6,11 +6,17 @@ Tarayıcıda oynanan üç boyutlu oyun. Kurulum, hesap ve reklam yok.
 
 ![Çelik Dev'e karşı robot](gorseller/duello.jpg)
 
-**Çevrimiçi oynanır:** arkadaşına bir bağlantı gönder, aynı şehirde karşılaşın. Hesap gerekmez.
+**Çevrimiçi oynanır:** arkadaşına bir bağlantı gönder, aynı şehirde karşılaşın. Hesap gerekmez. Telefonda da çalışır.
 
 Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla başka bir makineye dönüşüyorsun: sokakta araba, denizde hücumbot, gökdelenlerin arasında ejder. Hepsinin kendi iç kamerası, sesi ve silahları var.
 
 Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
+
+## Serbest dolaşma
+
+Hangarda **Serbest dolaşma**'yı seç: düşman, görev ve takip yok, makinen hasar almaz, cephane ve nitro bitmez. Şehri, köprüyü, adayı ve denizi istediğin makineyle gezersin. Etkinliklere yine girebilirsin; bitince kaldığın yerden sürer. Oyun içinde duraklatma penceresinden de açılıp kapanır, çevrimiçi odalar da serbest dolaşma olarak kurulabilir.
+
+![Gün batımında köprüde serbest dolaşma](gorseller/serbest.jpg)
 
 ## Çevrimiçi oyun
 
@@ -20,7 +26,7 @@ Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
 - **Oda kur:** altı harfli bir kod ve paylaşılacak bir bağlantı alırsın. Yalnızca bunları verdiğin kişiler girer.
 - **Kodla katıl:** arkadaşının kodunu yazarsın ya da gönderdiği bağlantıyı açarsın.
 
-Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer.
+Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
 
 | | |
 |---|---|
@@ -104,6 +110,10 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 |---|---|
 | ![Devrilen gökdelen](gorseller/yikim.jpg) | ![Gün batımında bulutlar](gorseller/bulut.jpg) |
 
+**Hortum:** havayı fırtınaya çevirirsen şehrin üstünde hortum gezmeye başlar. Araçları havaya kaldırır, ağaçları söker, önüne çıkan binayı yıkar, seni de makinenin ağırlığına göre savurur. Yakınında dolaşmak ve gözüne girmek puan kazandırır.
+
+![Gün batımında hortum](gorseller/hortum.jpg)
+
 ## Temel tuşlar
 
 | Tuş | İş |
@@ -151,11 +161,25 @@ Kaymak istersen **X**'e bas ya da ekrandaki **Drift modu** düğmesini aç (G29'
 
 ![Dağ yolunda drift modu](gorseller/drift2.jpg)
 
+## Fren
+
+Fren kademelidir: pedala, oyun kolu tetiğine ya da ekrandaki pedala ne kadar basarsan o kadar tutar. ABS tekerlekleri kilitlenmeden döndürür, sert frende direksiyon, kol ve telefon titrer. Diskler ısındıkça kızarır, fren lambaları yanıp söner. Araba durunca durur; geri gitmek için freni bırakıp yeniden basarsın.
+
+**Ayarlar** penceresinde **Fren gücü**, **Fren pedalı hassasiyeti** ve **ABS** var. ABS'yi kapatırsan tekerlekler kilitlenir ve araba kayar. Yağmurda durma yolu uzar.
+
 ## Direksiyon, oyun kolu, telefon
 
 - Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer.
 - Oyun kolu desteklenir, titreşim dahil.
-- Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner.
+- Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner. Arabada **FREN** pedalının altına doğru bastıkça fren sertleşir.
+
+### Telefonda titreşim
+
+Telefonda direksiyonun geri tepmesinin yerini titreşim motoru alır: ABS pedal gibi titrer, silahlar atış hızıyla vurur, çarpma, sert iniş, patlama, kaldırım ve kayan lastik ayrı ayrı hissedilir. **Titreşim** penceresinde hazır ayarlar (Hafif, Dengeli, Güçlü), her etki için kaydırıcı ve deneme düğmeleri var.
+
+Android'de Chrome, Edge, Opera ve Samsung İnternet ile çalışır. iPhone ve iPad tarayıcıları ile Firefox titreşim motorunu kullandırmaz; oyun orada titreşimsiz oynanır. Telefon sessizde ya da Rahatsız Etme açıkken de titremeyebilir.
+
+![Telefonda sert fren](gorseller/telefon.jpg)
 
 ### Geri tepme (FFB) ayarları
 
