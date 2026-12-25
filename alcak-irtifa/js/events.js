@@ -43,6 +43,11 @@ const Events = (() => {
     } else d.begin(d);
     Player.cam = 0; Hud.reset(); Hud.banner(d.name, d.goal, 'info'); return true;
   }
+  /* Oda yarışı: dizilişi, saati ve bitişi sprint.js yürütür */
+  function room(d, o) {
+    clear(); Object.assign(E, { on: true, def: d, phase: 'intro', t: 0, run: 0, score: 0, lamp: 0, wave: 0, left: 0, chain: 0, chainT: 0, mult: 1, shown: 0, res: null, orb: 0, ring: 0, pen: 0, gasT: 0, fast: false, gap: 0, sent: false }); World.quiet(); document.body.classList.add('in-event', 'ev-race');
+    const g = Race.setup(o); place(d.form, g.x, d.kind === 'boat' ? WATER_Y + 1 : g.y + 0.6, g.z, Math.atan2(-g.tx, -g.tz), 0); if (d.kind === 'boat') Race.gatesOn(); Input.hold = 'grid'; Player.cam = 0; Hud.reset(); Hud.banner(d.name, d.goal, 'info');
+  }
   function clear() {
     if (E.on) { Race.stop(); if (E.def && E.def.end) E.def.end(); } E.on = false; E.def = null; E.phase = ''; Input.safety = false; if (Player.inv > 100) Player.inv = 2; Input.hold = null; Input.override = null; if (rings) rings.visible = false; if (cols) cols.count = 0; const S = World.S; if (S && S.mission && S.mission.def === FAKE) S.mission = null; if (S) S.quiet = false; document.body.classList.remove('in-event', 'ev-race'); if (Sfx.rival) Sfx.rival(0);
   }
@@ -50,7 +55,7 @@ const Events = (() => {
   /* savaş ve uçuş etkinliği bitince zaman yavaşlayıp durur, kamera makinenin çevresinde döner */
   const pace = () => (E.on && E.phase === 'done' && !Race.R.on ? Math.max(0.012, 1 - E.t * 1.1) : 1);
   function tick(dt, rt) {
-    Input.safety = noArms(); if (!E.on) { roam(dt); return; } const d = E.def, P = Player; E.t += E.phase === 'done' ? rt : dt; if (E.phase === 'intro') { if (E.t > 5.2 || (E.t > 0.4 && (Input.take('event') || Input.any('fire')))) { E.phase = 'lights'; E.t = 0; Forms.camSave(); Forms.st.blend = 1; } Race.step(dt); return; }
+    Input.safety = noArms(); if (!E.on) { roam(dt); return; } if (E.def.room) return; const d = E.def, P = Player; E.t += E.phase === 'done' ? rt : dt; if (E.phase === 'intro') { if (E.t > 5.2 || (E.t > 0.4 && (Input.take('event') || Input.any('fire')))) { E.phase = 'lights'; E.t = 0; Forms.camSave(); Forms.st.blend = 1; } Race.step(dt); return; }
     if (E.phase === 'lights') { const n = clamp(Math.floor(E.t / 0.72), 0, 5); if (n > E.lamp) { E.lamp = n; Sfx.beep(false); Pads.rumble(0.15, 0.3, 80); } E.gasT = Input.drive().gas > 0.5 ? E.gasT + dt : 0; if (E.lamp >= 5 && E.t > 3.6 + E.wait) go(); Race.step(dt); return; }
     if (E.phase === 'ready') { const n = 3 - Math.floor(E.t / 0.8); if (n !== E.shown && n > 0) { E.shown = n; Sfx.beep(false); } if (E.t >= 2.4) go(); if (d.tick) d.tick(0, d); if (Race.R.on) Race.step(dt); return; }
     if (E.phase === 'run') { E.run += dt; if (Race.R.on) Race.step(dt); if (d.limit) { const b = Math.ceil(E.left); E.left -= dt; if (E.left < 5 && Math.ceil(E.left) !== b && E.left > 0) Sfx.beep(false); } if (d.tick) d.tick(dt, d); if (E.phase === 'run' && d.limit && E.left <= 0) finish(Math.round(E.score), 'SÜRE DOLDU'); return; }
@@ -68,7 +73,7 @@ const Events = (() => {
     const rows = d.race && Race.R.on && !d.race.solo ? Race.R.order.map((c, i) => ({ n: i + 1, name: c.name, hex: c.hex, me: !!c.me, t: c.done ? fmt(c.done) : '' })) : d.race && d.race.solo ? Race.R.me.laps.map((t, i) => ({ n: i + 1, name: 'Tur ' + (i + 1), hex: '#ffc914', me: t === Race.R.me.best, t: fmt(t) })) : null;
     E.res = { d, val, medal: m, rec, title, fail: !!fail, pay, rows, best: D.ev[d.id].b, tier: tier(d), prev: o.m }; Hud.banner(title, fail ? '' : d.show(val), m ? 'good' : 'info');
   }
-  function dead() { if (!E.on || E.phase === 'done') return; finish(E.def.low ? 0 : Math.round(E.score), 'MAKİNE YOK OLDU', E.def.low); }
+  function dead() { if (!E.on || E.phase === 'done') return; if (E.def.room) { Sprint.quit(); return; } finish(E.def.low ? 0 : Math.round(E.score), 'MAKİNE YOK OLDU', E.def.low); }
   /* Kara aracı suya düştü: yarışta yola, öteki etkinliklerde en yakın kavşağa döner */
   function wet() { if (!E.on) return false; if (Race.R.on) { if (Race.R.kind === 'mix' && Relay.wet()) return true; Race.respawn(); return true; } const h = Forms.nearLand(Player.x, Player.z); if (!h) return false; place(Player.form, h.x, City.floorAt(h.x, h.z) + 0.6, h.z, h.yaw || 0, 0); if (E.def.limit) E.left -= 5; else E.run += 5; Hud.banner('SUDAN ÇIKARILDIN', '5 saniye ceza', 'warn'); Sfx.deny(); return true; }
   const soft = () => (E.on && E.def.soft) || 1;
@@ -173,7 +178,7 @@ const Events = (() => {
     const W = K.W, H = K.H, d = E.def, Y = K.COL.yellow, L = K.COL.line, ty = W < 600 ? 42 : 0; if (E.phase === 'intro') return;
     if (E.phase === 'lights' || (E.phase === 'run' && d.race && E.run < 1.1)) { const y = H * (ty ? 0.31 : 0.24), on = E.phase === 'lights'; if (K.h3) Hud3D.lamps(W / 2, y, on ? E.lamp : 0); else K.rect(W / 2 - 128, y - 30, 256, 60, 'rgba(8,10,12,.82)'); if (!K.h3) for (let i = 0; i < 5; i++) K.stamp(lamp(K, on && i < E.lamp), W / 2 - 100 + i * 50, y); if (!on) K.txt('BAŞLA', W / 2, y + 58, Y, K.F_SPD2 ); }
     if (E.phase === 'ready') { K.txt(String(Math.max(1, 3 - Math.floor(E.t / 0.8))), W / 2, H * 0.27, Y, K.F_SPD); }
-    if (Race.R.on && !Race.R.plain) { if (E.phase !== 'done') Race.hud(K, small); return; }
+    if (Race.R.on && !Race.R.plain) { if (E.phase !== 'done' || d.room) Race.hud(K, small); return; }
     const tm = d.limit ? Math.max(0, E.left) : E.run; K.rect(W / 2 - 74, 12 + ty, 148, 36, 'rgba(8,10,12,.62)'); K.clock(fmt(tm), W / 2, 31 + ty, d.limit && E.left < 10 ? K.COL.red : Y, K.F_BIG, 14.4);
     if (d.limit) { K.txt(fmtNum(E.score), W - 22, 40, Y, K.F_SPD2, 'right'); K.txt(d.unit.toLocaleUpperCase('tr'), W - 22, 66, L, K.F_TXT, 'right'); const a = d.at, nx = E.score < a[2] ? ['BRONZ', a[2]] : E.score < a[1] ? ['GÜMÜŞ', a[1]] : E.score < a[0] ? ['ALTIN', a[0]] : null; K.txt(nx ? nx[0] + ' ' + fmtNum(nx[1]) : 'ALTIN TAMAM', W - 22, 84, L, K.F_TXT, 'right'); }
     else { const a = d.at, nx = E.run <= a[0] ? ['ALTIN', a[0]] : E.run <= a[1] ? ['GÜMÜŞ', a[1]] : E.run <= a[2] ? ['BRONZ', a[2]] : null; K.txt(nx ? nx[0] + ' İÇİN ' + sec(nx[1]) : 'MADALYA SÜRESİ GEÇTİ', W / 2, 60 + ty, L, K.F_TXT); }
@@ -202,5 +207,5 @@ const Events = (() => {
   const calm = () => E.on && ((E.def.form === 1 || !!E.def.race) && !(E.def.race && E.def.race.arms));
   const noArms = () => E.on && (E.phase !== 'run' || ((E.def.form === 1 || E.def.race) && !(E.def.race && E.def.race.arms))), noDamage = () => E.on && (!!E.def.race || E.def.form === 1 || E.def.id === 'kacirma' || E.phase !== 'run');
   const beams = (v) => { if (cols) cols.visible = v; };
-  return { marks, beams, pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
+  return { room, go, onRace, marks, beams, pace, E, LIST, MN, find, begin, clear, tick, cam, hud, hit, kill, dead, reset, text, count, dots, medals, render, pick, showEnd, init, calm, noArms, noDamage, wet, soft, ringList, spotList, tier, finish, get prompt() { return Online.on ? Sprint.prompt : !E.on && E.near ? (E.near.ids.length > 1 ? 'ETKİNLİK SEÇ' : find(E.near.ids[0]).name) : ''; }, get on() { return E.on; }, get frozen() { return E.on && E.phase === 'done' && !Race.R.on; }, get race() { return E.on && Race.R.on; } };
 })();

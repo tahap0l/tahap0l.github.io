@@ -22,6 +22,8 @@ Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
 
 Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer.
 
+**Oda yarışı:** oyun sürerken `Enter` ile oda penceresini aç (telefonda duraklat düğmesi, sonra **Oda**) ve **Araba yarışı** ya da **Tekne yarışı** seç. Odadakiler 20 saniye içinde katılır, ışıklar herkeste aynı anda söner. Boş yerleri yapay sürücüler doldurur. Katılmayanlar şehirde kalır. Yarışın en iyi oyuncusu bir yıldız alır, bitince herkes şehre döner.
+
 **Nasıl çalışır:** oyunun sunucusu yoktur. Tarayıcılar birbirine doğrudan bağlanır (WebRTC). Oyuncular birbirini herkese açık iki mesaj noktası (HiveMQ, EMQX) üzerinden bulur; buradan geçen bağlantı bilgisi şifrelenir. Adres öğrenmek için Google ve Cloudflare'in STUN hizmetleri kullanılır. Odadakiler teknik olarak birbirinin IP adresini görebilir. Oyuncu adları listeden seçilir, sohbet yoktur.
 
 Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağlanamazsan başka bir ağ dene.

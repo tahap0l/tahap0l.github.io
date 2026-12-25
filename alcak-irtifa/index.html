@@ -87,8 +87,8 @@ body.playing #hud { cursor: none; }
 .oda-r s { text-decoration: none; color: var(--tabela); font-size: 11px; letter-spacing: -1px; } .oda-r b { font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
 .oda-r.ben { background: rgba(38,42,46,.86); box-shadow: inset 3px 0 0 var(--tabela); }
 #odaFeedBox { position: absolute; right: 16px; top: 96px; } body.touch #odaFeedBox { top: 64px; } #odaFeed { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-top: 8px; } #odaFeed div { background: rgba(12,13,15,.66); padding: 3px 9px 2px; border-radius: 2px; font-size: 13px; font-weight: 600; white-space: nowrap; } #odaFeed b { font-weight: 700; } #odaFeed i { font-style: normal; opacity: .65; font-size: 12px; }
-body.oda #hudThreat { display: none; } body.oda.duello #hudMission { display: none; }
-body.touch .oda-l { width: 158px; } body.touch .oda-r { font-size: 12px; padding: 3px 7px 2px; } body.touch .oda-r:nth-child(n+6) { display: none; } body.touch #odaFeed div:nth-last-child(n+3) { display: none; }
+body.oda #hudThreat, body.in-event #odaList { display: none; } body.oda.duello #hudMission { display: none; }
+body.touch #odaList { width: 158px; } body.touch .oda-r { font-size: 12px; padding: 3px 7px 2px; } body.touch #odaList .oda-r:nth-child(n+6) { display: none; } body.touch #odaFeed div:nth-last-child(n+3) { display: none; }
 .on-me { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; background: var(--asfalt-2); border-radius: var(--r); } .on-me > b { font: 700 24px/1 var(--f-display); letter-spacing: .05em; min-width: 190px; } .on-cols { display: flex; gap: 5px; margin-left: auto; }
 .on-cols button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; background: var(--c); padding: 0; } .on-cols button.sel { border-color: #fff; box-shadow: 0 0 0 2px #111 inset; }
 .on-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .on-way { display: flex; flex-direction: column; gap: 7px; padding: 14px 14px 12px; text-align: left; background: var(--asfalt-2); border: 2px solid transparent; border-radius: var(--r); }
@@ -96,7 +96,7 @@ button.on-way:hover, button.on-way:focus-visible { border-color: var(--tabela); 
 .on-way .row { flex-wrap: nowrap; margin-top: auto; } #onCode { width: 100%; min-width: 0; background: var(--levha); border: 1.5px solid rgba(244,241,232,.5); border-radius: var(--r); padding: 8px 10px; font: 700 18px/1 var(--f-num); letter-spacing: .16em; text-transform: uppercase; } #onCode::placeholder { color: rgba(244,241,232,.35); }
 #onNote { min-height: 21px; font-weight: 600; } #onNote.bad { color: #ff8a7c; } #onNote.busy::after { content: ''; display: inline-block; width: 11px; height: 11px; margin-left: 9px; border: 2px solid var(--tabela); border-right-color: transparent; border-radius: 50%; animation: don .8s linear infinite; vertical-align: -1px; } @keyframes don { to { transform: rotate(360deg); } }
 .on-room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .on-code { font: 700 clamp(34px, 6vh, 52px)/1 var(--f-num); letter-spacing: .12em; color: var(--tabela); user-select: text; -webkit-user-select: text; } .on-room .oda-l { width: 100%; }
-.on-room .row { margin-top: 10px; }
+.on-room .row { margin-top: 10px; } .on-race { margin-top: 18px; } #onRaceN { margin: 8px 0 0; font-size: 14px; }
 @media (max-width: 760px) { .on-ways, .on-room { grid-template-columns: minmax(0, 1fr); } .on-cols { margin-left: 0; } }
 .keys { height: 26px; width: 100%; background: repeating-linear-gradient(90deg, var(--cizgi) 0 9px, transparent 9px 18px); opacity: .92; }
 
@@ -835,11 +835,12 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         </div>
       </div>
       <div id="onRoom" class="on-room" hidden>
-        <div><div class="lbl" id="onRoomT">Oda kodu</div><div id="onRoomCode" class="on-code"></div><div class="row"><button id="onCopy" class="btn-dir" type="button">Bağlantıyı kopyala</button><button id="onShare" class="btn" type="button" hidden>Paylaş</button><button id="onLeave" class="btn" type="button">Odadan ayrıl</button></div></div>
+        <div><div class="lbl" id="onRoomT">Oda kodu</div><div id="onRoomCode" class="on-code"></div><div class="row"><button id="onCopy" class="btn-dir" type="button">Bağlantıyı kopyala</button><button id="onShare" class="btn" type="button" hidden>Paylaş</button><button id="onLeave" class="btn" type="button">Odadan ayrıl</button></div>
+          <div class="lbl on-race">Yarış</div><div class="row"><button id="onRaceCar" class="btn-dir" type="button">Araba yarışı</button><button id="onRaceBoat" class="btn-dir" type="button">Tekne yarışı</button><button id="onRaceIn" class="btn-dir" type="button" hidden>Yarışa katıl</button><button id="onRaceOut" class="btn" type="button" hidden>Vazgeç</button></div><p id="onRaceN" class="dim"></p></div>
         <div id="onList" class="oda-l"></div>
       </div>
       <p id="onNote" role="status"></p>
-      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla değiştirirsin. İlk 15 vuruşa ulaşan turu kazanır; yıkılan bina herkes için yıkılır. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
+      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla değiştirirsin. İlk 15 vuruşa ulaşan turu kazanır; yıkılan bina herkes için yıkılır. Yarışa herkes çağırabilir; boş yerleri yapay sürücüler doldurur. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
       <div class="row end"><button id="onCancel" class="btn" type="button" hidden>Vazgeç</button><button id="btnOnlineClose" class="btn-dir" type="button">Kapat</button></div>
     </div>
   </div>
@@ -945,66 +946,67 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12251219"></script>
-<script src="js/config.js?v=12251219"></script>
-<script src="js/save.js?v=12251219"></script>
-<script src="js/audio.js?v=12251219"></script>
-<script src="js/sky.js?v=12251219"></script>
-<script src="js/gfx.js?v=12251219"></script>
-<script src="js/clouds.js?v=12251219"></script>
-<script src="js/mats.js?v=12251219"></script>
-<script src="js/textures.js?v=12251219"></script>
-<script src="js/effects.js?v=12251219"></script>
-<script src="js/sea.js?v=12251219"></script>
-<script src="js/deep.js?v=12251219"></script>
-<script src="js/scatter.js?v=12251219"></script>
-<script src="js/wreck.js?v=12251219"></script>
-<script src="js/ramps.js?v=12251219"></script>
-<script src="js/city.js?v=12251219"></script>
-<script src="js/terrain.js?v=12251219"></script>
-<script src="js/trackside.js?v=12251219"></script>
-<script src="js/models.js?v=12251219"></script>
-<script src="js/jet.js?v=12251219"></script>
-<script src="js/base.js?v=12251219"></script>
-<script src="js/world.js?v=12251219"></script>
-<script src="js/input.js?v=12251219"></script>
-<script src="js/ffb.js?v=12251219"></script>
-<script src="js/pads.js?v=12251219"></script>
-<script src="js/veh.js?v=12251219"></script>
-<script src="js/dash.js?v=12251219"></script>
-<script src="js/trim.js?v=12251219"></script>
-<script src="js/forms.js?v=12251219"></script>
-<script src="js/cockpit.js?v=12251219"></script>
-<script src="js/car.js?v=12251219"></script>
-<script src="js/tank.js?v=12251219"></script>
-<script src="js/boat.js?v=12251219"></script>
-<script src="js/mech.js?v=12251219"></script>
-<script src="js/dragon.js?v=12251219"></script>
-<script src="js/ufo.js?v=12251219"></script>
-<script src="js/heli.js?v=12251219"></script>
-<script src="js/weather.js?v=12251219"></script>
-<script src="js/traffic.js?v=12251219"></script>
-<script src="js/chase.js?v=12251219"></script>
-<script src="js/colossus.js?v=12251219"></script>
-<script src="js/race.js?v=12251219"></script>
-<script src="js/relay.js?v=12251219"></script>
-<script src="js/events.js?v=12251219"></script>
-<script src="js/music.js?v=12251219"></script>
-<script src="js/photo.js?v=12251219"></script>
-<script src="js/map.js?v=12251219"></script>
-<script src="js/player.js?v=12251219"></script>
-<script src="js/vitrin.js?v=12251219"></script>
-<script src="js/net.js?v=12251219"></script>
-<script src="js/twin.js?v=12251219"></script>
-<script src="js/online.js?v=12251219"></script>
-<script src="js/lobby.js?v=12251219"></script>
-<script src="js/hud3d.js?v=12251219"></script>
-<script src="js/garage.js?v=12251219"></script>
-<script src="js/panels.js?v=12251219"></script>
-<script src="js/cizim.js?v=12251219"></script>
-<script src="js/hud.js?v=12251219"></script>
-<script src="js/ui.js?v=12251219"></script>
-<script src="js/prova.js?v=12251219"></script>
-<script src="js/main.js?v=12251219"></script>
+<script src="js/util.js?v=12251313"></script>
+<script src="js/config.js?v=12251313"></script>
+<script src="js/save.js?v=12251313"></script>
+<script src="js/audio.js?v=12251313"></script>
+<script src="js/sky.js?v=12251313"></script>
+<script src="js/gfx.js?v=12251313"></script>
+<script src="js/clouds.js?v=12251313"></script>
+<script src="js/mats.js?v=12251313"></script>
+<script src="js/textures.js?v=12251313"></script>
+<script src="js/effects.js?v=12251313"></script>
+<script src="js/sea.js?v=12251313"></script>
+<script src="js/deep.js?v=12251313"></script>
+<script src="js/scatter.js?v=12251313"></script>
+<script src="js/wreck.js?v=12251313"></script>
+<script src="js/ramps.js?v=12251313"></script>
+<script src="js/city.js?v=12251313"></script>
+<script src="js/terrain.js?v=12251313"></script>
+<script src="js/trackside.js?v=12251313"></script>
+<script src="js/models.js?v=12251313"></script>
+<script src="js/jet.js?v=12251313"></script>
+<script src="js/base.js?v=12251313"></script>
+<script src="js/world.js?v=12251313"></script>
+<script src="js/input.js?v=12251313"></script>
+<script src="js/ffb.js?v=12251313"></script>
+<script src="js/pads.js?v=12251313"></script>
+<script src="js/veh.js?v=12251313"></script>
+<script src="js/dash.js?v=12251313"></script>
+<script src="js/trim.js?v=12251313"></script>
+<script src="js/forms.js?v=12251313"></script>
+<script src="js/cockpit.js?v=12251313"></script>
+<script src="js/car.js?v=12251313"></script>
+<script src="js/tank.js?v=12251313"></script>
+<script src="js/boat.js?v=12251313"></script>
+<script src="js/mech.js?v=12251313"></script>
+<script src="js/dragon.js?v=12251313"></script>
+<script src="js/ufo.js?v=12251313"></script>
+<script src="js/heli.js?v=12251313"></script>
+<script src="js/weather.js?v=12251313"></script>
+<script src="js/traffic.js?v=12251313"></script>
+<script src="js/chase.js?v=12251313"></script>
+<script src="js/colossus.js?v=12251313"></script>
+<script src="js/race.js?v=12251313"></script>
+<script src="js/relay.js?v=12251313"></script>
+<script src="js/events.js?v=12251313"></script>
+<script src="js/music.js?v=12251313"></script>
+<script src="js/photo.js?v=12251313"></script>
+<script src="js/map.js?v=12251313"></script>
+<script src="js/player.js?v=12251313"></script>
+<script src="js/vitrin.js?v=12251313"></script>
+<script src="js/net.js?v=12251313"></script>
+<script src="js/twin.js?v=12251313"></script>
+<script src="js/online.js?v=12251313"></script>
+<script src="js/sprint.js?v=12251313"></script>
+<script src="js/lobby.js?v=12251313"></script>
+<script src="js/hud3d.js?v=12251313"></script>
+<script src="js/garage.js?v=12251313"></script>
+<script src="js/panels.js?v=12251313"></script>
+<script src="js/cizim.js?v=12251313"></script>
+<script src="js/hud.js?v=12251313"></script>
+<script src="js/ui.js?v=12251313"></script>
+<script src="js/prova.js?v=12251313"></script>
+<script src="js/main.js?v=12251313"></script>
 </body>
 </html>

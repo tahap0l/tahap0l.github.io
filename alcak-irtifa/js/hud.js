@@ -671,5 +671,5 @@ const Hud = (() => {
     if (!on && ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); if (ctx.gl) ctx.end(); }
   }
 
-  return { init, resize, frame, popup, banner, hitMark, hint, lift, reset, visible, formChange, camName, HK };
+  return { get busy() { return bannerT > 0; }, init, resize, frame, popup, banner, hitMark, hint, lift, reset, visible, formChange, camName, HK };
 })();

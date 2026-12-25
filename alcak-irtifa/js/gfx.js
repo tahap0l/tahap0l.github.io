@@ -975,7 +975,7 @@ const Gfx = (() => {
   function captureCity(x, y, z) {
     if (!cityRT) cityRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const c = new THREE.CubeCamera(1, 6000, cityRT), keep = shared.uCityEnv.value;
-    shared.uCityEnv.value = Sky.env;
+    shared.uCityEnv.value = Sky.env; if (!q.local) for (const u of locals) u.value = Sky.env;      // yazılan küp aynı anda okunmasın
     const rf = shared.uReflOn.value; shared.uReflOn.value = 0; fire.points.visible = smoke.points.visible = false;
     c.position.set(x, y, z); updateSun(x, z); sunFar.shadow.needsUpdate = true; const vc = new THREE.PerspectiveCamera(90, 1, 1, 6000); vc.position.set(x, y, z); vc.updateMatrixWorld(); Scatter.update(vc, true); firm(() => c.update(renderer, scene));
     fire.points.visible = smoke.points.visible = true; shared.uReflOn.value = rf; shared.uCityEnv.value = cityRT.texture; cityReady = true;

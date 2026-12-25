@@ -5,7 +5,7 @@
    Kimlik her oturumda rastgele üretilir; ad, e-posta gibi hiçbir kişisel bilgi gönderilmez. */
 
 const Net = (() => {
-  const VER = 'v1', MAX = 8, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOMS = 6;
+  const VER = 'v2', MAX = 8, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOMS = 6;
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   const HUBS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   const te = new TextEncoder(), td = new TextDecoder(), T = () => performance.now(), wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -217,7 +217,7 @@ const Net = (() => {
   }
 
   /* ---------------- dışarıya açık işlemler ---------------- */
-  const WHY = { ag: 'Haberleşme noktalarına ulaşılamadı. İnternet bağlantını ya da güvenlik duvarını kontrol et.', dolu: 'Oda dolu (' + MAX + ' kişi).', nat: 'Oda bulundu ama ağın doğrudan bağlantıya izin vermiyor. Başka bir ağla (ör. ev interneti) dene.', cevap: 'Oda yanıt vermedi. Yeniden dene.', yok: 'Bu kodla açık bir oda yok. Kodu kontrol et; odayı kuranın oyunda olması gerekir.' };
+  const WHY = { ag: 'Haberleşme noktalarına ulaşılamadı. İnternet bağlantını ya da güvenlik duvarını kontrol et.', dolu: 'Oda dolu (' + MAX + ' kişi).', nat: 'Oda bulundu ama ağın doğrudan bağlantıya izin vermiyor. Başka bir ağla (ör. ev interneti) dene.', cevap: 'Oda yanıt vermedi. Yeniden dene.', yok: 'Bu kodla açık bir oda yok. Kodu kontrol et; odayı kuran oyunda olmalı, sayfa ikinizde de güncel olmalı (yenilemen yeter).' };
   function fail(text) { stop(); H.lost(text); }
   function begin() { if (!uid) uid = rid(8); stop(); const me = ++run; N.busy = true; return me; }
   async function safe(me, f) { try { if (!able()) throw Error('eski'); await f(); if (me === run) done(); } catch (e) { if (me !== run) return; const k = e && e.message; if (!WHY[k] && k !== 'eski') console.error(e); fail(k === 'eski' ? 'Bu tarayıcı çevrimiçi oyunu desteklemiyor.' : WHY[k] || 'Bağlantı kurulamadı. Yeniden dene.'); } }

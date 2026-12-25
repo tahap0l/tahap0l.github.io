@@ -16,6 +16,8 @@ const Game = (() => {
   function loading(text, veil) { Music.fill(3); byId('loadText').textContent = text; byId('loading').classList.toggle('veil', !!veil); byId('loading').hidden = false; }
   function loaded() { byId('loading').hidden = true; }
   /* Yeni yerdeki ilk birkaç kare (dokular, arazi) perdenin arkasında çizilir, sonra perde kalkar */
+  /* Uzak bir yere ışınlanırken: perde en az t saniye kalır, kareler düzelince kalkar (en çok 2,5 sn). Ekran kartının yeni yeri ilk kez hazırlaması perdenin arkasında kalır */
+  function veil(text, t) { loading(text, true); const t0 = performance.now(); let p = t0, ok = 0; const f = () => { const n = performance.now(); ok = n - p < 45 ? ok + 1 : 0; p = n; if (state !== 'play' || (n - t0 > t * 1000 && ok > 8) || n - t0 > 2500) loaded(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }
   function reveal(n) { const f = () => { if (--n > 0 && state === 'play') requestAnimationFrame(f); else loaded(); }; requestAnimationFrame(f); }
   /* Ağır işi, "hazırlanıyor" yazısı ekrana çizildikten sonra yap */
   function after(fn) { requestAnimationFrame(() => setTimeout(async () => { try { await fn(); } catch (e) { console.error(e); fail('Beklenmeyen bir hata oluştu: ' + (e && e.message ? e.message : e)); } }, 30)); }
@@ -195,7 +197,7 @@ const Game = (() => {
   function eventsClosed() { if (state === 'pick') { UI.hideAll(); enter(); UI.focusOn('hud'); } }
   function eventEnd(res) { if (state !== 'play') return; state = 'evend'; Input.enabled = false; document.body.classList.remove('playing'); hush(); Hud.visible(false, true); UI.showEventEnd(res); }
   function leaveEvent() {
-    if (state !== 'evend' && state !== 'paused') return; Sfx.ui(); UI.hideAll(); const alive = Player.alive; Events.clear(); if (!alive) { Player.spawn(); Garage.launch(); } else Player.loadout(); World.wake(); Player.inv = 2; Player.invHit = false; if (alive) Player.regrip(); Hud.reset(); Hud.visible(true, true); enter(); UI.focusOn('hud');
+    if (state !== 'evend' && state !== 'paused') return; Sfx.ui(); UI.hideAll(); if (Online.on) { Sprint.quit(); Hud.visible(true, true); enter(); UI.focusOn('hud'); return; } const alive = Player.alive; Events.clear(); if (!alive) { Player.spawn(); Garage.launch(); } else Player.loadout(); World.wake(); Player.inv = 2; Player.invHit = false; if (alive) Player.regrip(); Hud.reset(); Hud.visible(true, true); enter(); UI.focusOn('hud');
   }
 
   function toMenu() {
@@ -429,9 +431,9 @@ const Game = (() => {
   } else start((hot && hot.data) || {});
 
   return {
-    event, online, photo, map, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
+    veil, event, online, photo, map, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
     get state() { return state; }, get fps() { return fps; }, get auto() { return auto; }
   };
 })();
 
-window.__ai = { Net, Twin, Online, Lobby, Chase, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Net, Twin, Online, Sprint, Lobby, Chase, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

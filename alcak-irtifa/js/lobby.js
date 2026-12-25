@@ -13,6 +13,8 @@ const Lobby = (() => {
     $('onStart').hidden = on; $('onRoom').hidden = !on; for (const k of ['onQuick', 'onMake', 'onJoin', 'onCode', 'onRoll']) $(k).disabled = busy || !!shut; $('onCancel').hidden = !busy; $('onHead').textContent = on ? N.list.length + '/' + N.max : '';
     const t = $('onNote'), s = O.S; t.textContent = shut || (busy ? s.note || 'Bağlanılıyor…' : s.err || s.note); t.classList.toggle('bad', !busy && !!(shut || s.err)); t.classList.toggle('busy', busy);
     if (!on) return; $('onRoomT').textContent = N.open ? 'Herkese açık oda' : 'Oda kodu'; $('onRoomCode').textContent = N.open ? 'AÇIK' : N.code; $('onCopy').hidden = N.open; $('onShare').hidden = N.open || !navigator.share; $('onCopy').textContent = copyT ? 'Kopyalandı' : 'Bağlantıyı kopyala';
+    const c = Sprint.S.call, run = Sprint.running(), mine = c && c.in.has(N.slot); $('onRaceCar').hidden = $('onRaceBoat').hidden = !!c || run; $('onRaceCar').disabled = $('onRaceBoat').disabled = !O.duel; $('onRaceIn').hidden = !c || mine; $('onRaceOut').hidden = !Sprint.on && !mine; $('onRaceOut').textContent = Sprint.on ? 'Yarıştan çık' : 'Vazgeç';
+    $('onRaceN').textContent = Sprint.on ? 'Yarıştasın.' : run ? 'Yarış sürüyor. Bitince yenisine çağırabilirsin.' : c ? Sprint.KIND[c.k].place + ' · ' + c.in.size + ' sürücü hazır · ' + Sprint.secs() + ' saniye' : O.duel ? 'Çağrıya 20 saniye içinde katılanlar yarışır, boş yerlere yapay sürücüler girer.' : 'Odaya ikinci oyuncu gelince yarışa çağırabilirsin.';
     let h = '<div class="oda-h"><span>OYUNCULAR</span><i>VURUŞ / DÜŞÜŞ</i></div>'; for (const q of O.order()) h += '<div class="oda-r' + (q.s === N.slot ? ' ben' : '') + '"><u style="background:' + O.COLORS[q.c] + '"></u><span>' + O.nameOf(q) + (q.s === N.slot ? '<em>sen</em>' : '') + (q.o === Math.min(...N.list.map(x => x.o)) ? '<em>oda sahibi</em>' : '') + (q.r ? '<em>' + q.r + ' ms</em>' : '') + '</span>' + (q.w ? '<s>★ ' + q.w + '</s>' : '') + '<b>' + q.k + ' / ' + q.d + '</b></div>'; $('onList').innerHTML = h;
   }
   async function copy() {
@@ -29,6 +31,7 @@ const Lobby = (() => {
     $('onRoll').addEventListener('click', () => { O.ident(); Save.opt.net.n = [Math.floor(Math.random() * 20), Math.floor(Math.random() * 20), 0]; Save.saveOpt(); Sfx.ui(); sync(); });
     $('onCode').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); join(); } }); $('onCode').addEventListener('input', () => { const c = pick($('onCode').value); if (c !== null) $('onCode').value = c; });
     $('onCopy').addEventListener('click', copy); $('onShare').addEventListener('click', () => { navigator.share({ title: 'Alçak İrtifa', text: 'Odama gel: ' + N.code, url: link() }).catch(() => {}); }); $('onLeave').addEventListener('click', () => { Sfx.ui(); if (O.on) Game.toMenu(); else { O.cancel(); sync(); } });
+    for (const k of ['Car', 'Boat']) $('onRace' + k).addEventListener('click', () => { Sfx.ui(); Sprint.ask(k.toLowerCase()); sync(); }); $('onRaceIn').addEventListener('click', () => { Sprint.join(1); sync(); }); $('onRaceOut').addEventListener('click', () => { if (Sprint.on) Game.leaveEvent(); else { Sprint.join(0); sync(); } });
     setInterval(() => { if (!$('panelOnline').hidden) sync(); }, 1000);
   }
   /* Kutuya bütün bağlantı yapıştırılırsa içindeki kod alınır */
