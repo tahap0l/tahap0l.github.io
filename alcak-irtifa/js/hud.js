@@ -305,7 +305,7 @@ const Hud = (() => {
       set('hudMissionTag', 'GÖREV ' + S.missionIdx);
       set('hudMissionText', m.def.text(m.need));
       set('hudMissionCount', m.need > 1 ? m.got + '/' + m.need : '');
-    } else if (World.calm) { set('hudMissionTag', 'SERBEST DOLAŞMA'); set('hudMissionText', S.time < 14 ? 'Düşman yok, hasar yok' : ''); set('hudMissionCount', ''); }
+    } else if (World.calm) { set('hudMissionTag', 'SERBEST DOLAŞMA'); const n = Defter.count, more = S.time >= 14 && n < Defter.TOTAL; set('hudMissionText', S.time < 14 ? 'Düşman yok, hasar yok' : more ? (Input.touch ? 'Keşif defteri' : 'Keşif defteri\u00a0·\u00a0J') : ''); set('hudMissionCount', more ? n + '/' + Defter.TOTAL : ''); }
     else {
       set('hudMissionTag', 'SORTİ');
       set('hudMissionText', S.missionsDone ? 'Yeni görev geliyor…' : 'Hedefleri vur, puan topla');
@@ -453,7 +453,7 @@ const Hud = (() => {
           ux /= l; uy /= l;
           if (l < 0.001) { ux = 0; uy = 1; }
           const tc = Input.touch, tall = W < 700 && H > W, rx = tc && !tall ? W / 2 - 222 : W / 2 - 46, ry = tc ? (tall ? H / 2 - 262 : H / 2 - 84) : H / 2 - 70, k = 1 / Math.max(Math.abs(ux) / rx, Math.abs(uy) / ry);
-          const ax = cx + ux * k, ay = cy + uy * k;
+          const ay = cy + uy * k, low = tc ? 0 : clamp((ay - (H - 350)) / 60, 0, 1), ax = clamp(cx + ux * k, 46 + 272 * low, W - 46 - 258 * low);      // farede alt köşelerdeki göstergelerin içine girmez
           if (h3) Hud3D.arrow(ax, ay, VX / d, VY / d, VZ / d); else { const A = arrowSprite(); turn(ax, ay, Math.atan2(uy, ux)); ctx.drawImage(A.c, -A.w / 2, -A.h / 2, A.w, A.h); base(); }
           txt(distText(d), ax - ux * 30, ay - uy * 22, COL.yellow, F_TXT);
         }
