@@ -8,7 +8,7 @@ const Sea = (() => {
     const k = TAU / w[1], a = w[0] * DEG; return { x: Math.cos(a) * k, z: Math.sin(a) * k, w: Math.sqrt(G * k), a: w[2], p: w[3] };
   });
   const S = { t: 0, power: 1, mat: null, mesh: null };
-  const U = { uSeaT: { value: 0 }, uSeaK: { value: 1 }, uSeaC: { value: new THREE.Color(0x0b3040) }, uLand: { value: [] }, uIsl: { value: null }, uIslR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSeaN: { value: null }, uWave: { value: WAVES.map(w => new THREE.Vector4(w.x, w.z, w.w, w.a)) }, uWavP: { value: WAVES.map(w => w.p) } };
+  const U = { uSeaT: { value: 0 }, uSeaK: { value: 1 }, uSeaC: { value: new THREE.Color(0x0b3040) }, uLand: { value: [] }, uIsl: { value: null }, uIslR: { value: new THREE.Vector4(0, 0, 0, 0) }, uSeaN: { value: null }, uFoam: { value: null }, uWave: { value: WAVES.map(w => new THREE.Vector4(w.x, w.z, w.w, w.a)) }, uWavP: { value: WAVES.map(w => w.p) } };
 
   /* Kıyıya yakın ve nehirde dalga söner */
   function shelter(x, z) {
@@ -29,7 +29,7 @@ const Sea = (() => {
       return k * uSeaK;
     }`;
   function material() {
-    U.uSeaN.value = Tex.t.water;
+    U.uSeaN.value = Tex.t.water; U.uFoam.value = Tex.t.foam;
     return Gfx.std({ color: 0xffffff, roughness: 0.1, metalness: 0, side: THREE.DoubleSide }, { env: true, key: 'sea', hook(sh) {
       Object.assign(sh.uniforms, U); sh.uniforms.uReflY = Gfx.shared.uReflY;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL).replace('#include <begin_vertex>', `
@@ -79,39 +79,80 @@ const Sea = (() => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
   }
   function build(lands, color) {
-    if (!S.mat) { S.mat = material(); S.mesh = new THREE.Mesh(geometry(), S.mat); S.mesh.frustumCulled = false; S.mesh.receiveShadow = true; S.mesh.position.y = WATER_Y; Gfx.scene.add(S.mesh); Gfx.hideRefl.push(S.mesh); }
+    if (!S.mat) { S.mat = material(); S.mesh = new THREE.Mesh(geometry(), S.mat); S.mesh.frustumCulled = false; S.mesh.receiveShadow = true; S.mesh.position.y = WATER_Y; Gfx.scene.add(S.mesh); Gfx.hideRefl.push(S.mesh); Wake.init(); Spray.warm(); }
     const l = lands.slice(0, 8).map(r => new THREE.Vector4(r.x0, r.z0, r.x1, r.z1)); while (l.length < 8) l.push(new THREE.Vector4(1, 1, 0, 0));
     U.uLand.value = l; U.uSeaC.value.set(color); if (typeof Terrain !== 'undefined') { U.uIsl.value = Terrain.tex; U.uIslR.value.set(Terrain.X0, Terrain.Z0, 1 / (Terrain.X1 - Terrain.X0), 1 / (Terrain.Z1 - Terrain.Z0)); }
   }
   function update(dt) {
-    S.t += dt; U.uSeaT.value = S.t; U.uSeaK.value = S.power; Wake.draw();
+    S.t += dt; U.uSeaT.value = S.t; U.uSeaK.value = S.power; Wake.draw(); Spray.draw();
     if (S.mesh) { const c = Gfx.camera.position; S.mesh.position.x = Math.round(c.x / 3) * 3; S.mesh.position.z = Math.round(c.z / 3) * 3; }
   }
-  /* Dümen suyu: teknelerin ardında genişleyip dağılan köpük şeridi */
+  /* Dümen suyu: teknelerin ardında genişleyip dağılan köpük izi. Ortada pervane köpüğü, iki yanda kabaran kollar, arada havalanmış açık renk su */
+  const UP = 'normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);';
   const Wake = (() => {
-    const MT = 9, N = 84, V = MT * N * 3, pos = new Float32Array(V * 3), col = new Float32Array(V * 4), uv = new Float32Array(V * 2), T = []; let mesh = null, geo = null;
+    const MT = 9, N = 84, V = MT * N * 5, LIFE = 7.5, pos = new Float32Array(V * 3), wk = new Float32Array(V * 4), T = [], Q = [-1, -0.62, 0, 0.62, 1]; let mesh = null, geo = null;
     function init() {
-      geo = new THREE.BufferGeometry(); const nor = new Float32Array(V * 3), ix = []; for (let i = 0; i < V; i++) nor[i * 3 + 1] = 1; for (let t = 0; t < MT; t++) for (let i = 0; i < N - 1; i++) for (let k = 0; k < 2; k++) { const a = (t * N + i) * 3 + k; ix.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
-      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(ix);
-      const m = Gfx.std({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }, { lambert: true, key: 'wake', hook(sh) {
-        sh.uniforms.uSeaN = U.uSeaN; sh.uniforms.uSeaT = U.uSeaT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vWk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWk = uv;');
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWk; uniform sampler2D uSeaN; uniform float uSeaT;').replace('#include <color_fragment>', `#include <color_fragment>
-          { vec2 p = vWPos.xz; float n = texture2D(uSeaN, p * 0.21 + uSeaT * 0.012).x * 0.5 + texture2D(uSeaN, p.yx * 0.083 - uSeaT * 0.007).y * 0.5, e = abs(vWk.x), k = diffuseColor.a, rim = smoothstep(0.5, 0.92, e) * smoothstep(1.0, 0.94, e), core = smoothstep(0.75, 0.1, e); float th = 1.0 - k * (0.55 + 0.45 * max(core, rim)); diffuseColor.rgb = vec3(0.86, 0.92, 0.94); diffuseColor.a = smoothstep(th * 0.5 + 0.24, th * 0.5 + 0.44, n + 0.10 * rim) * min(0.9, k * 1.3) * smoothstep(1.0, 0.86, e); }`);
-      } }); mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.receiveShadow = true; Gfx.scene.add(mesh);
+      geo = new THREE.BufferGeometry(); const ix = []; for (let t = 0; t < MT; t++) for (let i = 0; i < N - 1; i++) for (let k = 0; k < 4; k++) { const a = (t * N + i) * 5 + k; ix.push(a, a + 5, a + 1, a + 1, a + 5, a + 6); }
+      const nor = new Float32Array(V * 3); for (let i = 0; i < V; i++) nor[i * 3 + 1] = 1; geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aWk', new THREE.BufferAttribute(wk, 4).setUsage(THREE.DynamicDrawUsage)); geo.setIndex(ix); geo.setDrawRange(0, 0);
+      const m = Gfx.std({ transparent: true, depthWrite: false, side: THREE.DoubleSide }, { lambert: true, key: 'wake2', hook(sh) {
+        sh.uniforms.uFoam = U.uFoam; sh.uniforms.uSeaT = U.uSeaT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aWk; varying vec4 vWk;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWk = aWk;');
+        /* vWk: enine yer (-1..1), yaş (0..1), iz boyunca yol (m), güç · yarı genişlik yaştan bulunur */
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vWk; uniform sampler2D uFoam; uniform float uSeaT;').replace('#include <normal_fragment_maps>', UP).replace('#include <color_fragment>', `
+          { vec2 p = vWPos.xz; float e = abs(vWk.x), a = vWk.y, k = vWk.w;
+            vec3 f1 = texture2D(uFoam, p * 0.075 + vec2(sin(uSeaT * 0.7 + p.y * 0.3), cos(uSeaT * 0.6 + p.x * 0.3)) * 0.006).rgb, f2 = texture2D(uFoam, p.yx * 0.21 + 0.37).rgb, f3 = texture2D(uFoam, vec2(vWk.z * 0.021, vWk.x * 0.34)).rgb;
+            float core = smoothstep(0.66, 0.12, e), rim = smoothstep(0.60, 0.84, e) * smoothstep(1.0, 0.93, e), F = f1.r * 0.38 + f2.r * 0.20 + f2.g * 0.14 + f3.b * 0.42;
+            float cov = k * max(core * (0.40 * exp(-a * 22.0) + 0.38 * exp(-a * 3.0)), max(rim * 0.60 * exp(-a * 4.4), 0.36 * exp(-a * 9.0) * smoothstep(1.0, 0.8, e)));
+            float fo = smoothstep(1.0 - cov * 1.25, 1.22 - cov * 1.05, F + 0.28), ti = k * (0.62 * exp(-a * 4.2)) * smoothstep(1.0, 0.55, e) * (0.55 + 0.6 * f3.b), al = fo + ti * (1.0 - fo);
+            diffuseColor.rgb = (vec3(0.88, 0.93, 0.95) * (0.56 + 0.44 * smoothstep(0.10, 0.80, f2.r * 0.8 + f1.r * 0.3 + f3.b * 0.25)) * fo + vec3(0.13, 0.36, 0.38) * ti * (1.0 - fo)) / max(al, 0.001); diffuseColor.a = al * 0.97; }`);
+      } }); mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.receiveShadow = true; Gfx.scene.add(mesh); Gfx.hideRefl.push(mesh);
     }
     function reset() { T.length = 0; if (geo) geo.setDrawRange(0, 0); }
-    /* id: tekne; w: gövde yarı genişliği; k: köpük gücü 0..1 */
+    /* id: tekne; w: gövde yarı genişliği; k: köpük gücü 0..1. Noktalar arası hıza göre açılır: hızlı teknenin izi de yarıda kesilmez */
     function add(id, x, z, w, k) {
-      let t = T.find(q => q.id === id); if (!t) { if (T.length >= MT) { let o = 0; for (let i = 1; i < T.length; i++) if (T[i].seen < T[o].seen) o = i; T.splice(o, 1); } t = { id, p: [], seen: 0 }; T.push(t); } t.seen = S.t; t.w = w; const l = t.p[0]; if (l && Math.hypot(l.x - x, l.z - z) > 60) t.p.length = 0;
-      if (!l || Math.hypot(l.x - x, l.z - z) > 1.7) { t.p.unshift({ x, z, t: S.t, k }); if (t.p.length > N - 1) t.p.length = N - 1; } t.hx = x; t.hz = z; t.hk = k;
+      let t = T.find(q => q.id === id); if (!t) { if (T.length >= MT) { let o = 0; for (let i = 1; i < T.length; i++) if (T[i].seen < T[o].seen) o = i; T.splice(o, 1); } t = { id, p: [], seen: 0, d: 0 }; T.push(t); } t.seen = S.t; t.w = w; const l = t.p[0], d = l ? Math.hypot(l.x - x, l.z - z) : 0; if (l && d > 60) t.p.length = 0;
+      if (!l || d > 60 || (d > 1.7 && (d > 6 || S.t - l.t > 0.085))) { t.d += d > 60 ? 0 : d; t.p.unshift({ x, z, t: S.t, k, d: t.d }); if (t.p.length > N - 1) t.p.length = N - 1; } t.hx = x; t.hz = z; t.hk = k; t.hd = t.d + Math.hypot(t.p[0].x - x, t.p[0].z - z);
     }
     function draw() {
-      if (!T.length) return; if (!mesh) init(); let n = 0; const LIFE = 7.5;
-      for (const t of T) { const P = t.p; while (P.length && S.t - P[P.length - 1].t > LIFE) P.pop(); let nx = 1, nz = 0; for (let i = 0; i < N; i++) { const q = i === 0 ? { x: t.hx, z: t.hz, t: S.t, k: t.hk } : P[Math.min(i - 1, P.length - 1)] || { x: t.hx, z: t.hz, t: 0, k: 0 }, r = P[Math.min(i, P.length - 1)] || q, dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz); if (l > 0.05) { nx = -dz / l; nz = dx / l; } const a = clamp((S.t - q.t) / LIFE, 0, 1), w = t.w * (0.9 + 3.6 * Math.pow(a, 0.72)), al = P.length < 2 ? 0 : q.k * Math.pow(1 - a, 1.4) * (i >= P.length ? 0 : 1);
-        for (let k = 0; k < 3; k++) { const s = k - 1, v = n * 3 + k, x = q.x + nx * w * s, z = q.z + nz * w * s; pos[v * 3] = x; pos[v * 3 + 1] = height(x, z) + 0.06; pos[v * 3 + 2] = z; col[v * 4] = col[v * 4 + 1] = col[v * 4 + 2] = 1; col[v * 4 + 3] = al; uv[v * 2] = s; uv[v * 2 + 1] = i; } n++; } }
-      geo.setDrawRange(0, T.length * (N - 1) * 12); geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = geo.attributes.uv.needsUpdate = true;
+      if (!T.length) return; if (!mesh) init(); let n = 0;
+      for (const t of T) { const P = t.p; while (P.length && S.t - P[P.length - 1].t > LIFE) P.pop(); let nx = 1, nz = 0; for (let i = 0; i < N; i++) { const q = i === 0 ? { x: t.hx, z: t.hz, t: S.t, k: t.hk, d: t.hd } : P[Math.min(i - 1, P.length - 1)] || { x: t.hx, z: t.hz, t: 0, k: 0, d: t.hd }, r = P[Math.min(i, P.length - 1)] || q, dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz); if (l > 0.05) { nx = -dz / l; nz = dx / l; } const a = clamp((S.t - q.t) / LIFE, 0, 1), w = t.w * (0.9 + 3.6 * Math.pow(a, 0.72)), al = P.length < 2 || i >= P.length ? 0 : q.k * Math.min(1, (P.length - i) / 9) * Math.min(1, (1 - a) * 3);
+        for (let k = 0; k < 5; k++) { const s = Q[k], v = n * 5 + k, x = q.x + nx * w * s, z = q.z + nz * w * s; pos[v * 3] = x; pos[v * 3 + 1] = height(x, z) + 0.06; pos[v * 3 + 2] = z; wk[v * 4] = s; wk[v * 4 + 1] = a; wk[v * 4 + 2] = q.d; wk[v * 4 + 3] = al; } n++; } }
+      geo.setDrawRange(0, T.length * (N - 1) * 24); geo.attributes.position.needsUpdate = geo.attributes.aWk.needsUpdate = true;
     }
-    return { add, draw, reset };
+    return { add, draw, reset, init: () => mesh || init() };
   })();
-  return { build, update, height, slope, shelter, S, U, Wake };
+  /* Serpinti: gövdenin iki yanından fırlayan su perdeleri ve kıç köpüğü. Her damla gerçek atış yolunu izler, biçim ekran kartında hesaplanır */
+  const Spray = (() => {
+    const NU = 16, NV = 8, live = new Map(), pool = []; let geo = null;
+    function geometry() {
+      const p = [], n = [], ix = []; for (const s of [-1, 1, 0]) { const o = p.length / 3; for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) { p.push(s, i / NU, j / NV); n.push(0, 1, 0); if (i < NU && j < NV) { const a = o + i * (NV + 1) + j; ix.push(a, a + NV + 1, a + 1, a + 1, a + NV + 1, a + NV + 2); } } }
+      geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); geo.setIndex(ix);
+    }
+    function make() {
+      if (!geo) geometry(); const sp = { value: new THREE.Vector4(0, 2, 0, 0) };
+      const m = Gfx.std({ transparent: true, depthWrite: false, side: THREE.DoubleSide }, { lambert: true, key: 'spray', hook(sh) {
+        Object.assign(sh.uniforms, { uFoam: U.uFoam, uSeaT: U.uSeaT, uSeaK: U.uSeaK, uWave: U.uWave, uWavP: U.uWavP, uSp: sp });
+        /* uSp: hız, suyun gövdeye değdiği yer, güç */
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 uSp; varying vec4 vSp;\n' + GL).replace('#include <begin_vertex>', `
+          float pt = position.x, u = position.y, v = position.z, V = uSp.x, T = mix(0.42, 0.86, clamp(V / 36.0, 0.0, 1.0)), ta = u * T, te = uSeaT - ta, jt = 1.0 + 0.20 * sin(te * 19.0 + v * 5.0 + pt) * sin(te * 31.0 + pt * 3.0); vec3 transformed;
+          if (pt != 0.0) { float g = mix(1.0, 0.42, v) * jt; transformed = vec3(pt * (mix(1.05, 1.86, smoothstep(0.0, 0.45, v)) + (1.0 + V * 0.105) * g * ta), (0.9 + V * 0.066) * g * ta - 4.9 * ta * ta, -uSp.y + v * (uSp.y + 6.0) + V * 0.36 * ta); }
+          else { float x = v * 2.0 - 1.0; transformed = vec3(x * (1.45 + 1.1 * ta), (0.7 + V * 0.050) * jt * (0.72 + 0.28 * cos(x * 9.4)) * ta - 4.9 * ta * ta, 5.7 + V * 0.36 * ta); }
+          { vec2 sw = (modelMatrix * vec4(transformed, 1.0)).xz; float h2 = 0.0; for (int i = 0; i < 5; i++) h2 += uWave[i].w * sin(dot(uWave[i].xy, sw) - uWave[i].z * uSeaT + uWavP[i]); transformed.y = max(transformed.y, -0.2) + h2 * seaShelter(sw) + 0.05; }
+          vSp = vec4(te, v * 1.6 + pt * 0.31, u, pt == 0.0 ? 1.0 - pow(abs(v * 2.0 - 1.0), 4.0) : smoothstep(0.0, 0.10, v) * smoothstep(1.0, 0.70, v));`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFoam; uniform vec4 uSp; varying vec4 vSp;').replace('#include <normal_fragment_maps>', UP).replace('#include <color_fragment>', `
+          { float u = vSp.z; vec3 f1 = texture2D(uFoam, vec2(vSp.x * 0.9, vSp.y * 0.50 + u * 0.10)).rgb, f2 = texture2D(uFoam, vec2(vSp.x * 2.6 + u * 0.3, vSp.y * 1.30 + 0.4)).rgb, f3 = texture2D(uFoam, vec2(vSp.x * 5.2, vSp.y * 3.1 - u * 0.4)).rgb;
+            float F = f1.b * 0.34 + f1.r * 0.16 + f2.r * 0.26 + f3.r * 0.24, cov = uSp.z * vSp.w * mix(0.92, 0.10, pow(u, 0.62)), a = smoothstep(0.98 - cov, 1.38 - cov, F + 0.20);
+            a = mix(a, a * smoothstep(0.35, 0.80, f3.r + f3.g * 0.5), smoothstep(0.15, 0.75, u)) * smoothstep(1.0, 0.6, u) * smoothstep(-0.02, 0.08, u);
+            diffuseColor = vec4(vec3(0.90, 0.945, 0.965) * (0.70 + 0.30 * f2.r), a * mix(0.80, 0.55, u)); }`);
+      } }); const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; Gfx.scene.add(mesh); Gfx.hideRefl.push(mesh); return { mesh, sp, k: 0, seen: 0 };
+    }
+    /* v: hız (m/s) · plane: kızaklama 0..1 · wet: suya değme 0..1 */
+    function at(id, x, z, yaw, v, plane, wet, dt) {
+      let s = live.get(id); if (!s) { s = pool.pop() || make(); s.k = 0; live.set(id, s); } s.seen = S.t; const to = clamp((v - 2.5) / 13, 0, 1) * (0.72 + 0.28 * clamp(v / 40, 0, 1)) * clamp(wet * 2.2, 0, 1); s.k += (to - s.k) * (1 - Math.exp(-(to > s.k ? 9 : 5) * dt));
+      s.mesh.visible = s.k > 0.02; s.mesh.position.set(x, WATER_Y, z); s.mesh.rotation.y = yaw; s.sp.value.set(Math.min(v, 52), lerp(4.8, 1.2, plane), s.k, 0);
+    }
+    function draw() { for (const [id, s] of live) if (S.t - s.seen > 0.12) { s.mesh.visible = false; live.delete(id); pool.push(s); } }
+    return { at, draw, warm: () => { if (!pool.length && !live.size) pool.push(make()); } };
+  })();
+  return { build, update, height, slope, shelter, S, U, Wake, Spray };
 })();

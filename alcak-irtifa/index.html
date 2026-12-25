@@ -102,7 +102,7 @@ button.on-way:hover, button.on-way:focus-visible { border-color: var(--tabela); 
 
 /* ---------- uçuş göstergeleri ---------- */
 #flightUi { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.75); }
-#hudVignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(216,53,42,0) 45%, rgba(216,53,42,.7) 100%); }
+#hudVignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, rgba(216,53,42,0) 52%, rgba(216,53,42,.7) 100%); }
 .hud-tl { position: absolute; left: 16px; top: 14px; display: flex; flex-direction: column; gap: 8px; max-width: min(42vw, 420px); }
 #hudMission { display: flex; align-items: stretch; gap: 0; text-shadow: none; overflow: hidden; }
 #hudMission.flash { background: var(--tabela); color: #111; }
@@ -145,6 +145,7 @@ button.on-way:hover, button.on-way:focus-visible { border-color: var(--tabela); 
 body.in-event #hudBoss { top: 74px; }
 #hudBoss .bar > i { background: var(--zorunlu); }
 #hudBoss .bar { height: 10px; margin-top: 3px; }
+#hudBoss .lbl, #hudFocus .lbl { color: #fff; text-shadow: 0 0 2px #000, 0 0 3px rgba(0,0,0,.9), 0 1px 2px #000; }
 #hudFocus { bottom: 88px; width: min(220px, 44vw); }
 #hudFocus .bar { height: 5px; margin-top: 3px; }
 #hudFocus .bar > i { background: var(--cizgi); }
@@ -580,8 +581,9 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .keylist { gap: 4px 12px; font-size: 13.5px; }
   .keys2 { gap: 10px 18px; }
   .opt { padding: 4px 0; }
-  #hangar .hg-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #hangar .hg-foot > * { grid-column: 1 / -1; } #hangar .hg-foot > .btn-ev { grid-column: auto; padding: 8px 10px 6px; font-size: 17px; } #btnOnline .ev-n { display: none; } #onInfo { font-size: 12.5px; }
+  #hangar .hg-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #hangar .hg-foot > * { grid-column: 1 / -1; } #hangar .hg-foot > .btn-ev { grid-column: auto; padding: 8px 10px 6px; font-size: clamp(13.5px, 2.02vw, 17px); letter-spacing: .03em; gap: 6px; white-space: nowrap; } #btnOnline .ev-n, #btnEvents .md { display: none; } #onInfo { font-size: 12.5px; }
 }
+@media (max-height: 520px) and (max-width: 800px) { #hangar .hg-foot > .btn-ev { padding: 8px 8px 6px; font-size: 13px; letter-spacing: .02em; gap: 4px; } #btnEvents .ev-n { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) {
   #hudBanner, .btn-go .arrow { transition: none; }
   #loading .keys, .buy.nope { animation: none; }
@@ -914,6 +916,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <label class="opt" for="optMouse"><span>Fareyle uçuş<small>Uçak imlecin gösterdiği yere döner. Kapalıyken W A S D ile uçulur</small></span><input id="optMouse" type="checkbox"></label>
         <label class="opt" for="optExpert"><span>Serbest yatış (uzman)<small>Kendiliğinden düzelme kapanır; tam tono ve ters uçuş yapılabilir</small></span><input id="optExpert" type="checkbox"></label>
         <label class="opt" for="optDrift"><span>Arabada drift modu<small>Arka lastikler serbest kalır, gazla kayarsın. Kapalıyken araba yola tutunur. Sürerken X tuşu</small></span><input id="optDrift" type="checkbox"></label>
+        <label class="opt" for="optBlur"><span>Hız bulanıklığı<small>Hızlanınca yakındaki yol ve direkler akar, uzaklar net kalır. Yalnızca en yüksek kalitede görünür</small></span><input id="optBlur" type="checkbox"></label>
         <label class="opt" for="optHud3"><span>3D göstergeler<small>Maket radar, kabartma yazılar ve eğik levhalar. Kapatınca düz göstergeler gelir</small></span><input id="optHud3" type="checkbox"></label>
         <div class="opt"><span>Direksiyon ve geri tepme (FFB)<small>Kuvvet, silah tepmesi, titreşim, merkezleme, dönüş açısı</small></span><button id="btnFfOpen" class="btn sm" type="button">Aç</button></div>
         <label class="opt" for="optVol"><span>Ses düzeyi</span><input id="optVol" type="range" min="0" max="100" step="5" value="80"></label>
@@ -946,67 +949,67 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12251313"></script>
-<script src="js/config.js?v=12251313"></script>
-<script src="js/save.js?v=12251313"></script>
-<script src="js/audio.js?v=12251313"></script>
-<script src="js/sky.js?v=12251313"></script>
-<script src="js/gfx.js?v=12251313"></script>
-<script src="js/clouds.js?v=12251313"></script>
-<script src="js/mats.js?v=12251313"></script>
-<script src="js/textures.js?v=12251313"></script>
-<script src="js/effects.js?v=12251313"></script>
-<script src="js/sea.js?v=12251313"></script>
-<script src="js/deep.js?v=12251313"></script>
-<script src="js/scatter.js?v=12251313"></script>
-<script src="js/wreck.js?v=12251313"></script>
-<script src="js/ramps.js?v=12251313"></script>
-<script src="js/city.js?v=12251313"></script>
-<script src="js/terrain.js?v=12251313"></script>
-<script src="js/trackside.js?v=12251313"></script>
-<script src="js/models.js?v=12251313"></script>
-<script src="js/jet.js?v=12251313"></script>
-<script src="js/base.js?v=12251313"></script>
-<script src="js/world.js?v=12251313"></script>
-<script src="js/input.js?v=12251313"></script>
-<script src="js/ffb.js?v=12251313"></script>
-<script src="js/pads.js?v=12251313"></script>
-<script src="js/veh.js?v=12251313"></script>
-<script src="js/dash.js?v=12251313"></script>
-<script src="js/trim.js?v=12251313"></script>
-<script src="js/forms.js?v=12251313"></script>
-<script src="js/cockpit.js?v=12251313"></script>
-<script src="js/car.js?v=12251313"></script>
-<script src="js/tank.js?v=12251313"></script>
-<script src="js/boat.js?v=12251313"></script>
-<script src="js/mech.js?v=12251313"></script>
-<script src="js/dragon.js?v=12251313"></script>
-<script src="js/ufo.js?v=12251313"></script>
-<script src="js/heli.js?v=12251313"></script>
-<script src="js/weather.js?v=12251313"></script>
-<script src="js/traffic.js?v=12251313"></script>
-<script src="js/chase.js?v=12251313"></script>
-<script src="js/colossus.js?v=12251313"></script>
-<script src="js/race.js?v=12251313"></script>
-<script src="js/relay.js?v=12251313"></script>
-<script src="js/events.js?v=12251313"></script>
-<script src="js/music.js?v=12251313"></script>
-<script src="js/photo.js?v=12251313"></script>
-<script src="js/map.js?v=12251313"></script>
-<script src="js/player.js?v=12251313"></script>
-<script src="js/vitrin.js?v=12251313"></script>
-<script src="js/net.js?v=12251313"></script>
-<script src="js/twin.js?v=12251313"></script>
-<script src="js/online.js?v=12251313"></script>
-<script src="js/sprint.js?v=12251313"></script>
-<script src="js/lobby.js?v=12251313"></script>
-<script src="js/hud3d.js?v=12251313"></script>
-<script src="js/garage.js?v=12251313"></script>
-<script src="js/panels.js?v=12251313"></script>
-<script src="js/cizim.js?v=12251313"></script>
-<script src="js/hud.js?v=12251313"></script>
-<script src="js/ui.js?v=12251313"></script>
-<script src="js/prova.js?v=12251313"></script>
-<script src="js/main.js?v=12251313"></script>
+<script src="js/util.js?v=12251448"></script>
+<script src="js/config.js?v=12251448"></script>
+<script src="js/save.js?v=12251448"></script>
+<script src="js/audio.js?v=12251448"></script>
+<script src="js/sky.js?v=12251448"></script>
+<script src="js/gfx.js?v=12251448"></script>
+<script src="js/clouds.js?v=12251448"></script>
+<script src="js/mats.js?v=12251448"></script>
+<script src="js/textures.js?v=12251448"></script>
+<script src="js/effects.js?v=12251448"></script>
+<script src="js/sea.js?v=12251448"></script>
+<script src="js/deep.js?v=12251448"></script>
+<script src="js/scatter.js?v=12251448"></script>
+<script src="js/wreck.js?v=12251448"></script>
+<script src="js/ramps.js?v=12251448"></script>
+<script src="js/city.js?v=12251448"></script>
+<script src="js/terrain.js?v=12251448"></script>
+<script src="js/trackside.js?v=12251448"></script>
+<script src="js/models.js?v=12251448"></script>
+<script src="js/jet.js?v=12251448"></script>
+<script src="js/base.js?v=12251448"></script>
+<script src="js/world.js?v=12251448"></script>
+<script src="js/input.js?v=12251448"></script>
+<script src="js/ffb.js?v=12251448"></script>
+<script src="js/pads.js?v=12251448"></script>
+<script src="js/veh.js?v=12251448"></script>
+<script src="js/dash.js?v=12251448"></script>
+<script src="js/trim.js?v=12251448"></script>
+<script src="js/forms.js?v=12251448"></script>
+<script src="js/cockpit.js?v=12251448"></script>
+<script src="js/car.js?v=12251448"></script>
+<script src="js/tank.js?v=12251448"></script>
+<script src="js/boat.js?v=12251448"></script>
+<script src="js/mech.js?v=12251448"></script>
+<script src="js/dragon.js?v=12251448"></script>
+<script src="js/ufo.js?v=12251448"></script>
+<script src="js/heli.js?v=12251448"></script>
+<script src="js/weather.js?v=12251448"></script>
+<script src="js/traffic.js?v=12251448"></script>
+<script src="js/chase.js?v=12251448"></script>
+<script src="js/colossus.js?v=12251448"></script>
+<script src="js/race.js?v=12251448"></script>
+<script src="js/relay.js?v=12251448"></script>
+<script src="js/events.js?v=12251448"></script>
+<script src="js/music.js?v=12251448"></script>
+<script src="js/photo.js?v=12251448"></script>
+<script src="js/map.js?v=12251448"></script>
+<script src="js/player.js?v=12251448"></script>
+<script src="js/vitrin.js?v=12251448"></script>
+<script src="js/net.js?v=12251448"></script>
+<script src="js/twin.js?v=12251448"></script>
+<script src="js/online.js?v=12251448"></script>
+<script src="js/sprint.js?v=12251448"></script>
+<script src="js/lobby.js?v=12251448"></script>
+<script src="js/hud3d.js?v=12251448"></script>
+<script src="js/garage.js?v=12251448"></script>
+<script src="js/panels.js?v=12251448"></script>
+<script src="js/cizim.js?v=12251448"></script>
+<script src="js/hud.js?v=12251448"></script>
+<script src="js/ui.js?v=12251448"></script>
+<script src="js/prova.js?v=12251448"></script>
+<script src="js/main.js?v=12251448"></script>
 </body>
 </html>

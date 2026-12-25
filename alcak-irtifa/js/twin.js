@@ -68,12 +68,12 @@ const Twin = (() => {
     },
     /* araba */
     () => {
-      const p = Forms.impl[1].parts(), out2 = p.grp.children.filter(o => o.isMesh && o.material === p.mirM), c = copy(p.grp, [p.cab, ...out2]), mat = c.mat(p.mat), wh = p.wheels.map(w => ({ m: c.of(w), r: c.of(w.userData.r), sk: { on: false }, front: false })), tur = c.of(p.turret), R = p.W[0].R || 0.35; let spin = 0, pf = 0; const glass = c.of(p.glassMesh); glass.material.opacity = 0.5; p.W.forEach((w, i) => { wh[i].front = w.front; wh[i].x = w.x; wh[i].z = w.z; });
+      const p = Forms.impl[1].parts(), out2 = p.grp.children.filter(o => o.isMesh && o.material === p.mirM), c = copy(p.grp, [p.cab, p.fire, ...out2]), fire = Veh.flame(Veh.PIPES, 0.052, 1.35), mat = c.mat(p.mat), wh = p.wheels.map(w => ({ m: c.of(w), r: c.of(w.userData.r), sk: { on: false }, front: false })), tur = c.of(p.turret), R = p.W[0].R || 0.35; let spin = 0, pf = 0; const glass = c.of(p.glassMesh); glass.material.opacity = 0.5; c.root.add(fire.mesh); p.W.forEach((w, i) => { wh[i].front = w.front; wh[i].x = w.x; wh[i].z = w.z; });
       return { root: c.root, mat, muzzle: (s, m) => m.set(s * 0.11, 0.13, -0.95).applyMatrix4(tur.matrixWorld), draw(r, dt) {
         const f = r.f, w = lite(mat); _v.set(0, -p.CG, 0).applyQuaternion(r.q); c.root.position.set(r.x + _v.x, r.y + _v.y, r.z + _v.z); c.root.quaternion.copy(r.q); w.set(r.lit ? 1 : 0.12, (r.lit ? 0.35 : 0.08) + (r.brake ? 1.2 : 0), r.a ? 1 : 0, 0); if (r.far > 500) return; spin = (spin + r.fv / 0.35 * dt) % TAU;
         for (let i = 0; i < 4; i++) { const o = wh[i]; o.m.position.y = clamp(f[1 + i], 0.2, 0.56); o.m.rotation.y = o.front ? -f[0] : 0; o.r.rotation.x = -spin; } tur.rotation.set(f[6], f[5], 0, 'YXZ'); tur.position.set(0, 1.24, 0.55);
         const sl = f[7]; pf += dt; const puff = pf > 0.03; if (puff) pf = 0; if (r.far < 260) for (let i = 2; i < 4; i++) { const o = wh[i]; _v.set(o.x, 0.02, o.z).applyQuaternion(r.q).add(c.root.position); Forms.Skid.add(o.sk, _v.x, _v.y, _v.z, 0.13, sl > 0.12 ? sl * 0.62 : 0); if (puff && sl > 0.25) Gfx.smoke.emit(_v.x, _v.y + 0.15, _v.z, r.vx * 0.22 + (Math.random() - 0.5) * 2, 0.6 + Math.random(), r.vz * 0.22 + (Math.random() - 0.5) * 2, 0.8 + Math.random() * 0.7, 0.3, 1.7 + sl * 1.9, 0.82, 0.82, 0.84, 0.07 + 0.16 * sl, 1.6, 0.5); }
-        if (puff && r.boost && r.far < 600) for (const s of [-0.3, 0.3]) { _v.set(s, 0.47, 2.36).applyQuaternion(r.q).add(c.root.position); Fx.glow(_v.x, _v.y, _v.z, 0.95, 0.09, 0.7, 1.6, 7); }
+        fire.set(dt, r.boost && r.far < 600 ? 1 : 0, 0);
       } };
     },
     () => tracked(2), () => tracked(3),
@@ -81,8 +81,8 @@ const Twin = (() => {
     () => {
       const p = Forms.impl[4].bits(), c = copy(p.grp, [p.cab]), mat = c.mat(p.mat), tur = c.of(p.tur), gun = c.of(p.gun), rad = c.of(p.rad); let foam = 0;
       return { root: c.root, mat, muzzle: (s, m) => m.set(s * 0.15, 0, -2.35).applyMatrix4(gun.matrixWorld), draw(r, dt) {
-        c.root.position.set(r.x, r.y - 1.6, r.z); c.root.quaternion.copy(r.q); tur.rotation.y = r.f[0]; gun.rotation.x = r.f[1]; rad.rotation.y = Gfx.time * 2.6; lite(mat).set(r.lit ? 1 : 0.12, 0.7, 0, 0); if (r.far > 900) return; const v = Math.abs(r.fv), wet = r.y - 1.6 < WATER_Y + 1.2; Sea.Wake.add('o' + r.slot, r.x + r.bx * 5.8, r.z + r.bz * 5.8, 1.9, wet ? clamp(v / 16, 0, 1) : 0);
-        if (wet && v > 4) { foam += dt * v * 0.6; while (foam > 1) { foam--; const k = clamp(v / 30, 0.1, 1); Gfx.smoke.emit(r.x + r.bx * 6.6 + (Math.random() - 0.5) * 2.8, WATER_Y + 0.4, r.z + r.bz * 6.6 + (Math.random() - 0.5) * 2.8, Math.random() - 0.5, 0.8 + k * 3 * Math.random(), Math.random() - 0.5, 0.6 + Math.random() * 0.6, 0.35, 1.3 + k, 0.88, 0.93, 0.95, 0.16 + 0.2 * k, 1.1, -7); } }
+        c.root.position.set(r.x, r.y - 1.6, r.z); c.root.quaternion.copy(r.q); tur.rotation.y = r.f[0]; gun.rotation.x = r.f[1]; rad.rotation.y = Gfx.time * 2.6; lite(mat).set(r.lit ? 1 : 0.12, 0.7, 0, 0); if (r.far > 900) return; const v = Math.abs(r.fv), wet = r.y - 1.6 < WATER_Y + 1.2; Sea.Wake.add('o' + r.slot, r.x + r.bx * 4.2, r.z + r.bz * 4.2, 1.9, wet ? clamp(v / 16, 0, 1) : 0); if (r.far < 420) Sea.Spray.at('o' + r.slot, r.x, r.z, Math.atan2(r.bx, r.bz), v, clamp((v - 9) / 14, 0, 1), wet ? 1 : 0, dt);
+        if (wet && v > 4) { foam += dt * v * 0.6; while (foam > 1) { foam--; const k = clamp(v / 30, 0.1, 1); Gfx.smoke.emit(r.x + r.bx * 6.6 + (Math.random() - 0.5) * 2.8, WATER_Y + 0.4, r.z + r.bz * 6.6 + (Math.random() - 0.5) * 2.8, Math.random() - 0.5, 0.8 + k * 2.6 * Math.random(), Math.random() - 0.5, 0.4 + Math.random() * 0.5, 0.14, 0.6 + k * 0.7, 0.88, 0.93, 0.95, 0.14 + 0.12 * k, 1.1, -7); } }
       } };
     },
     /* denizaltı */

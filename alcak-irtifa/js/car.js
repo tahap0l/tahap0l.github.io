@@ -148,7 +148,7 @@ const Car = (() => {
   const lightsOn = () => (S.headOn === null ? Sky.st.night > 0.25 || (Gfx.preset && Gfx.preset.rain > 0.2) : S.headOn);
   function out() { const P = Player, sp = v.length(); P.pos.copy(p); P.quat.copy(q); P.x = p.x; P.y = p.y; P.z = p.z; P.fx = F.x; P.fy = F.y; P.fz = F.z; P.fwd.copy(F); P.up.copy(U); P.right.copy(Rt); P.vx = v.x; P.vy = v.y; P.vz = v.z; P.speed = sp; P.pitchDeg = Math.asin(clamp(F.y, -1, 1)) / DEG; P.rollDeg = Math.atan2(-Rt.y, U.y) / DEG; P.braking = S.brk > 0.1; }
 
-  let smT = 0;
+  let smT = 0, fire = null;
   function effects(dt, nitro) {
     let scr = 0; smT += dt; const puff = smT > 0.022; if (puff) smT = 0;
     for (const o of W) {
@@ -156,7 +156,7 @@ const Car = (() => {
       if (puff && sl > 0.3) Gfx.smoke.emit(o.ax, o.g + 0.15, o.az, v.x * 0.22 + (Math.random() - 0.5) * 2, 0.6 + Math.random(), v.z * 0.22 + (Math.random() - 0.5) * 2, 0.8 + Math.random() * 0.7, 0.3, 1.7 + sl * 1.9, 0.82, 0.82, 0.84, 0.07 + 0.16 * sl * clamp(v.length() / 14, 0.25, 1), 1.6, 0.5);
       if (puff && o.on && Gfx.preset.wet > 0.3 && v.length() > 9) Gfx.smoke.emit(o.ax - F.x * 0.3, o.g + 0.1, o.az - F.z * 0.3, v.x * 0.45, 1.6, v.z * 0.45, 0.5, 0.2, 1.5, 0.75, 0.8, 0.86, 0.12, 1.5, -5);
     }
-    if (puff) for (const s2 of [-0.3, 0.3]) { a.set(s2, 0.47 - CG, 2.36).applyQuaternion(q).add(p); if (nitro) Fx.glow(a.x, a.y, a.z, 0.95, 0.09, 0.7, 1.6, 7); else if (S.shiftT > 0.03 && S.thr > 0.6) Fx.glow(a.x, a.y, a.z, 0.8, 0.07, 6, 2.4, 0.6); }
+    { const pop = !nitro && S.shiftT > 0.03 && S.thr > 0.6; fire.set(dt, nitro ? 1 : pop ? 0.42 : 0, pop ? 1 : 0); }
     S.scr = scr; Sfx.motor('v8', S.rpm / RED, S.thr, dt); Sfx.tyres(scr, v.length()); if (scr > 0.4) Pads.rumble(0.1 + scr * 0.25, 0.25, 70);
   }
 
@@ -174,7 +174,7 @@ const Car = (() => {
     glassMesh = new THREE.Mesh(b.glass.build(false), Veh.glassMat({ local: true, opacity: 0.5 })); glassMesh.renderOrder = 4; g.add(glassMesh);
     const gl = Veh.wheel(R, 0.26, { capC: C.gold }), gr = gl; for (let i = 0; i < 4; i++) { const m = new THREE.Group(), r = new THREE.Mesh(gl, mat); r.castShadow = r.receiveShadow = true; m.add(r); m.userData.r = r; const cal = new GeoBuilder(true); mt(cal, 0.4, 0.2, () => cal.box(-0.035, 0.02, 0.12, 0.05, 0.16, 0.225, C.red, 0, true)); const cm = new THREE.Mesh(cal.build(false), mat); m.add(cm); if (i % 2 === 0) { r.rotation.y = 0; m.scale.x = -1; } g.add(m); wheels.push(m); } void gr;
     const tg = new GeoBuilder(true); mt(tg, 0.4, 0.7, () => { tg.add(new THREE.CylinderGeometry(0.16, 0.19, 0.1, 18), mat4(0, 0, 0), C.gun); bx(tg, -0.13, 0.05, -0.18, 0.13, 0.2, 0.24, C.gun, 0, true); for (const x of [-0.11, 0.11]) { Prim.tube(tg, x, 0.13, -0.5, 0.024, 0.03, 0.75, 10, C.dark); Prim.tube(tg, x, 0.13, -0.86, 0.034, 0.034, 0.09, 10, C.black); } }); turret = new THREE.Mesh(tg.build(false), mat); turret.castShadow = true; g.add(turret);
-    cabin(b);
+    fire = Veh.flame(Veh.PIPES, 0.052, 1.35); g.add(fire.mesh); cabin(b);
   }
   const PAINTS = [0xd84f05, 0xb3151c, 0x0d3f8f, 0xe9eaec, 0x0c0d10, 0x1c7a54, 0xd8b21a, 0x5b2a86];
   /* Kabin: gösterge paneli, koltuklar, direksiyon, ekran, aynalar */
@@ -210,7 +210,6 @@ const Car = (() => {
     const hl = on && Player.alive && Player.form === 1; if (hl) { a.set(0, 0.62 - CG, -2.35).applyQuaternion(q).add(p); Gfx.headlight(a.x, a.y, a.z, F.x, F.y - 0.04, F.z, lerp(0.45, 2.6, clamp(Sky.st.night * 1.6, 0, 1))); } else Gfx.headlight(0, 0, 0, 0, 0, -1, 0);
     if (Player.cam === 1) { sw.userData.w.rotation.z = -clamp(Input.dev === 'wheel' ? (Pads.S.turn || 0) * 7.85 : S.st * 2.4 + (S.ang - S.st * 0.1) * 1.2, -7.85, 7.85); dash.car(S, v.length() * 3.6, Player.fuel / Player.tank, S.manual, time); a.set(0, -9.81, 0); bead.swing(a.dot(Rt) - S.gx * 0.8, a.dot(U) - clamp(S.bump * 0.12, -5, 5), -a.dot(F) + S.gz * 0.8, dt); }
     if (Player.cam === 1) { const M = Gfx.mir; a.set(0, 1.12, 1.35).applyQuaternion(q).add(grp.position); M.on = true; M.x = a.x; M.y = a.y; M.z = a.z; M.q.copy(q).multiply(mq); M.hide.length = 0; M.hide.push(cab, glassMesh); }
-    Gfx.fx.blur = Player.cam === 1 ? 0 : clamp((v.length() - 42) / 110, 0, 0.42) + (Player.boosting ? 0.16 : 0);
   }
   function inside(on) { cab.visible = on || !Gfx.lite; glassMesh.material.opacity = on ? 0.06 : 0.5; }
 
@@ -229,7 +228,7 @@ const Car = (() => {
     const by = clamp(-S.bump * 0.0012, -0.025, 0.025); t1.set(-0.36 + hx, 1.0 - CG + by, 0.13 + hz).applyQuaternion(q).add(p); c.position.copy(t1); e.set(ly - 0.045 + clamp(-S.gz * 0.0016, -0.03, 0.03), lx, clamp(-S.gx * 0.0022, -0.04, 0.04)); dq.setFromEuler(e); c.quaternion.copy(q).multiply(dq); c.up.copy(U); Forms.rig.fov(dt, 68 + clamp(sp * 0.1, 0, 8)); Forms.rig.yaw = Math.atan2(-F.x, -F.z); cy = Forms.rig.yaw;
   }
 
-  const O = { build, enter, step, mode, cam, eye, pose, inside, S, W, parts: () => ({ mat, grp, glassMesh, wheels, turret, mirM, cab, CG, W }), size: 1, camD: 6, spaceFire: false, fuelName: 'Nitro', names: ['TOP', 'ROKET', 'FÜZE', ''], hint: 'W/S gaz ve fren · A/D direksiyon · Boşluk el freni · X drift modu · Shift nitro · Sol tık ateş · C iç kamera · 1-9 makine',
+  const O = { build, enter, step, mode, cam, eye, pose, inside, S, W, parts: () => ({ fire: fire.mesh, mat, grp, glassMesh, wheels, turret, mirM, cab, CG, W }), size: 1, camD: 6, spaceFire: false, fuelName: 'Nitro', names: ['TOP', 'ROKET', 'FÜZE', ''], hint: 'W/S gaz ve fren · A/D direksiyon · Boşluk el freni · X drift modu · Shift nitro · Sol tık ateş · C iç kamera · 1-9 makine',
     gauge(k) { if (Player.cam !== 1) k.dial(Math.round(v.length() * 3.6), 'km/sa', S.rpm / RED, S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear)); }, cube: 0.17, restY: CG - 0.02, v, q, p, F, paint(i) { Save.opt.paint = i; if (mat) mat.userData.L.uPaint.value.set(PAINTS[i]); }, PAINTS, get gearTxt() { return S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear); }, get rpmK() { return S.rpm / RED; }, leave() { Sfx.motor(null); Sfx.tyres(0, 0); Gfx.fx.blur = 0; Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Ffb.relax(); } };
   Forms.add('car', O); return O;
 })();

@@ -184,9 +184,21 @@ const Tex = (() => {
     return canvasTexture(c, true, true, Gfx.maxAniso());
   }
 
+  /* Deniz köpüğü: R iri hücre duvarları, G ince kabarcıklar, B öbeklenme; kenarları birbirini tutar */
+  function foam(seed) {
+    const S = 256, rng = new RNG(seed), c = makeCanvas(S, S), g = c.getContext('2d'), img = g.createImageData(S, S), D = img.data;
+    const cells = (n) => { const P = new Float32Array(n * n * 2); for (let i = 0; i < P.length; i++) P[i] = rng.next(); return (x, y) => { const X = x * n, Y = y * n, cx = Math.floor(X), cy = Math.floor(Y); let a = 9, b = 9; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = (((cy + j + n) % n) * n + (cx + i + n) % n) * 2, dx = cx + i + P[q] - X, dy = cy + j + P[q + 1] - Y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } return Math.sqrt(b) - Math.sqrt(a); }; };
+    const A = cells(9), B = cells(22), W = []; for (let i = 0; i < 9; i++) W.push([rng.int(-4, 4), rng.int(-4, 4), rng.range(0, TAU), rng.range(0.5, 1)]);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const u = x / S, v = y / S; let m = 0; for (const w of W) m += w[3] * Math.sin(TAU * (w[0] * u + w[1] * v) + w[2]); m = clamp(0.5 + m * 0.17, 0, 1); const du = 0.016 * Math.sin(TAU * (3 * v + 0.2)) + 0.007 * Math.sin(TAU * (8 * v + u)), dv = 0.016 * Math.sin(TAU * (3 * u + 0.6)) + 0.007 * Math.sin(TAU * (7 * u - v)), f = (q) => q - Math.floor(q);
+      const o = (y * S + x) * 4; D[o] = 255 * Math.pow(1 - clamp(A(f(u + du), f(v + dv)) * (2.6 - m * 1.2), 0, 1), 1.3); D[o + 1] = 255 * (1 - clamp(B(f(u + dv), f(v + du)) * 2, 0, 1)); D[o + 2] = 255 * m; D[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); return canvasTexture(c, false, true, Gfx.maxAniso());
+  }
+
   function build() {
     if (T.ready) return T;
-    T.water = waterNormal(31);
+    T.water = waterNormal(31); T.foam = foam(37);
     T.signs = signs(47);
     T.decals = decals(53);
     T.runway = runway(61); T.grass = grass(67); T.apron = apron(71);

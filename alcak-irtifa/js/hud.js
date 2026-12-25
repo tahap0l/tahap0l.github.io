@@ -292,7 +292,7 @@ const Hud = (() => {
         p.slot.d.style.opacity = p.t < 0.9 ? '1' : String(Math.max(0, 1 - (p.t - 0.9) / 0.6));
       } else p.slot.d.hidden = true;
     }
-    sty('hudVignette', 'opacity', Math.min(1, P.hurtFlash * 0.85 + (P.alive && P.hp < P.maxHp * 0.3 ? 0.28 + 0.14 * Math.sin(time * 6) : 0)).toFixed(2));
+    sty('hudVignette', 'opacity', Math.min(1, P.hurtFlash * 0.6 + (P.alive && P.hp < P.maxHp * 0.3 ? 0.28 + 0.14 * Math.sin(time * 6) : 0)).toFixed(2));
 
     domT -= dt;
     if (domT > 0) return;

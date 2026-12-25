@@ -165,7 +165,7 @@ const UI = (() => {
 
   function syncSettings() {
     const o = Save.opt;
-    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optDrift').checked = !!o.drift;
+    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optBlur').checked = o.blur !== false; $('optDrift').checked = !!o.drift;
     $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute; $('optMusic').value = String(Math.round(o.music * 100)); $('optRadio').value = o.radio;
   }
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
@@ -239,6 +239,7 @@ const UI = (() => {
     $('optRadio').addEventListener('change', (e) => { Save.opt.radio = e.target.value; Save.saveOpt(); Sfx.init(); });
     { const wake = () => { Sfx.init(); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); }; window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true); }
     $('optDrift').addEventListener('change', (e) => Car.mode(e.target.checked, true));
+    $('optBlur').addEventListener('change', (e) => { Save.opt.blur = e.target.checked; Save.saveOpt(); });
     $('optHud3').addEventListener('change', (e) => { Save.opt.hud3 = e.target.checked; Save.saveOpt(); document.body.classList.toggle('h3', Hud3D.on); if (!e.target.checked) Hud3D.off(); });
     $('optMute').addEventListener('change', (e) => { Save.opt.mute = e.target.checked; Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });
     $('btnFullscreen').addEventListener('click', () => {

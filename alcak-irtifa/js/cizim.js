@@ -16,7 +16,7 @@ const Cizim = (() => {
     void main() {
       if (vM < 0.5) { vec2 q = clamp(vH + 0.5 - abs(vL), vec2(0.0), min(vec2(1.0), vH * 2.0)); float a = q.x * q.y * vC.a; o = vec4(vC.rgb * a, a); return; }
       vec4 t = texture(uT, vUv); if (vM < 1.5) { o = t * vC.a; return; }
-      float f = t.r, s = t.g * 0.6; o = vec4(vC.rgb * f, f + s * (1.0 - f)) * vC.a;              // harf: R dolgu, G koyu kenar
+      if (vM < 2.5) { o = vec4(0.0, 0.0, 0.0, max(t.g, t.r) * 0.62 * vC.a); return; } o = vec4(vC.rgb * t.r, t.r) * vC.a;              // harf: önce bütün yazının koyu kenarı (G), üstüne dolgusu (R)
     }`;
   const AW = 2048, AH = 1024, MAX = 6000, ST = 44, SUB = 4;
 
@@ -82,8 +82,8 @@ const Cizim = (() => {
       drawImage(c, x, y, w, h) { let u = pics.get(c); if (u === undefined) { u = put(c, c.width, c.height, true); pics.set(c, u); } if (!u) return; const s = Math.hypot(M[0], M[1]) || 1, cx = x + w / 2, cy = y + h / 2; quad(M[0] * cx + M[2] * cy + M[4], M[1] * cx + M[3] * cy + M[5], M[0] / s, M[1] / s, w / 2 * s, h / 2 * s, 1, u, WHITE, ctx.globalAlpha); },
       /* Koyu kenarlı yazı; (x, y) dönüşümsüz, k: piksel oranı */
       text(s, x, y, color, font, al, alpha, k) {
-        s = String(s); const px = fontOf(font, k), lw = 3 * k, c = rgba(color); let w = 0; for (const ch of s) w += glyph(px, lw, ch, 0).a; let p = x * k - (al === 'center' ? w / 2 : al === 'right' || al === 'end' ? w : 0); const by = Math.round(y * k);
-        for (const ch of s) { let q = Math.round(p * SUB), ix = Math.floor(q / SUB); const g = glyph(px, lw, ch, q - ix * SUB); if (g.u) quad(ix - g.l + g.w / 2, by - g.up + g.h / 2, 1, 0, g.w / 2, g.h / 2, 2, g.u, c, alpha); p += g.a; }
+        s = String(s); const px = fontOf(font, k), lw = 3 * k, c = rgba(color), tr = parseFloat(px.slice(px.search(/[\d.]+px/))) < 14.5 * k ? 0.6 * k : 0; let w = -tr; for (const ch of s) w += glyph(px, lw, ch, 0).a + tr; let p = x * k - (al === 'center' ? w / 2 : al === 'right' || al === 'end' ? w : 0); const by = Math.round(y * k);
+        const p0 = p; for (let m = 2; m < 4; m++) { p = p0; for (const ch of s) { let q = Math.round(p * SUB), ix = Math.floor(q / SUB); const g = glyph(px, lw, ch, q - ix * SUB); if (g.u) quad(ix - g.l + g.w / 2, by - g.up + g.h / 2, 1, 0, g.w / 2, g.h / 2, m, g.u, c, alpha); p += g.a + tr; } }
       },
       /* Kareyi ekrana çiz */
       end() {

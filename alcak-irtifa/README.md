@@ -22,6 +22,10 @@ Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
 
 Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer.
 
+| | |
+|---|---|
+| ![Odada sokak savaşı](gorseller/oda.jpg) | ![Oda yarışında start](gorseller/oda_yarisi.jpg) |
+
 **Oda yarışı:** oyun sürerken `Enter` ile oda penceresini aç (telefonda duraklat düğmesi, sonra **Oda**) ve **Araba yarışı** ya da **Tekne yarışı** seç. Odadakiler 20 saniye içinde katılır, ışıklar herkeste aynı anda söner. Boş yerleri yapay sürücüler doldurur. Katılmayanlar şehirde kalır. Yarışın en iyi oyuncusu bir yıldız alır, bitince herkes şehre döner.
 
 **Nasıl çalışır:** oyunun sunucusu yoktur. Tarayıcılar birbirine doğrudan bağlanır (WebRTC). Oyuncular birbirini herkese açık iki mesaj noktası (HiveMQ, EMQX) üzerinden bulur; buradan geçen bağlantı bilgisi şifrelenir. Adres öğrenmek için Google ve Cloudflare'in STUN hizmetleri kullanılır. Odadakiler teknik olarak birbirinin IP adresini görebilir. Oyuncu adları listeden seçilir, sohbet yoktur.
@@ -66,10 +70,10 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 | | |
 |---|---|
 | ![Büyük Ödül yarışı](gorseller/yaris.jpg) | ![Kaput kamerası](gorseller/kaput.jpg) |
-| ![Gece şehir](gorseller/gece.jpg) | ![Gece şehirde UFO](gorseller/ufo.jpg) |
-| ![Kartal Köprüsü](gorseller/kopru.jpg) | ![Köprüde hava savunma](gorseller/savunma.jpg) |
-| ![Ejder](gorseller/ejder.jpg) | ![Kokpit](gorseller/kokpit.jpg) |
-| ![Denizaltı](gorseller/derin.jpg) | ![Tekne yarışı](gorseller/tekne.jpg) |
+| ![Tekne yarışı](gorseller/tekne.jpg) | ![Gece şehirde UFO](gorseller/ufo.jpg) |
+| ![Ejder Avı](gorseller/ejder.jpg) | ![Köprüde hava savunma](gorseller/savunma.jpg) |
+| ![Denizaltıyla Derin Pusu](gorseller/derin.jpg) | ![Halka parkurunda kokpit](gorseller/kokpit.jpg) |
+| ![Kartal Köprüsü](gorseller/kopru.jpg) | ![Kartal Adası'nda drift](gorseller/drift.jpg) |
 
 ## Takip
 
@@ -79,7 +83,16 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 - **Kılık değiştir:** kimse görmezken başka bir makineye dönüşürsen seni tanımazlar. Gözlerinin önünde dönüşürsen kovalamaya devam ederler.
 - **Kaza yaptır:** takipçiler de duvara ve trafiğe çarpar. Tankla üstlerinden geçebilirsin.
 
-![Takip araçları ve görüş alanları](gorseller/takip.jpg)
+![Takip araçları](gorseller/takip.jpg)
+
+## Sokaklar
+
+Binaların altında tabelası, tentesi ve içi görünen dükkânlar var. Hava kararınca pencereler, vitrinler ve sokak lambaları yanar; yağmurdan sonra asfalt hepsini yansıtır.
+
+| | |
+|---|---|
+| ![Gündüz cadde](gorseller/cadde.jpg) | ![Gün batımında dükkânlar](gorseller/vitrin.jpg) |
+| ![Gece nitro](gorseller/nitro.jpg) | ![Yağmurlu gecede cadde](gorseller/gece.jpg) |
 
 ## Yıkım ve bulutlar
 
@@ -136,7 +149,7 @@ Araba normalde yola tutunur: dört teker çekiş, çekiş ve denge kontrolü, vi
 
 Kaymak istersen **X**'e bas ya da ekrandaki **Drift modu** düğmesini aç (G29'da L3, oyun kolunda sol çubuğa basmak, telefonda DRİFT). Güç arkaya geçer, yardımcılar kapanır, tekerler daha çok kırılır. Klavyede dönüş tuşunu ve gazı basılı tutarsan araba o açıda kaymayı sürdürür; bırakınca toparlar. Direksiyonda karşı kırmayı sen yaparsın, geri tepme de o yöne çeker. Kaydıkça puan ve çarpan büyür, çarparsan zincir kopar.
 
-![Dağ yolunda drift modu](gorseller/drift.jpg)
+![Dağ yolunda drift modu](gorseller/drift2.jpg)
 
 ## Direksiyon, oyun kolu, telefon
 
@@ -170,6 +183,8 @@ Kuvvet yalnızca direksiyonla sürerken gelir; duraklatınca, pencere değişinc
 ## Hız ayarı
 
 Oyun ilk açılışta bilgisayarı ölçüp kaliteyi kendisi seçer. İki ekran kartı olan dizüstülerde tarayıcı çoğunlukla zayıf olanı kullanır. Windows'ta **Ayarlar > Sistem > Ekran > Grafik** bölümünden tarayıcına "Yüksek performans" verirsen Ultra kalite açılır.
+
+Ultra kalitede hızlandıkça yol ve binalar akar. Bunu istemezsen ayarlardaki **Hız bulanıklığı** seçeneğini kapat.
 
 ## Bilgisayarında çalıştırma
 

@@ -232,7 +232,7 @@ const Player = (() => {
           gunCd += 1 / rate; n++; gunSide = -gunSide; const m = P.muzzle('gun', gunSide, _mz); let dx = P.aimPx - m.x, dy = P.aimPy - m.y, dz = P.aimPz - m.z; const t = P.aimTarget;
           if (t && t.alive) { const ty = World.aimY(t), tt = Math.hypot(t.x - m.x, ty - m.y, t.z - m.z) / V; dx = t.x + t.vx * tt - m.x; dy = ty + t.vy * tt - m.y; dz = t.z + t.vz * tt - m.z; }
           const l = Math.hypot(dx, dy, dz) || 1, sp = o.spread || 0.006; dx = dx / l + (Math.random() - 0.5) * sp; dy = dy / l + (Math.random() - 0.5) * sp; dz = dz / l + (Math.random() - 0.5) * sp;
-          if (o.shot) o.shot(m, dx, dy, dz, V, g.dmg * (o.dmg || 1)); else World.fireBullet(m.x + dx, m.y + dy, m.z + dz, dx, dy, dz, V, g.dmg * (o.dmg || 1)); Fx.glow(m.x, m.y, m.z, 1.1 * (o.flash || 1), 0.05, 7, 5, 2);
+          if (o.shot) o.shot(m, dx, dy, dz, V, g.dmg * (o.dmg || 1)); else World.fireBullet(m.x + dx, m.y + dy, m.z + dz, dx, dy, dz, V, g.dmg * (o.dmg || 1)); Fx.muzzle(m.x, m.y, m.z, dx, dy, dz, o.flash || 1);
         }
         if (n) { (o.snd || Sfx.gun)(); P.gunFlash = 1; Ffb.gun(o.kick || 0.22); }
       } else if (gunCd < 0) gunCd = 0;
@@ -266,7 +266,7 @@ const Player = (() => {
         const l = Math.hypot(dx, dy, dz) || 1;
         dx = dx / l + (Math.random() - 0.5) * 0.006; dy = dy / l + (Math.random() - 0.5) * 0.006; dz = dz / l + (Math.random() - 0.5) * 0.006;
         World.fireBullet(m.x + dx * 7, m.y + dy * 7, m.z + dz * 7, dx, dy, dz, BULLET_V, g.dmg);
-        Fx.glow(m.x, m.y, m.z, 2.4, 0.05, 7, 5, 2);
+        Fx.muzzle(m.x, m.y, m.z, dx, dy, dz, 2);
       }
       if (n) { Sfx.gun(); P.gunFlash = 1; Ffb.gun(0.24); }
     } else if (gunCd < 0) gunCd = 0;

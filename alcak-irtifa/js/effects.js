@@ -42,8 +42,10 @@ const Fx = (() => {
   }
 
   /* Genel patlama. size: 1 küçük (dron), 2 roket, 4 bomba/tank, 8 dev */
+  /* Patlamalar göklerden de görülsün diye iridir; kameranın dibinde olursa ekranı kapatmasın diye küçülür */
+  function near(x, y, z, s) { const c = Gfx.camera.position, d = Math.hypot(x - c.x, y - c.y, z - c.z); return clamp(d / (120 * Math.sqrt(s)), 0.3, 1); }
   function explosion(x, y, z, size, opt) {
-    const F = Gfx.fire, S = Gfx.smoke, s = size, sq = Math.sqrt(s);
+    const F = Gfx.fire, S = Gfx.smoke, s = size * near(x, y, z, size), sq = Math.sqrt(s);
     const tint = (opt && opt.tint) || [1, 1, 1];
     F.emit(x, y, z, 0, 0, 0, 0.16, 12 * s, 26 * s, 9 * tint[0], 7.5 * tint[1], 5 * tint[2], 1, 0, 0);
     const nf = Math.round(9 + 6 * s);
@@ -56,7 +58,7 @@ const Fx = (() => {
     const ns = Math.round(10 + 8 * s);
     for (let i = 0; i < ns; i++) {
       const a = rnd(0, TAU), u = rnd(-0.5, 1), k = Math.sqrt(Math.max(0, 1 - u * u)), sp = rnd(30, 90) * (0.7 + 0.15 * s);
-      F.emit(x, y, z, Math.cos(a) * k * sp, u * sp, Math.sin(a) * k * sp, rnd(0.4, 1.1), 0.7 + 0.2 * s, 0.1, 9, 5, 1.5, 1, 1.0, -26);
+      F.emit(x, y, z, Math.cos(a) * k * sp, u * sp, Math.sin(a) * k * sp, rnd(0.4, 1.1), 0.75 + 0.25 * s, 0.12, 15, 8.5, 2.6, 1, 1.0, -26);
     }
     if (!(opt && opt.noSmoke)) {
       const nm = Math.round(5 + 4 * s);
@@ -74,9 +76,9 @@ const Fx = (() => {
     const F = Gfx.fire;
     for (let i = 0; i < n; i++) {
       const a = rnd(0, TAU), u = rnd(-0.3, 1), k = Math.sqrt(Math.max(0, 1 - u * u)), sp = rnd(12, 42);
-      F.emit(x, y, z, Math.cos(a) * k * sp, u * sp, Math.sin(a) * k * sp, rnd(0.2, 0.55), 0.55, 0.1, 8, 5.5, 2, 1, 1.5, -24);
+      F.emit(x, y, z, Math.cos(a) * k * sp, u * sp, Math.sin(a) * k * sp, rnd(0.2, 0.55), 0.5, 0.1, 15, 9.5, 3.4, 1, 1.5, -24);
     }
-    F.emit(x, y, z, 0, 0, 0, 0.08, 2.2, 4.5, 6, 4.5, 2.4, 1, 0, 0);
+    { const k = near(x, y, z, 0.3); F.emit(x, y, z, 0, 0, 0, 0.08, 2.2 * k, 4.5 * k, 6, 4.5, 2.4, 1, 0, 0); }
     if (dusty) Gfx.smoke.emit(x, y, z, rnd(-3, 3), rnd(1, 4), rnd(-3, 3), rnd(0.8, 1.5), 1.5, 6, 0.5, 0.48, 0.44, 0.4, 2, 0);
   }
 
@@ -142,13 +144,19 @@ const Fx = (() => {
   function trail(x, y, z, size, life, g, alpha) {
     Gfx.smoke.emit(x, y, z, rnd(-0.6, 0.6), rnd(-0.2, 0.8), rnd(-0.6, 0.6), life, size, size * 3.2, g, g, g, alpha, 0.5, 0.6);
   }
+  /* Namlu alevi: parlak çekirdek, öne uzayan alev dili ve yana saçılan kısa çizgiler */
+  function muzzle(x, y, z, dx, dy, dz, k) {
+    const F = Gfx.fire; F.emit(x, y, z, 0, 0, 0, 0.045, 0.42 * k, 0.2 * k, 10, 7.5, 3.6, 1, 0, 0); const n = 3;
+    for (let i = 1; i <= n; i++) F.emit(x + dx * 0.24 * k * i, y + dy * 0.24 * k * i, z + dz * 0.24 * k * i, dx * 6 * i, dy * 6 * i, dz * 6 * i, 0.04 + 0.01 * i, (0.44 - 0.09 * i) * k * rnd(0.8, 1.2), 0.34 * k, 7.5, 4.2, 1.3, 0.9, 0, 0);
+    for (let i = 0; i < 4; i++) { const v = rnd(26, 60) * Math.sqrt(k), q = v * 0.42; F.emit(x, y, z, dx * v + rnd(-q, q), dy * v + rnd(-q, q), dz * v + rnd(-q, q), rnd(0.05, 0.1), 0.5 * k, 0.05, 13, 8, 2.8, 1, 2, 0); }
+  }
   function glow(x, y, z, size, life, r, g, b) {
     Gfx.fire.emit(x, y, z, 0, 0, 0, life, size, size * 0.4, r, g, b, 1, 0, 0);
   }
 
   function update(dt) {
     /* enkaz */
-    let n = 0;
+    let n = 0; const cp = Gfx.camera.position;
     for (let i = deb.length - 1; i >= 0; i--) {
       const p = deb[i];
       p.life -= dt;
@@ -165,7 +173,7 @@ const Fx = (() => {
     }
     for (let i = 0; i < deb.length && n < DEB_MAX; i++) {
       const p = deb[i];
-      const k = Math.min(1, p.life / 0.5);
+      const k = Math.min(1, p.life / 0.5) * smoothstep(1.5, 11, Math.hypot(p.x - cp.x, p.y - cp.y, p.z - cp.z));
       _p.set(p.x, p.y, p.z); _e.set(p.rx, p.ry, p.rz); _q.setFromEuler(_e); _s.set(p.sx * k, p.sy * k, p.sz * k);
       _m.compose(_p, _q, _s);
       debrisMesh.setMatrixAt(n, _m);
@@ -194,5 +202,5 @@ const Fx = (() => {
     }
   }
 
-  return { init, reset, update, explosion, sparks, debris, rubble, scorch, smokeColumn, splash, trail, glow };
+  return { init, reset, update, explosion, muzzle, sparks, debris, rubble, scorch, smokeColumn, splash, trail, glow };
 })();

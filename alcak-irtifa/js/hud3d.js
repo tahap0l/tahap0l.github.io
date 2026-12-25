@@ -202,9 +202,9 @@ const Hud3D = (() => {
   function bannerOff() { if (B.t >= 0 && B.out < 0) B.out = 0; }
   function signTick(dt) {
     if (!sign) return; if (B.t < 0) { sign.visible = false; return; } B.t += dt; if (B.out >= 0) { B.out += dt; if (B.out > 0.42) { B.t = -1; sign.visible = false; return; } }
-    const t = B.t, P = Player, y0 = W < 700 ? 212 : 104, inn = 1 - Math.pow(1 - clamp(t / 0.42, 0, 1), 3), o = B.out < 0 ? 0 : Math.pow(B.out / 0.42, 2), top = lerp(-B.h - 30, y0, inn) - o * (y0 + B.h + 40), sw = Math.exp(-2.4 * t) * Math.cos(t * 8.5) * 0.85 * inn, g = sign.userData.g; place(sign, W / 2, top, B.f);
-    g.rotation.set(-sw - 0.05 + o * 0.6, clamp(P.rollDeg / 90, -0.35, 0.35) * 0.5 + Math.sin(T * 1.1) * 0.2, clamp(-P.rollDeg / 90, -0.4, 0.4) * 0.16); g.position.set(0, 0, 0); for (const m of [sSlab, sTitle]) m.position.y = m === sSlab ? -B.h / 2 : -(B.h === 80 ? 46 : B.h / 2 + 16); sTitle.material.uniforms.uAt.value = Math.max(0, t - 0.16); sTitle.material.uniforms.uGl.value = (t - 0.9) * 9 - 4;
-    cables.count = 0; for (const s of [-1, 1]) put(cables, s * (B.w / 2 - 22), 150, 0, 1.3, 300, 1.3, WHITE); flush(cables);
+    const t = B.t, P = Player, y0 = W < 700 ? 212 : 104, inn = 1 - Math.pow(1 - clamp(t / 0.42, 0, 1), 3), o = B.out < 0 ? 0 : Math.pow(B.out / 0.42, 2), sw = Math.exp(-2.4 * t) * Math.cos(t * 8.5) * 0.85 * inn, g = sign.userData.g; place(sign, W / 2, y0, B.f);
+    g.rotation.set(-sw - 0.05 - (1 - inn) * 1.5 + o * 1.56, clamp(P.rollDeg / 90, -0.35, 0.35) * 0.5 + Math.sin(T * 1.1) * 0.2, clamp(-P.rollDeg / 90, -0.4, 0.4) * 0.16); g.position.set(0, 0, 0); for (const m of [sSlab, sTitle]) m.position.y = m === sSlab ? -B.h / 2 : -(B.h === 80 ? 46 : B.h / 2 + 16); sTitle.material.uniforms.uAt.value = Math.max(0, t - 0.16); sTitle.material.uniforms.uGl.value = (t - 0.9) * 9 - 4;
+    cables.count = 0; for (const s of [-1, 1]) put(cables, s * (B.w / 2 - 22), 150 + (1 - inn + o) * 320, 0, 1.3, 300, 1.3, WHITE); flush(cables);
   }
 
   /* ---------------- puan yazıları ---------------- */

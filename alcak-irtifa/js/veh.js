@@ -264,5 +264,31 @@ const Veh = (() => {
     mt(g, 0.2, 0, () => bx(g, -0.05, 0.225, 2.27, 0.05, 0.262, 2.318, C.tail, 24, true));
     mt(g, 0.9, 0, () => { for (const x of EX) g.add(new THREE.CircleGeometry(0.044, 20), mat4(x, 0.435, zE + 0.032), C.black); });
   }
-  return { C, mt, curve, surf, seq, lathe, material, charm, glassMat, wheel, car, SPEC, W1 };
+  /* Egzoz alevi: boru başına iç içe iki koni ve ağızda parıltı; boyu, rengi ve titremesi gölgelendiricide. set(dt, k, sıcak): k 0 kapalı, 1 nitro; sıcak 1 ise turuncu geri tepme */
+  function flame(pipes, rad, len) {
+    const pos = [], nor = [], aF = [], ix = [], N = 12, M = 8; pipes.forEach(([x, y, z], n) => {
+      for (const [r, l, hot] of [[1, 1, 0], [0.5, 0.6, 1]]) { const o = pos.length / 3; for (let i = 0; i <= M; i++) { const t = i / M, w = rad * r * (1 + 2.3 * t) * Math.pow(1 - t, 0.75); for (let j = 0; j <= N; j++) { const a = j / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(x + c * w, y + s * w, z); nor.push(c, s, 0.25); aF.push(t, n * 1.7, hot, l); if (i < M && j < N) { const q = o + i * (N + 1) + j; ix.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1); } } } }
+      for (const [t, k] of [[0.02, 2.6], [0.2, 3.6]]) { const o = pos.length / 3; for (const [c, s] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x, y, z); nor.push(c, s, rad * k); aF.push(t, n * 1.7, 2, 1); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aF', new THREE.Float32BufferAttribute(aF, 4)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, pipes[0][1], pipes[0][2]), 3 + len);
+    const m = new THREE.ShaderMaterial({ uniforms: { uK: { value: 0 }, uHot: { value: 0 }, uTime: { value: 0 }, uLen: { value: len } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false, vertexShader: `
+      attribute vec4 aF; uniform float uK, uTime, uLen; varying vec3 vF; varying vec2 vQ; varying float vN;
+      void main() {
+        float fl = 0.86 + 0.14 * sin(uTime * 83.0 + aF.y * 2.0) * sin(uTime * 47.0 + aF.y), z = aF.x * aF.w * uLen * (0.18 + 0.82 * uK) * fl; vF = aF.xyz; vQ = normal.xy; vN = 1.0;
+        if (aF.z > 1.5) { vec4 mv = modelViewMatrix * vec4(position + vec3(0.0, 0.0, z), 1.0); mv.xy += normal.xy * normal.z * (0.55 + 0.45 * uK) * fl; mv.z += 0.06; gl_Position = projectionMatrix * mv; }
+        else { vec3 p = position + vec3(sin(uTime * 31.0 + aF.y) * 0.02 * aF.x, 0.05 * aF.x * aF.x, z); vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = abs(dot(normalize(normalMatrix * normal), normalize(mv.xyz))); gl_Position = projectionMatrix * mv; }
+      }`, fragmentShader: `
+      uniform float uK, uTime, uHot; varying vec3 vF; varying vec2 vQ; varying float vN;
+      void main() {
+        vec3 c; float a;
+        if (vF.z > 1.5) { float r = dot(vQ, vQ); a = max(0.0, exp(-r * 3.6) - 0.027) * 0.8; c = mix(vec3(0.55, 1.2, 5.2), vec3(5.0, 1.7, 0.3), uHot); }
+        else { float t = vF.x; a = pow(1.0 - t, 1.3) * (0.4 + 0.6 * vN) * (0.8 + 0.2 * sin(t * 30.0 - uTime * 70.0)); vec3 cool = mix(vec3(0.7, 1.9, 6.5), vec3(1.1, 0.55, 4.6), smoothstep(0.1, 0.8, t)), warm = mix(vec3(6.0, 3.0, 0.9), vec3(4.2, 0.9, 0.1), t); c = mix(cool, warm, uHot) * (vF.z > 0.5 ? vec3(2.2, 2.0, 1.5) : vec3(1.0)); }
+        gl_FragColor = vec4(c * a * min(1.0, uK * 1.6), 1.0);
+      }` });
+    const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 19; mesh.visible = false; let k = 0;
+    return { mesh, set(dt, to, hot) { k += (to - k) * (1 - Math.exp(-(to > k ? 26 : 11) * dt)); if (k < 0.02 && !to) k = 0; mesh.visible = k > 0; if (!k) return; const u = m.uniforms; u.uK.value = k; u.uTime.value = Gfx.time; if (to > 0) u.uHot.value = hot; } };
+  }
+  const PIPES = [-0.33, -0.2, 0.2, 0.33].map(x => [x, 0.435, 2.33]);
+
+  return { C, mt, curve, surf, seq, lathe, material, charm, glassMat, wheel, car, flame, PIPES, SPEC, W1 };
 })();

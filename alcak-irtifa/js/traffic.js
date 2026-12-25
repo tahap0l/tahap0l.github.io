@@ -192,7 +192,7 @@ const Traffic = (() => {
   /* ---------------- hasar ---------------- */
   function near(x, z, r, fn) {
     for (let i = live.length - 1; i >= 0; i--) { const c = live[i]; if (!c) continue; const dx = c.x - x, dz = c.z - z, q = r + c.t.hl; if (dx * dx + dz * dz < q * q) fn(c); }
-    const i0 = Math.floor((x - r + 2995) / CELL), i1 = Math.floor((x + r + 3005) / CELL), j0 = Math.floor((z - r + 2995) / CELL), j1 = Math.floor((z + r + 3005) / CELL); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = cells.get(i * 512 + j); if (a) for (let n = a.length - 1; n >= 0; n--) { const c = a[n], dx = c.x - x, dz = c.z - z, q = r + c.t.hl; if (dx * dx + dz * dz < q * q) fn(c); } }
+    const i0 = Math.floor((x - r + 2995) / CELL), i1 = Math.floor((x + r + 3005) / CELL), j0 = Math.floor((z - r + 2995) / CELL), j1 = Math.floor((z + r + 3005) / CELL); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const a = cells.get(i * 512 + j); if (a) for (let n = a.length - 1; n >= 0; n--) { const c = a[n]; if (!c) continue; const dx = c.x - x, dz = c.z - z, q = r + c.t.hl; if (dx * dx + dz * dz < q * q) fn(c); } }
   }
   function harm(c, d) { if (c.dead || c.lift > 0) return; c.hp -= d; c.far = World.ghosted; if (c.hp <= 0 && c.fire <= 0) { loosen(c); c.fire = rnd(1.4, 2.8); } }
   function boom(c) {

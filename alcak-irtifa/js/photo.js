@@ -4,6 +4,7 @@
 const Photo = (() => {
   const FIL = [['Doğal', ''], ['Sıcak', 'sepia(0.22) saturate(1.25) contrast(1.04)'], ['Soğuk', 'saturate(0.85) hue-rotate(-9deg) brightness(1.03) contrast(1.05)'], ['Siyah beyaz', 'grayscale(1) contrast(1.18)'], ['Film', 'contrast(0.9) saturate(0.78) brightness(1.07) sepia(0.14)'], ['Canlı', 'saturate(1.5) contrast(1.08)']];
   const CROP = [['Tam', 0], ['Kare', 1], ['Dikey 9:16', 9 / 16], ['Sinema 21:9', 21 / 9]];
+  const HALF = [8, 2.3, 3.9, 3.7, 11, 12, 2, 8, 3, 6];                     // makinelerin yarı boyu: net uzaklık gövdenin ortasına değil, kameraya bakan yüzüne ayarlanır
   const S = { on: false, yaw: 0, pitch: 0, roll: 0, fov: 60, blur: 0.35, focus: 20, auto: true, fil: 0, crop: 0, vx: 0, vy: 0, vz: 0, n: 0 };
   const keys = Object.create(null), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(); let drag = null, noteT = 0, bound = false;
 
@@ -32,7 +33,7 @@ const Photo = (() => {
     let x = c.position.x + S.vx * dt, y = c.position.y + S.vy * dt, z = c.position.z + S.vz * dt; const dx = x - Player.x, dz = z - Player.z, d = Math.hypot(dx, dz), R = 1400; if (d > R) { x = Player.x + dx / d * R; z = Player.z + dz / d * R; }
     const wet = !City.isLand(x, z), lo = wet ? (Player.y < WATER_Y - 1 ? WATER_Y - 24 : WATER_Y + 0.35) : City.floorAt(x, z, Math.max(y, 0.5)) + 0.28; y = clamp(y, lo, 1500);
     c.position.set(x, y, z); e.set(S.pitch, S.yaw, S.roll); c.quaternion.setFromEuler(e); if (Math.abs(c.fov - S.fov) > 0.02) { c.fov = damp(c.fov, S.fov, 12, dt); c.updateProjectionMatrix(); } c.updateMatrixWorld();
-    if (S.auto) { v.set(Player.x, Player.y, Player.z).sub(c.position); c.getWorldDirection(_d); S.focus = Math.max(1, v.dot(_d)); } Gfx.fx.dof = S.blur; Gfx.fx.fine = true; Gfx.fx.focus = damp(Gfx.fx.focus, S.focus, 9, dt);
+    if (S.auto) { v.set(Player.x, Player.y, Player.z).sub(c.position); c.getWorldDirection(_d); const l = HALF[Player.form] || 3, d = v.dot(_d); S.focus = Math.max(1, d - Math.min(d * 0.45, l * 0.7 * Math.abs(_d.x * Player.fx + _d.y * Player.fy + _d.z * Player.fz))); } Gfx.fx.dof = S.blur; Gfx.fx.fine = true; Gfx.fx.focus = damp(Gfx.fx.focus, S.focus, 9, dt);
   }
   const _d = new THREE.Vector3();
 

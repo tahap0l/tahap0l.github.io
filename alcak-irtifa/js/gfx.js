@@ -288,9 +288,9 @@ const Gfx = (() => {
   const P_VERT = `
     attribute vec3 aVel; attribute vec4 aData; attribute vec4 aColor; attribute vec2 aPhys;
     uniform float uTime, uScale, uFogNear, uFogFar; uniform vec2 uPlane;
-    varying vec4 vColor, vRot; varying float vT; varying float vFog; varying vec3 vG;
+    varying vec4 vColor, vRot, vStr; varying float vT; varying float vFog; varying vec3 vG;
     void main() {
-      float age = uTime - aData.x;
+      vStr = vec4(0.0); float age = uTime - aData.x;
       float t = age / aData.y;
       vColor = aColor; vT = t; vFog = 0.0; vG = vec3(0.0); float sd = fract(sin(aData.x * 12.9898 + float(gl_VertexID) * 78.233) * 43758.5453);
       { float ra = sd * 6.2831853 + (fract(sd * 17.0) - 0.5) * 1.2 * age; vRot = vec4(cos(ra), sin(ra), step(0.5, fract(sd * 7.0)) * 0.5, step(0.5, fract(sd * 31.0)) * 0.5); }
@@ -303,10 +303,16 @@ const Gfx = (() => {
       gl_PointSize = min(sz * uScale / max(-mv.z, 1.0), 900.0);
       vG = vec3(p.y - (p.y > -0.4 ? uPlane.x : uPlane.y), viewMatrix[1][1] * sz, smoothstep(0.5, 1.4, sz)); vColor.a *= smoothstep(0.35, 0.8 + sz * 0.45, -mv.z);
       vFog = smoothstep(uFogNear, uFogFar, -mv.z);
+      /* küçülerek uçan parçacık (kıvılcım, damla): uçuş yönünde uzayan ince çizgi */
+      if (aData.w < aData.z * 0.24 && dot(aVel, aVel) > 16.0) {
+        vec3 vn = aVel * exp(-aPhys.x * age) + vec3(0.0, aPhys.y * age, 0.0); vec4 mt = mv - vec4((viewMatrix * vec4(vn, 0.0)).xyz * min(0.03, age), 0.0);
+        float za = max(-mv.z, 0.3), zb = max(-mt.z, 0.3); vec2 dl = mv.xy * (uScale / za) - mt.xy * (uScale / zb); float ln = length(dl), wd = max(1.0 + 0.5 * step(uScale, 700.0), mix(aData.z, aData.w, t) * 0.032 * uScale / za), S = min(ln + wd * 2.0, 900.0);
+        gl_Position = projectionMatrix * ((mv + mt) * 0.5); gl_PointSize = S; vStr = vec4(dl / max(ln, 0.01), 0.5 * min(ln, 840.0) / S, wd / S); vG = vec3(10.0, 0.0, 0.0);
+      }
     }`;
   const P_FRAG = `
     uniform vec3 uFogColor, uLight, uSunV; uniform sampler2D tPuff;
-    varying vec4 vColor, vRot; varying float vT; varying float vFog; varying vec3 vG;
+    varying vec4 vColor, vRot, vStr; varying float vT; varying float vFog; varying vec3 vG;
     void main() {
       vec2 c = gl_PointCoord - 0.5;
       float r2 = dot(c, c) * 4.0;
@@ -315,6 +321,7 @@ const Gfx = (() => {
       /* puf dokusu: her parçacık başka açıda döner, yaşlandıkça delik deşik olup dağılır; zemine ve suya yumuşak girer */
       vec4 pf = texture2D(tPuff, (vec2(c.x * vRot.x - c.y * vRot.y, c.x * vRot.y + c.y * vRot.x) + 0.5) * 0.5 + vRot.zw);
       a = mix(a, pf.a * smoothstep(vT * 0.9 - 0.3, vT * 0.9 + 0.22, pf.b), vG.z) * smoothstep(-0.02, min(0.9, 0.12 + abs(vG.y) * 0.22), vG.x + vG.y * (0.5 - gl_PointCoord.y));
+      { vec2 e = vec2(c.x, -c.y); float al = dot(e, vStr.xy), ac = dot(e, vec2(-vStr.y, vStr.x)); vec2 q = vec2(max(abs(al) - vStr.z, 0.0), ac) / max(vStr.w, 1e-4); float st = max(0.0, 1.0 - dot(q, q)); st *= st * mix(0.25, 1.3, clamp(al / max(vStr.z, 1e-4) * 0.5 + 0.5, 0.0, 1.0)); a = mix(a, st, step(1e-4, vStr.w)); }
       #ifdef ADDITIVE
         float fade = 1.0 - vT; fade *= fade;
         vec3 col = vColor.rgb * mix(vec3(1.0), vec3(1.0, 0.42, 0.16), smoothstep(0.0, 0.7, vT));
@@ -457,7 +464,7 @@ const Gfx = (() => {
       const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: `
         varying vec3 vC; varying vec2 vP;
         void main() {
-          vec3 d = instanceMatrix[2].xyz, c = instanceMatrix[3].xyz + d * position.z, e = cameraPosition - c; float w = max(length(instanceMatrix[0].xyz) * 1.25, length(e) * 0.0011); vec3 s = cross(d, e); s /= max(length(s), 1e-5);
+          vec3 d = instanceMatrix[2].xyz, c = instanceMatrix[3].xyz + d * position.z, e = cameraPosition - c; float w = clamp(length(instanceMatrix[0].xyz) * 1.25, length(e) * 0.0011, max(0.02, length(e) * 0.0095)); vec3 s = cross(d, e); s /= max(length(s), 1e-5);
           vC = instanceColor; vP = vec2(position.x * 2.0, position.z * 2.0); gl_Position = projectionMatrix * viewMatrix * vec4(c + s * position.x * 2.0 * w, 1.0);
         }`, fragmentShader: `
         varying vec3 vC; varying vec2 vP;
@@ -604,7 +611,7 @@ const Gfx = (() => {
       gl_FragColor = vec4(r, r, r, 1.0);
     }`;
   const FS_FINAL = `
-    uniform sampler2D tScene, tBloom, tAO, tRay, tLum, tDirt; uniform vec2 uTexel; uniform float uBloom, uExposure, uVignette, uSeed, uSat, uCon, uBlurK, uKey, uWarp, uInner; uniform vec4 uVeil, uGrade; uniform vec3 uTint, uLift, uSha, uHig; uniform vec2 uBlurC;
+    uniform sampler2D tScene, tBloom, tAO, tRay, tLum, tDirt, tDepth; uniform vec2 uTexel; uniform float uBloom, uExposure, uVignette, uSeed, uSat, uCon, uKey, uWarp, uInner, uNearO; uniform vec4 uVeil, uGrade; uniform vec3 uTint, uLift, uSha, uHig; uniform vec4 uVel, uOwn, uNF;
     varying vec2 vUv;
     vec3 agx(vec3 v) {
       const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
@@ -618,6 +625,7 @@ const Gfx = (() => {
       return clamp(I * v, 0.0, 1.0);
     }
     vec3 src(vec2 uv) { return max(texture2D(tScene, uv).rgb, vec3(0.0)); }
+    float own(vec2 p) { vec2 e = (p - uOwn.xy) * uOwn.zw; e *= e; return dot(e, e); }                             // öndeki makinenin çevresi: köşeleri yuvarlak kutu
     vec3 tm(vec2 uv) { vec3 c = src(uv); return c / (1.0 + max(c.r, max(c.g, c.b))); }
     float lum(vec3 c) { return sqrt(dot(c, vec3(0.299, 0.587, 0.114))); }
     vec3 pick(vec2 uv) {
@@ -639,9 +647,13 @@ const Gfx = (() => {
       vec2 q = vUv - 0.5, uv = vUv; float r2 = dot(q, q);
       vec3 c = pick(uv);
       #ifdef BLUR
-        if (uBlurK > 0.001) {                                  // hız bulanıklığı: kaçış noktasından dışa doğru, kenarlarda belirgin
-          vec2 bd = (uv - uBlurC); float bk = uBlurK * smoothstep(0.05, 0.75, length(bd * vec2(1.25, 1.0))); float j = fract(52.9829 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.0671, 0.00584)))); vec3 s = c; float w = 1.0;
-          for (int i = 1; i < 9; i++) { s += src(uv - bd * bk * (float(i) + j - 0.5) / 9.0); w += 1.0; } c = s / w;
+        if (uVel.w > 0.0) {                                    // hız bulanıklığı: her nokta uzaklığı kadar akar; gökyüzü, uzak binalar ve öndeki makine net kalır
+          vec2 dv = uVel.xy + (uv * 2.0 - 1.0) * uVel.z; float kx = min(0.4, 0.075 / (length(dv) + 1e-5)), j = fract(52.9829 * fract(dot(gl_FragCoord.xy + uSeed, vec2(0.0671, 0.00584)))); dv *= kx; vec3 s = c * 0.16; float w = 0.16;
+          for (int i = 0; i < 12; i++) {
+            float x = (float(i) + j) / 12.0, t = x * x; vec2 p = uv - dv * t; float z = uNF.x * uNF.y / (uNF.y - texture2D(tDepth, p).r * (uNF.y - uNF.x));
+            float k = uVel.w / (z * kx) * smoothstep(0.9, 1.7, own(p)) * smoothstep(uNearO * 0.85, uNearO * 1.15, z), g = x * smoothstep(t * 0.8, t * 1.2 + 0.004, k);
+            s += min(src(p), vec3(16.0)) * g; w += g;
+          } c = s / w;
         }
       #endif
       #ifdef AO
@@ -698,7 +710,7 @@ const Gfx = (() => {
     };
     const nf = () => new THREE.Vector4(1, 1000, 0, 0), def = {};
     if (q.fxaa) def.FXAA = 1;
-    if (q.blur !== undefined) def.BLUR = 1;
+    if (q.blur && needZ) def.BLUR = 1;
     if (q.ao > 0) {
       def.AO = 1;
       const o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
@@ -707,7 +719,7 @@ const Gfx = (() => {
       p.mAOB = pooled('aob', FS_AOB, tx({ tSrc: null, uTexel: T2() }));
     }
     if (q.rays > 0) { def.RAYS = 1; p.ray = rt(w >> 2, h >> 2); p.mRay = pooled('ray', FS_RAY, tx({ tSrc: null, tDepth: rtScene.depthTexture, uSunP: T2(), uN: q.rays, uK: 0 })); }
-    p.mFinal = pooled('final', FS_FINAL, tx({ tScene: null, tBloom: null, tAO: null, tRay: null, tLum: null, uTexel: new THREE.Vector2(1 / w, 1 / h), uBloom: 0.06, uExposure: 1, uVignette: 0.5, uSeed: 0, uSat: 1.2, uCon: 1.2, uKey: 0.3, uBlurK: 0, uBlurC: new THREE.Vector2(0.5, 0.5), uTint: new THREE.Color(1, 1, 1), uLift: new THREE.Color(0, 0, 0), uWarp: 0, uInner: 0, uVeil: new THREE.Vector4(), uGrade: new THREE.Vector4(0, 0, 0, 0), uSha: new THREE.Color(1, 1, 1), uHig: new THREE.Color(1, 1, 1) }), def);
+    p.mFinal = pooled('final', FS_FINAL, tx({ tScene: null, tBloom: null, tAO: null, tRay: null, tLum: null, uTexel: new THREE.Vector2(1 / w, 1 / h), uBloom: 0.06, uExposure: 1, uVignette: 0.5, uSeed: 0, uSat: 1.2, uCon: 1.2, uKey: 0.3, tDepth: null, uNF: nf(), uVel: new THREE.Vector4(), uOwn: new THREE.Vector4(-9, -9, 1, 1), uNearO: 0.1, uTint: new THREE.Color(1, 1, 1), uLift: new THREE.Color(0, 0, 0), uWarp: 0, uInner: 0, uVeil: new THREE.Vector4(), uGrade: new THREE.Vector4(0, 0, 0, 0), uSha: new THREE.Color(1, 1, 1), uHig: new THREE.Color(1, 1, 1) }), def);
     /* kabin çizilmeden önce görüntünün alfası sıfırlanır; böylece dış sahnenin köşe gölgesi kabin duvarına işlemez */
     p.mMask = pooled('mask', 'void main() { gl_FragColor = vec4(0.0); }', {}); Object.assign(p.mMask, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
     post = p; lumFirst = true;
@@ -796,12 +808,12 @@ const Gfx = (() => {
   function prime() {
     const vis = [], cul = [], cnt = [], s = soft; soft = false; const none = (o, k, v) => { cnt.push([o, k, o[k]]); o[k] = v; };
     const open = (sc) => sc.traverse(o => { if (o.isLight) return; if (!o.visible) { vis.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } if (o.isInstancedMesh && !o.count) none(o, 'count', 1); const g = o.geometry; if (g && g.isInstancedBufferGeometry && !g.instanceCount) none(g, 'instanceCount', 1); if (g && g.drawRange && !g.drawRange.count) none(g.drawRange, 'count', 3); });
-    const ro = reflOn, ib = inner, bk = fx.blur; try {
-      open(scene); if (inner) open(inner.scene); Clouds.update(0.016, 'play', City.sectorIdx); reflOn = true; fx.blur = 0.05;
+    const ro = reflOn, ib = inner; mv.warm = true; try {
+      open(scene); if (inner) open(inner.scene); Clouds.update(0.016, 'play', City.sectorIdx); reflOn = true;
       for (let k = 0; k < 2; k++) { shadowTick = 0; updateSun(focusX, focusZ); if (k && inner) { inner.camera.position.copy(camera.position); inner.camera.quaternion.copy(camera.quaternion); inner.camera.updateMatrixWorld(); } const on = inner && inner.on; if (inner) inner.on = k === 1; render(0); if (inner) inner.on = on; }
       renderer.getContext().flush();
     } catch (e) { console.error(e); }
-    soft = s; reflOn = ro; inner = ib; fx.blur = bk; for (const o of vis) o.visible = false; for (const o of cul) o.frustumCulled = true; for (const c of cnt) c[0][c[1]] = c[2]; renderer.setRenderTarget(null); shadowTick = 0; localFace = -6; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true;
+    soft = s; reflOn = ro; inner = ib; mv.warm = false; for (const o of vis) o.visible = false; for (const o of cul) o.frustumCulled = true; for (const c of cnt) c[0][c[1]] = c[2]; renderer.setRenderTarget(null); shadowTick = 0; localFace = -6; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true;
   }
   function sweep() { for (const m of later) m.dispose(); later.length = 0; }
   /* Tek kullanımlık pişirme malzemesi: kuru çalışmada gerçek pişirmeye kadar saklanır ki derlemesi boşa gitmesin */
@@ -1036,7 +1048,21 @@ const Gfx = (() => {
   }
 
   /* ---------------- Kare ---------------- */
-  const fx = { blur: 0, bx: 0.5, by: 0.5, exposure: 1, tint: null, dof: 0, focus: 20, fine: false, veil: 0, veilC: new THREE.Color(1, 1, 1) };
+  /* Hız bulanıklığı kameranın kendi hızından çıkar: uzaklar net kalır, yakındaki yol ve direkler akar. Kameranın önünde duran makine maskelenir.
+     EXT: makinenin yarı eni, yarı boyu, yarı uzunluğu; burun kamerasında gövdenin bittiği uzaklık (m) */
+  const EXT = [[5.9, 2.2, 8.4, 4], [1.25, 0.85, 2.4, 2.7], [2, 1.6, 4.4, 7], [2, 2.1, 3.7, 5], [2.4, 2.8, 7.6, 9], [3, 2.6, 9, 10], [3.8, 5.6, 2.8, 5], [7.5, 3, 10, 8], [5.4, 2.2, 5.4, 4], [6.4, 2.4, 7, 5]];
+  const mv = { p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), vel: new THREE.Vector4(), own: new THREE.Vector4(-9, -9, 1, 1), near: 0.1, warm: false }, _mv = new THREE.Vector3();
+  function motion(dt) {
+    const c = camera.position, P = typeof Player !== 'undefined' ? Player : null; _mv.copy(c).sub(mv.p); mv.p.copy(c); mv.vel.w = 0; if (mv.warm) { mv.vel.set(0.001, 0.001, 0.01, 1); return; }
+    if (dt > 1e-4) { _mv.multiplyScalar(1 / dt); if (_mv.lengthSq() < 4e5) mv.v.lerp(_mv, 1 - Math.exp(-16 * dt)); }
+    if (P && P.alive) mv.v.clampLength(0, P.speed * 1.1 + 5); const T = 0.0075 * (1 + fx.blur + (P && P.boosting ? 0.3 : 0)), sp = mv.v.length() * T; if (Save.opt.blur === false || fx.dof > 0.01 || (inner && inner.on) || sp < 0.04) return;
+    const e = camera.projectionMatrix.elements, f = camera.matrixWorld.elements; _mv.copy(mv.v).applyQuaternion(mv.q.copy(camera.quaternion).invert()).multiplyScalar(0.5 * T); mv.vel.set(-e[0] * _mv.x, -e[5] * _mv.y, -_mv.z, smoothstep(0.04, 0.14, sp)); mv.own.set(-9, -9, 1, 1); mv.near = 0.1;
+    if (!P || !P.alive) return; const x = EXT[P.form] || EXT[0]; if (P.cam === 2) { mv.near = x[3]; return; }
+    const l = Math.hypot(P.fx, P.fz) || 1, sx = P.fx / l, sz = P.fz / l, ro = P.form && P.form < 7 ? 0 : (P.rollDeg || 0) * DEG, cr = Math.abs(Math.cos(ro)), sr = Math.abs(Math.sin(ro)), w = x[0] * cr + x[1] * sr, h = x[1] * cr + x[0] * sr, tail = P.boosting ? 1.7 : 0.25; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (let i = 0; i < 8; i++) { const a = i & 1 ? x[2] : -x[2] - tail, b = i & 2 ? w : -w; _mv.set(P.x + sx * a - sz * b, P.y + (P.fy || 0) * a + (i & 4 ? h : -h), P.z + sz * a + sx * b).applyMatrix4(camera.matrixWorldInverse); const z = Math.max(0.6, -_mv.z), u = _mv.x * e[0] / z, v = _mv.y * e[5] / z; if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; }
+    mv.own.set((x0 + x1) * 0.25 + 0.5, (y0 + y1) * 0.25 + 0.5, 4 / Math.max(0.02, x1 - x0), 4 / Math.max(0.02, y1 - y0));
+  }
+  const fx = { blur: 0, exposure: 1, tint: null, dof: 0, focus: 20, fine: false, veil: 0, veilC: new THREE.Color(1, 1, 1) };
   /* Dikiz aynaları: arkaya bakan küçük bir görüntü, birkaç karede bir çizilir. Aynalar görüntünün farklı parçalarını gösterir */
   let mirCam = null, mirRT = null, mirN = 0; const mir = { on: false, x: 0, y: 0, z: 0, q: new THREE.Quaternion(), hide: [], mats: [] };
   function mirrorMat() { const m = new THREE.MeshBasicMaterial({ color: 0xb9c0c4, fog: false, toneMapped: false });
@@ -1128,7 +1154,7 @@ const Gfx = (() => {
     u.uSat.value = preset.sat || 1.22; u.uCon.value = preset.con || 1.2; if (preset.tint) u.uTint.value.setRGB(preset.tint[0], preset.tint[1], preset.tint[2]); else u.uTint.value.setRGB(1, 1, 1);
     { const g = preset.grade || GRADE; u.uGrade.value.set(g[0], g[1] * (q.fxaa ? 1.5 : 1), 0, 0); const a = preset.sha || SHA, b = preset.hig || HIG; u.uSha.value.setRGB(a[0], a[1], a[2]); u.uHig.value.setRGB(b[0], b[1], b[2]); }
     if (fx.tint) { u.uTint.value.r *= fx.tint[0]; u.uTint.value.g *= fx.tint[1]; u.uTint.value.b *= fx.tint[2]; }
-    u.uVeil.value.set(fx.veilC.r, fx.veilC.g, fx.veilC.b, fx.veil); u.uInner.value = inner && inner.on ? 1 : 0; u.uBlurK.value = q.blur ? fx.blur : 0; u.uBlurC.value.set(fx.bx, fx.by);
+    u.uVeil.value.set(fx.veilC.r, fx.veilC.g, fx.veilC.b, fx.veil); u.uInner.value = inner && inner.on ? 1 : 0; if (q.blur && rt.depthTexture) { motion(rawDt); u.tDepth.value = rt.depthTexture; u.uNF.value.set(nf, ff, 0, 0); u.uVel.value.copy(mv.vel); u.uOwn.value.copy(mv.own); u.uNearO.value = mv.near; }
     pass(P.mFinal, null);
   }
   /* Ekrandaki noktanın (0..1, sol alttan) kameraya uzaklığı; derinlik tutulmayan kademelerde 0 */
