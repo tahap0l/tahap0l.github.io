@@ -3,7 +3,7 @@
 
 const Game = (() => {
   let state = 'boot', last = 0, fpsT = 0, fpsN = 0, fps = 60, maxTier = 'ultra', lastPixels = 0, resizeTimer = 0;
-  const auto = { tier: 'high', scale: 1, low: 0, good: 0, raisedAt: 0, noRaise: false };
+  const auto = { tier: 'high', scale: 1, low: 0, good: 0, calm: 0, raisedAt: 0, noRaise: false, pend: false, dirty: false };
   const TIERS = ['low', 'medium', 'high', 'ultra'];
 
   function byId(id) { return document.getElementById(id); }
@@ -18,7 +18,7 @@ const Game = (() => {
   /* Yeni yerdeki ilk birkaç kare (dokular, arazi) perdenin arkasında çizilir, sonra perde kalkar */
   /* Uzak bir yere ışınlanırken: perde en az t saniye kalır, kareler düzelince kalkar (en çok 2,5 sn). Ekran kartının yeni yeri ilk kez hazırlaması perdenin arkasında kalır */
   function veil(text, t) { loading(text, true); const t0 = performance.now(); let p = t0, ok = 0; const f = () => { const n = performance.now(); ok = n - p < 45 ? ok + 1 : 0; p = n; if (state !== 'play' || (n - t0 > t * 1000 && ok > 8) || n - t0 > 2500) loaded(); else requestAnimationFrame(f); }; requestAnimationFrame(f); }
-  function reveal(n) { const f = () => { if (--n > 0 && state === 'play') requestAnimationFrame(f); else loaded(); }; requestAnimationFrame(f); }
+  function reveal(n) { const t0 = performance.now(); let p = t0, ok = 0, lim = t0 + 700; const f = () => { const t = performance.now(), d = t - p; p = t; ok = d < 45 ? ok + 1 : 0; if (d > 140) lim = Math.min(t0 + 5000, t + 500); if (state === 'play' && ok < n + 4 && t < lim) requestAnimationFrame(f); else loaded(); }; requestAnimationFrame(f); }
   /* Ağır işi, "hazırlanıyor" yazısı ekrana çizildikten sonra yap */
   function after(fn) { requestAnimationFrame(() => setTimeout(async () => { try { await fn(); } catch (e) { console.error(e); fail('Beklenmeyen bir hata oluştu: ' + (e && e.message ? e.message : e)); } }, 30)); }
 
@@ -46,7 +46,7 @@ const Game = (() => {
     Player.benchView();
     let t = yield* at(tier, scale);
     if (scale < 1) {
-      if (t > 5 && t < 13) return [tier, scale];                       // son ölçüm hâlâ geçerli
+      if (t > 5 && t < 13) { auto.noRaise = true; return [tier, scale]; }      // son ölçüm hâlâ geçerli: oyun sürerken yeniden yükseltip indirmeye gerek yok
       scale = 1; t = yield* at(tier, 1);
     }
     for (let i = TIERS.indexOf(tier) + 1; i <= top && t < 4.5; i++) {  // tahmin düşük kalmış: yukarıyı dene
@@ -64,7 +64,7 @@ const Game = (() => {
   }
   function settled(r) { auto.tier = r[0]; auto.scale = r[1]; Gfx.setQuality(r[0], r[1]); lastPixels = Gfx.pixels; remember(); }
   function calibrate() {
-    fpsT = 0; fpsN = 0; auto.low = 0; auto.good = 0; auto.noRaise = false; auto.raisedAt = 0;
+    fpsT = 0; fpsN = 0; auto.low = 0; auto.good = 0; auto.noRaise = false; auto.raisedAt = 0; auto.pend = false; auto.dirty = false;
     if (Save.opt.quality !== 'auto') { Gfx.setQuality(Save.opt.quality, 1); lastPixels = Gfx.pixels; return; }
     let r; try { const g = trial(); do r = g.next(); while (!r.done); } catch (e) { console.error(e); r = { value: ['medium', 1] }; }
     settled(r.value);
@@ -96,7 +96,7 @@ const Game = (() => {
   function takeoff() {
     if (state !== 'menu' && state !== 'summary') return; if (Online.wait) Online.cancel();
     Events.clear(); Sfx.init(); Sfx.ui();
-    UI.hideAll();
+    UI.hideAll(); if (auto.pend) lower();
     const go = () => {
       Player.spawn();
       World.begin(true); Traffic.reset();
@@ -119,7 +119,7 @@ const Game = (() => {
   /* Çevrimiçi sorti: oda hazır olunca Online çağırır. Şehir odanın sektörüne göre kurulur, cb makineyi sahaya koyar */
   function online(sec, cb, text) {
     if (state === 'busy' || state === 'boot' || state === 'dead') return false; if (state === 'photo') photo(); if (state === 'map') map();
-    Events.clear(); Sfx.init(); UI.hideAll(); leave(); hush(); Hud.visible(false); const re = City.dirty || City.sectorIdx !== sec; state = 'busy'; loading(text || 'Oda hazırlanıyor…', Prova.done);
+    Events.clear(); Sfx.init(); UI.hideAll(); leave(); hush(); Hud.visible(false); if (auto.pend) lower(); const re = City.dirty || City.sectorIdx !== sec; state = 'busy'; loading(text || 'Oda hazırlanıyor…', Prova.done);
     after(async () => { if (re) buildSector(sec); if (Prova.done) Gfx.prime(); else await Prova.run(bar); Player.spawn(); World.begin(true); Traffic.reset(); Hud.reset(); Hud.visible(true); Events.spotList(); Save.data.sorties++; Save.commit(false); state = 'play'; cb(); enter(); reveal(3); UI.focusOn('hud'); }); return true;
   }
 
@@ -184,7 +184,7 @@ const Game = (() => {
   /* Menüden, oyundan, duraklatmadan ya da sonuç ekranından başlar; şehir yalnızca gerekiyorsa yeniden kurulur */
   function event(id) {
     if (Online.on || !Events.find(id) || !['menu', 'play', 'paused', 'summary', 'evend', 'pick'].includes(state)) return;
-    Sfx.init(); Sfx.ui(); const live = state !== 'menu' && state !== 'summary' && Player.alive, again = Events.on && Events.E.def.id === id, want = live ? City.sectorIdx : Save.data.sector;
+    if (auto.pend) lower(); Sfx.init(); Sfx.ui(); const live = state !== 'menu' && state !== 'summary' && Player.alive, again = Events.on && Events.E.def.id === id, want = live ? City.sectorIdx : Save.data.sector;
     const go = () => {
       UI.hideAll(); if (!live) { Events.clear(); Player.spawn(); World.begin(true); Traffic.reset(); Save.data.sorties++; Save.commit(false); }
       Player.loadout(); Hud.reset(); Hud.visible(true, true); Events.begin(id, again); enter(); reveal(4); UI.focusOn('hud');
@@ -228,6 +228,8 @@ const Game = (() => {
 
   /* Oyun sırasında (yalnızca "Otomatik" ayarında): kare hızı düşük kalırsa önce çözünürlüğü, sonra kademeyi indirir;
      uzun süre rahat kalırsa çözünürlüğü geri yükseltir. Yükseltme tutmazsa bir daha denemez. */
+  /* Kademe değişimi bütün gölgelendiricileri yeniler ve zayıf kartta bir saniyeye yakın tekletir: oyun sürerken yapılmaz (çok yavaş değilse), bir sonraki yükleme ekranını bekler */
+  function lower() { const i = TIERS.indexOf(auto.tier); auto.pend = false; if (i <= 0 || Save.opt.quality !== 'auto') return; auto.tier = TIERS[i - 1]; auto.scale = i >= 2 ? 0.9 : 1; auto.dirty = true; Gfx.setQuality(auto.tier, auto.scale); lastPixels = Gfx.pixels; }
   function autoQuality(raw) {
     if (document.hidden || (state !== 'play' && state !== 'menu' && state !== 'base')) { fpsT = 0; fpsN = 0; return; }
     if (raw > 0.1) return;
@@ -237,20 +239,21 @@ const Game = (() => {
     if (Save.opt.quality !== 'auto') return;
     if (fps < 50) { auto.low++; auto.good = 0; }
     else { auto.low = 0; auto.good = fps >= 57 ? auto.good + 1 : 0; }
+    auto.calm = auto.low ? 0 : auto.calm + 1; if (auto.dirty && auto.calm >= 4) { auto.dirty = false; remember(); }      // tutan ayar saklanır: bir sonraki açılış buradan başlar
     if (auto.low >= 2) {
       auto.low = 0;
       if (auto.raisedAt && performance.now() - auto.raisedAt < 25000) auto.noRaise = true;
       const i = TIERS.indexOf(auto.tier);
       if (auto.scale > 0.62) auto.scale = Math.max(0.6, Math.round((auto.scale - 0.1) * 20) / 20);
-      else if (i > 0) { auto.tier = TIERS[i - 1]; auto.scale = i >= 2 ? 0.9 : 1; }
+      else if (i > 0) { if (state === 'play' && fps > 32) { if (fps < 44) auto.pend = true; else if (auto.dirty) { auto.dirty = false; remember(); } return; } lower(); return; }
       else if (auto.scale > 0.5) auto.scale = 0.5;
       else return;
-      Gfx.setQuality(auto.tier, auto.scale);
+      auto.dirty = true; Gfx.setQuality(auto.tier, auto.scale);
       lastPixels = Gfx.pixels;
     } else if (auto.good >= 6 && auto.scale < 1 && !auto.noRaise) {
       auto.good = 0;
       auto.scale = Math.min(1, Math.round((auto.scale + 0.1) * 20) / 20);
-      auto.raisedAt = performance.now();
+      auto.raisedAt = performance.now(); auto.dirty = true;
       Gfx.setQuality(auto.tier, auto.scale);
       lastPixels = Gfx.pixels;
     }

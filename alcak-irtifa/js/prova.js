@@ -17,7 +17,8 @@ const Prova = (() => {
   /* Göstergelerin renk değiştiren halleri: her biri tarayıcı için ayrı bir ilk çizimdir */
   const LOOK = { hudFuel: ['burn'], hudHull: ['low'], hudMission: ['flash'], slotGun: ['fire', 'empty'], slotRocket: ['empty'], slotMissile: ['off'], slotBomb: ['empty'], chipCombo: ['on'], chipLow: ['on'], chipCloud: ['on'], chipBase: ['on', 'bad'], hudBanner: ['on', 'warn'], btnDrift: ['on'], drBox: ['hot'] };
   function look(on) { for (const id in LOOK) { const e = document.getElementById(id); if (!e) continue; for (const c of LOOK[id]) { if (on) { if (!e.classList.contains(c)) { e.classList.add(c); (look.l = look.l || []).push([e, c]); } } } } if (!on) { for (const q of look.l || []) q[0].classList.remove(q[1]); look.l = []; } }
-  const paint = (n) => new Promise(r => { const t = setTimeout(r, 900); const f = () => (n-- > 0 ? requestAnimationFrame(f) : (clearTimeout(t), r())); requestAnimationFrame(f); });
+  /* n kare gerçekten çizilene kadar bekler. Kart ilk çizimlerle uğraşırken kareler saniyelerce gecikebilir; süre yalnızca sayfa gizliyken (kare hiç gelmezken) devreye girer */
+  const paint = (n) => new Promise(r => { const t = setTimeout(r, document.hidden ? 300 : 7000); const f = () => (n-- > 0 ? requestAnimationFrame(f) : (clearTimeout(t), r())); requestAnimationFrame(f); });
   /* Gösterge sayfasındaki gizli parçaları kısa süre açar: tarayıcı onları da şimdi boyasın */
   function panels(on) {
     const ui = document.getElementById('flightUi'); document.body.classList.toggle('prova', on);
@@ -30,7 +31,8 @@ const Prova = (() => {
       for (; step < ORDER.length; step++) Forms.get(ORDER[step]);
       if (!kicked || key !== stamp()) kick(); if (Gfx.canDry) await Gfx.settle((n, N) => bar && bar(0.1 + 0.6 * n / Math.max(1, N)));
       const P = Player, f0 = P.form, F0 = P.F, c0 = P.cam; if (bar) bar(0.72); Vitrin.photos(); if (bar) bar(0.78);
-      Hud.visible(true); panels(true); await paint(2); look(true); await paint(2); document.body.classList.add('yari'); await paint(2); document.body.classList.remove('yari'); look(false); document.body.dataset.m = 'car'; await paint(1);
+      Hud.visible(true); panels(true); await paint(2); look(true); await paint(2); document.body.classList.add('yari'); await paint(3); document.body.classList.remove('yari'); look(false); const bars = [...document.querySelectorAll('#flightUi .bar > i')], was = bars.map(e => e.style.getPropertyValue('--v'));
+      for (const v of [1, 0.55, 0.06]) { for (const e of panels.e) e.textContent = v === 0.55 ? 'ÇĞ 09' : FILL; for (const e of bars) e.style.setProperty('--v', v); await paint(1); } bars.forEach((e, i) => e.style.setProperty('--v', was[i]));      // değişen yazı ve dolan çubuklar: kısmi boyama ayrı bir ilk çizimdir document.body.dataset.m = 'car'; await paint(1);
       Gfx.prime(); if (bar) bar(0.85); await paint(1);
       for (let i = 0; i < 10; i++) { P.form = i; P.F = Forms.LIST[i]; try { Hud.formChange(); Hud.frame(0.016); if (i === 0) Hud3D.banner('PROVA', 'Deneme', 'info'); Hud3D.render(); } catch (e) { console.error(e); } if (i % 3 === 0) await paint(1); }
       P.form = f0; P.F = F0; P.cam = c0; Hud3D.prime(); panels(false); await paint(2); Hud.visible(false); done = true; key = stamp(); if (bar) bar(1);
