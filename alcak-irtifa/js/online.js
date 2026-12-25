@@ -83,6 +83,7 @@ const Online = (() => {
   }
   function fire(r, s) {
     const d = Math.hypot(s.x - Player.x, s.y - Player.y, s.z - Player.z); if (d > 3200) return; if (s.k === 7) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09 }); Fx.glow(s.x, s.y, s.z, 2.6, 0.06, 1.2, 9, 4.5); if (d < 420) Sfx.laser(); return; }
+    if (s.k > 7) { const hunt = s.v < 200, t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t); if (s.k === 9) return; Fx.glow(s.x, s.y, s.z, 4, 0.1, 2.2, 1.4, 9); Sfx.loose(hunt ? 0.3 : clamp((s.v - 250) / 250, 0, 1), Math.max(20, d)); if (o && hunt && t === me && !S.free) inc.push({ o, t: -1 }); return; }
     const t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t), big = s.k > 1; if (s.dx === undefined) Fx.glow(s.x, s.y, s.z, big ? 5 : 2, big ? 0.1 : 0.05, 8, 5, 2); else Fx.muzzle(s.x, s.y, s.z, s.dx, s.dy, s.dz, big ? 3.6 : 1.4);
     if (s.k === 5) { Gfx.flash(s.x, s.y, s.z, 1600, 0.14, 0xff9a48); Sfx.explosion(0.7, d); if (r.pup[r.form] && r.pup[r.form].kick) r.pup[r.form].kick(); } else Sfx.enemyShot(big ? d * 0.5 : d); if (o && s.k === 3 && t === me && !S.free) inc.push({ o, t: -1 });
   }
@@ -90,7 +91,7 @@ const Online = (() => {
 
   /* ---------------- isabet, ölüm, yeniden doğma ---------------- */
   /* Makinelerin silahları düşman ordusuna göre ayarlıdır; oyuncular arasında saniyelik hasarları birbirine yaklaştırılır */
-  const FAC = [0.46, 0.42, 0.42, 0.16, 0.36, 0.42, 0.3, 0.22, 0.2, 0.38], force = (d) => (d > 50 ? 21 + (d - 50) * 0.3 : d * FAC[Player.form]);
+  const FAC = [0.46, 0.42, 0.42, 0.16, 0.36, 0.42, 0.3, 0.22, 0.2, 0.38, 0.4], force = (d) => (d > 50 ? 21 + (d - 50) * 0.3 : d * FAC[Player.form]);
   function hit(e, dmg) {
     const r = them.get(e.slot); if (S.free) { e.ram = false; return; } if (!live || !r || !r.alive) return; if (e.ram) { e.ram = false; if (r.ramT > 0) return; r.ramT = 0.8; const v = Math.hypot(Player.vx - r.vx, Player.vy - r.vy, Player.vz - r.vz); r.out += clamp(v * 1.3, 6, 60); S.w = 1; return; }
     r.out += force(dmg); if (r.inv) r.shT = 0.4;
@@ -127,7 +128,7 @@ const Online = (() => {
       let s = Math.random() * 60; for (const r of them.values()) if (r.alive) { const d = Math.hypot(r.x - x, r.z - z); s -= d < 450 ? (450 - d) * 2 : d > 900 ? (d - 900) * 0.3 : 0; } for (const e of World.ents) if (e.alive && e.kind === 'turret' && Math.hypot(e.x - x, e.z - z) < 300) s -= 200; if (s > bs) { bs = s; best = { x, y, z, yaw }; }
     } return best || { x: 0, y: 260, z: 0, yaw: 0, form: 0 };
   }
-  function field(form) { const s = spot(form); Player.spawn(); put(s.form === undefined ? form : s.form, s.x, s.y, s.z, s.yaw, form === 0 ? Save.stat('engine').cruise : form > 6 ? 16 : 0); Hud.formChange(); }
+  function field(form) { const s = spot(form); Player.spawn(); put(s.form === undefined ? form : s.form, s.x, s.y, s.z, s.yaw, form === 0 ? Save.stat('engine').cruise : form > 6 && form < 10 ? 16 : 0); Hud.formChange(); }
   function down() { S.by = null; field(S.form); }
 
   /* Mesaj freni: bir oyuncudan saniyede en çok rate, birikmiş en çok max tane işlenir */
@@ -167,7 +168,7 @@ const Online = (() => {
     switch (m.t) {
       case 'h': wound(from, m); break;
       case 'k': if (from !== N.slot) { const r = them.get(from); if (r) { if (T() - (r.kT || -1e9) < 2500) break; r.kT = T(); } if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
-      case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6].includes(k) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, 90), g: num(m.g, -1) }); break; }
+      case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6, 8, 9].includes(k) && (k !== 9 || calm(r, 'sy', 0.5, 2)) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, 90), g: num(m.g, -1) }); break; }
       case 'b': case 'f': built(from, m); break; case 'r': Sprint.msg(from, m); break;
       case 'a': { const r = them.get(from); if (r) { r.away = !!m.v; rowT = 0; } break; }
       case 'sky': if (from === Net.hostSlot) { tune({ sky: m.v }); Hud.banner(Weather.label('time').toLocaleUpperCase('tr') + ' · ' + Weather.label('weather').toLocaleUpperCase('tr'), 'Odanın sahibi seçti', 'info'); } break;
@@ -185,7 +186,7 @@ const Online = (() => {
   /* ---------------- sortinin başı ve sonu ---------------- */
   function begin() {
     if (!N.on) { live = false; return; } live = true; duel = false; ep++; shots.length = 0; dents.clear(); inc.length = 0; zaps.length = 0; away = false; if (fallQ.length) { City.vanish(fallQ); fallQ = []; } roster(); if (them.size && !S.free) { duel = true; World.quiet(); } heaven();
-    S.form = clamp(Save.opt.start || 0, 0, 9); field(S.form); show(true); rowT = 0; Net.say({ t: 'a', v: 0 });
+    S.form = clamp(Save.opt.start || 0, 0, Forms.LIST.length - 1); field(S.form); show(true); rowT = 0; Net.say({ t: 'a', v: 0 });
     Hud.banner(N.open ? 'AÇIK ODA' : 'ODA ' + N.code, S.free ? 'Serbest dolaşma: düşman yok, kimse hasar almaz' : them.size ? them.size + 1 + ' oyuncu · ilk ' + WIN + ' vuruş kazanır' : 'Arkadaşın gelene kadar şehir senin', 'info');
   }
   function clean() { Sprint.reset(); for (const r of them.values()) forget(r); them.clear(); inc.length = 0; zaps.length = 0; shots.length = 0; S.hold = 0; S.by = S.last = null; me.alive = false; show(false); if (sndOn) { sndOn = false; Sfx.rival(0); } }
@@ -232,7 +233,7 @@ const Online = (() => {
   function hud(HK, small) {
     if (!live) return; const cam = Gfx.camera, W = HK.W, H = HK.H; Sprint.hud(HK, small); if (Sprint.on) { for (const r of them.values()) if (r.on && r.race) Sprint.tag(HK, r); return; }
     for (const r of them.values()) {
-      if (!r.on) continue; const top = r.y + (r.form === 6 ? 10 : r.form === 7 ? 5 : 3.6), d = Math.hypot(r.x - Player.x, r.y - Player.y, r.z - Player.z), ds = d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+      if (!r.on) continue; const top = r.y + (r.form === 6 ? 10 : r.form === 10 ? 9.5 : r.form === 7 ? 5 : 3.6), d = Math.hypot(r.x - Player.x, r.y - Player.y, r.z - Player.z), ds = d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
       if (HK.view(r.x, top, r.z) && HK.sx > 24 && HK.sx < W - 24 && HK.sy > 30 && HK.sy < H - 30) {
         const x = HK.sx, y = HK.sy - 16; HK.txt(r.name, x, y - 12, r.col, HK.F_TXT); const w = 46; if (!S.free) { HK.rect(x - w / 2 - 1, y - 2, w + 2, 5, 'rgba(0,0,0,.55)'); HK.rect(x - w / 2, y - 1, w * r.hp / 100, 3, r.inv || r.away ? '#cfd6dc' : r.hp > 50 ? '#7fe08a' : r.hp > 25 ? '#ffc914' : '#ff5a48'); } HK.txt(r.race ? 'YARIŞTA' : r.away ? 'MOLA' : r.stale ? '…' : r.inv && !S.free ? 'KORUMALI' : ds, x, y + (S.free ? 4 : 11), '#f4f1e8', HK.F_TXT);
       } else if (!r.race) {

@@ -234,7 +234,7 @@ const Mech = (() => {
   }
   function eye(dt) { const c = Gfx.camera, r = Forms.rig, cp = Math.cos(r.pitch); solve(0, 0); grp.updateWorldMatrix(true, false); tor.updateWorldMatrix(true, false); _v.set(...EYE).applyMatrix4(tor.matrixWorld); c.position.copy(_v); tor.getWorldQuaternion(_q); _w.set(0, 0, -1).applyQuaternion(_q); c.up.set(0, 1, 0).applyQuaternion(_q); _d.set(-Math.sin(r.yaw) * cp, -Math.sin(r.pitch), -Math.cos(r.yaw) * cp).lerp(_w, 0.4).normalize().multiplyScalar(40).add(_v); c.lookAt(_d); r.fov(dt, 70); }
   const O = {
-    build, twin, enter, step, cam, eye, pose, S, pos, size: 3, camD: 24, cube: 0.62, armor: 0.36, sun: 78, spaceFire: false, names: ['PLAZMA', 'LAZER', 'FÜZE', 'YUMRUK'], slots: [() => [Math.round(S.en * 100), 100, S.en], null, ['∞', 0, 0]], fuelName: 'Jet', hint: 'WASD yürü · Boşluk zıpla, basılı tut süzül · Shift koş · Sol tık plazma · R göğüs lazeri · B yumruk · Yüksekten in: yer sarsılır',
+    build, twin, enter, step, cam, eye, pose, S, pos, size: 3, camD: 24, cube: 0.62, armor: 0.36, sun: 78, tall: true, spaceFire: false, names: ['PLAZMA', 'LAZER', 'FÜZE', 'YUMRUK'], slots: [() => [Math.round(S.en * 100), 100, S.en], null, ['∞', 0, 0]], fuelName: 'Jet', boostName: 'Koş', hint: 'WASD yürü · Boşluk zıpla, basılı tut süzül · Shift koş · Sol tık plazma · R göğüs lazeri · B yumruk · Yüksekten in: yer sarsılır',
     inside(on) { cab.visible = on; chest.visible = !on; head.visible = !on; }, gauge(k) { k.dial(Math.round(Player.speed * 3.6), 'km/sa', clamp(0.1 + S.run * 0.8 + S.jet * 0.2, 0, 1), S.on ? 'Y' : Math.round(pos.y) + 'm'); }, leave() { Sfx.motor(null); Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Ffb.relax(); Player.hitR2 = 13; S.beam = false; }
   };
   Forms.add('mech', O); return O;

@@ -10,6 +10,7 @@ const Pads = (() => {
     air: { 0: 'fire', 5: 'fire', 4: 'rocket', 1: 'missile', 2: 'bomb', 3: 'cam', 7: 'boost', 6: 'brake', 9: 'pause', 13: 'base', 15: 'fnext', 14: 'fprev', 12: 'lights', 10: 'horn', 8: 'event', 11: 'back' },
     land: { 0: 'hand', 5: 'fire', 4: 'rocket', 1: 'missile', 2: 'boost', 3: 'cam', 9: 'pause', 13: 'base', 15: 'fnext', 14: 'fprev', 12: 'horn', 10: 'drift', 8: 'event', 11: 'back' }
   };
+  STD.tall = Object.assign({}, STD.land, { 7: 'fire', 6: 'bomb', 10: 'lights' });      // robotlar: tetikler gaz-fren değil, atış ile yumruk/adım
   /* Bilinen direksiyonlar. a: eksen, r: bırakılmış değeri, f: sonuna kadar basılmış değeri */
   const G29B = { 6: 'fire', 7: 'boost', 0: 'hand', 1: 'rocket', 2: 'missile', 3: 'cam', 4: 'gearUp', 5: 'gearDn', 8: 'base', 9: 'pause', 10: 'back', 11: 'drift', 19: 'fnext', 20: 'fprev', 21: 'fnext', 22: 'fprev', 23: 'event', 24: 'horn' };
   const WHEELS = [
@@ -63,7 +64,7 @@ const Pads = (() => {
     const down = g.buttons.map(b => b.pressed || b.value > 0.4), edge = down.map((d, i) => d && !prev[i]);
     if (bindAct) { const i = edge.indexOf(true); if (i >= 0) { const m = Object.assign({}, buttonsOf()); for (const k in m) if (m[k] === bindAct) delete m[k]; m[i] = bindAct; prof.btn = m; store(slim()); const f = bindDone; bindAct = null; if (f) f(i); } prev = down; return; }
 
-    const h = Object.create(null), wheel = prof.kind === 'wheel', air = !Player.form, map = buttonsOf(air);
+    const h = Object.create(null), wheel = prof.kind === 'wheel', air = !Player.form, map = buttonsOf(air, (Forms.impl[Player.form] || 0).tall);
     let act = down.some(Boolean);
     for (const i in map) if (down[i]) { h[map[i]] = true; if (edge[i] && play) Input.press(map[i]); }
     S.gas = S.brake = S.clutch = 0; S.gear = 0; S.shifter = false;
@@ -89,7 +90,7 @@ const Pads = (() => {
     if (!play) menuNav(g, down, edge, dt);
     prev = down;
   }
-  function buttonsOf(air) { if (prof.btn) return prof.btn; return air ? STD.air : STD.land; }
+  function buttonsOf(air, tall) { if (prof.btn) return prof.btn; return air ? STD.air : tall ? STD.tall : STD.land; }
   function slim() { const o = {}; for (const k of ['kind', 'name', 'steer', 'gas', 'brake', 'clutch', 'btn', 'shift', 'hat']) if (prof[k] !== undefined) o[k] = prof[k]; return o; }
 
   /* ---------------- menüde gezinme ---------------- */

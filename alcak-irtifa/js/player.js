@@ -551,7 +551,7 @@ const Player = (() => {
   /* Serbest dolaşma: gövde, yakıt ve cephane hep dolu */
   function plenty() {
     P.hp = P.maxHp; P.fuel = P.tank; P.rk = P.rkMax; P.ms = P.msMax; P.bm = P.bmMax; const F = P.form && Forms.impl[P.form], s = F && F.S; if (!s) return;
-    if (P.form === 4) s.torp = F.slots[2]()[1]; else if (P.form === 5) s.torp = F.slot0()[1]; else if (P.form === 7) s.heat = 1; else if (s.en !== undefined) s.en = 1;
+    if (P.form === 4) s.torp = F.slots[2]()[1]; else if (P.form === 5) s.torp = F.slot0()[1]; else if (P.form === 7) s.heat = 1; else if (P.form === 10) s.cdR = s.cdM = s.cdB = 0; else if (s.en !== undefined) s.en = 1;
   }
   function relaunch() { loadout(); if (P.form) { P.phase = 'drive'; P.inv = 2; P.invHit = false; } else lineUp(); }
 

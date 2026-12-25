@@ -12,10 +12,11 @@ const Twin = (() => {
     ['a', 'a', 2, 1, 2, 1, 1, 3],                // robot: bacak yönü, gövde yönü, eğim, yumruk, nişan, roket, öne eğilme, çökme
     ['a', 2, 1, 2, 2, 1, 1, 1, 1],               // ejder: kanat evresi, çırpış, kapanma, yatış, eğim, yere yakınlık, alev, çene, ısı
     [1, 1],                                      // UFO: çekim ışını, yere yakınlık
-    [1, 4, 4, 1, 13]                             // helikopter: devir, topun yönü ve eğimi, yere yakınlık, halat
+    [1, 4, 4, 1, 13],                            // helikopter: devir, topun yönü ve eğimi, yere yakınlık, halat
+    ['a', 'a', 2, 1, 1, 1, 1, 3, 1]              // okçu meka: bacak yönü, gövde yönü, eğim, gerginlik, yay açık, kanat, öne eğilme, çökme, paten
   ];
   /* Vurulma kapsülü: yarıçap, boy, alt ucun konuma göre yüksekliği */
-  const BOX = [[4.4, 0, 0], [1.9, 0, -0.1], [2.9, 0.4, -0.3], [2.8, 0.4, -0.3], [3.6, 0.6, -0.5], [3.4, 0, 0], [3.3, 9.4, -4.8], [5, 0, 0], [5.2, 0, 0], [4.3, 0, 0]];
+  const BOX = [[4.4, 0, 0], [1.9, 0, -0.1], [2.9, 0.4, -0.3], [2.8, 0.4, -0.3], [3.6, 0.6, -0.5], [3.4, 0, 0], [3.3, 9.4, -4.8], [5, 0, 0], [5.2, 0, 0], [4.3, 0, 0], [2.7, 10.4, -6.3]];
   const COLORS = ['#ffb019', '#ff4d3d', '#4a94ff', '#38c76d', '#a96bff', '#27cfdc', '#ff76b8', '#e8ecef'], WHO = COLORS.map(h => new THREE.Color(h));
   const _v = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _m = new THREE.Matrix4(), Y = new THREE.Vector3(0, 1, 0);
 
@@ -34,6 +35,7 @@ const Twin = (() => {
       case 7: o.f = [S.ph, S.amp, S.fold, S.rol, S.pit, S.near, S.flame, S.jaw, S.heat]; break;
       case 8: o.f = [S.beam, S.near]; o.b = S.beam > 0.5; o.lit = S.lit === undefined ? true : S.lit; break;
       case 9: o.f = [S.rpm, S.gy, S.gp, S.near, S.len]; o.a = S.on; o.lit = lamp(S, 0.25); break;
+      case 10: o.f = [S.yaw, S.tw, S.tp, S.dr, S.open, S.jet, S.tilt, S.cr, S.sk]; o.a = S.on; o.b = S.dash > 0; break;
     }
     return o;
   }
@@ -109,7 +111,8 @@ const Twin = (() => {
         const f = r.f; c.root.position.set(r.x, r.y, r.z); c.root.quaternion.copy(r.q); ph = (ph + dt * f[0] * 27) % TAU; rot.rotation.y = -ph; fan.rotation.x = ph * 2.6; dm.opacity = smoothstep(0.3, 1, f[0]) * 0.55; const k = 0.25 + 0.75 * (1 - Sky.st.night); dm.color.setRGB(k, k, k); tur.rotation.y = f[1]; brl.rotation.x = f[2]; const on = r.lit ? 1 : 0; lite(mat).set(on * 0.95 + 0.05, 0.3 + on * 0.7, (Gfx.time + r.slot * 0.37) % 1.3 < 0.09 ? 1 : 0.02, 0);
         const L = f[4]; mg.root.visible = L > 0.35 && r.far < 700; if (mg.root.visible) { mg.root.position.set(0, -1.3 - L, 0.35); _v.set(0, -1.3, 0.35).applyQuaternion(r.q); World.laser(r.x + _v.x, r.y + _v.y, r.z + _v.z, -r.ux, -r.uy, -r.uz, L, 0.09, 0.03, 0.03, 0.035); }
       } };
-    }
+    },
+    () => Forms.impl[10].twin(K)
   ];
   /* paletli araçlar */
   function tracked(i) {
@@ -123,7 +126,7 @@ const Twin = (() => {
   }
 
   /* form: makine, c: oyuncu rengi. Makine henüz kurulmadıysa önce o kurulur */
-  const MIX = [0.62, 1, 0.6, 0.6, 0.6, 0.6, 0.6, 0.55, 0.45, 0.6];
+  const MIX = [0.62, 1, 0.6, 0.6, 0.6, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45];
   function make(form, c) {
     if (form) Forms.get(form); else Player.init(); const t = MAKE[form](), cast = []; t.form = form; t.root.visible = false; Gfx.scene.add(t.root); t.root.traverse(o => { if (o.castShadow) cast.push(o); }); let sh = true;
     t.color = (k) => { if (t.c === k) return; t.c = k; tint(t.mat, k, MIX[form]); if (t.paint) t.paint(t.mat.userData.L.uPaint.value); }; t.color(c);

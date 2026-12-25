@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>Alçak İrtifa</title>
-<meta name="description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder, UFO ve helikopter arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
+<meta name="description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, okçu meka, mekanik ejder, UFO ve helikopter arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Alçak İrtifa">
-<meta property="og:description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder, UFO ve helikopter arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
+<meta property="og:description" content="Jet, yarış arabası, tank, uçaksavar, hücumbot, denizaltı, dev robot, okçu meka, mekanik ejder, UFO ve helikopter arasında geçiş yaptığın üç boyutlu tarayıcı oyunu. Dev bir şehir, dağ yolunda yarışlar, deniz ve on dört etkinlik.">
 <meta property="og:url" content="https://tahap0l.github.io/alcak-irtifa/">
 <meta property="og:image" content="https://tahap0l.github.io/alcak-irtifa/gorseller/duello.jpg">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Alçak İrtifa, tarayıcıda oynanan üç boyutlu bir uçuş, sürüş ve çatışma oyunu. Oyuncu jetle havalanır; oyun sürerken araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, mekanik ejder, UFO ya da helikopter olur. Dron sürüsünün işgal ettiği gerçekçi bir şehirde hedefleri vurup puan toplar, piste inip uçağını yükseltir. Kartal Adası'ndaki dağ yolunda yarışlar, tekne yarışı, halka parkuru, kayma gösterisi ve makinelere özel savaş sınavlarından oluşan on dört etkinlik vardır. Direksiyon seti, oyun kolu, fare, klavye ve dokunmatik ekranla oynanır; arcade uçuş simülatörü, araba yarışı ve hava savaşı oyunu olarak da bilinir.">
+<meta name="claude:search" content="Alçak İrtifa, tarayıcıda oynanan üç boyutlu bir uçuş, sürüş ve çatışma oyunu. Oyuncu jetle havalanır; oyun sürerken araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, okçu meka, mekanik ejder, UFO ya da helikopter olur. Dron sürüsünün işgal ettiği gerçekçi bir şehirde hedefleri vurup puan toplar, piste inip uçağını yükseltir. Kartal Adası'ndaki dağ yolunda yarışlar, tekne yarışı, halka parkuru, kayma gösterisi ve makinelere özel savaş sınavlarından oluşan on dört etkinlik vardır. Direksiyon seti, oyun kolu, fare, klavye ve dokunmatik ekranla oynanır; arcade uçuş simülatörü, araba yarışı ve hava savaşı oyunu olarak da bilinir.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2315171a'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23ffc914' stroke-width='2'/%3E%3Cpath d='M16 7l3 9h6l-9 3-9-3h6z' fill='%23ffc914'/%3E%3Crect x='14.5' y='19' width='3' height='6' fill='%23ffc914'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -204,14 +204,16 @@ body.h3 .chip { box-shadow: -1px 1px 0 rgba(0,0,0,.75), -2px 2px 0 rgba(0,0,0,.7
 body.h3 #hudThreatPips i { box-shadow: 1px 1px 0 rgba(0,0,0,.7), 2px 2px 0 rgba(0,0,0,.6); }
 body.h3 #hudThreatPips i.on { background-image: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,0) 50%, rgba(0,0,0,.3)); }
 /* makine şeridi: modellerin resimleri kavisli bir rafta */
+/* on bir kart, sol göstergelerle silah yuvaları arasındaki boşluğa sığar */
+#formBar { --fw: clamp(47px, calc((100vw - 650px) / 11 - 5px), 76px); left: calc(50% - 32px); }
 body.h3:not(.touch) #formBar { perspective: 700px; perspective-origin: 50% 0; gap: 5px; transform: translateX(-50%); }
-#formBar canvas { display: block; width: 74px; height: 33px; margin: 0 -2px; }
-#formBar .fm.pic { position: relative; flex-direction: column; gap: 0; width: 76px; padding: 4px 3px 5px; background: linear-gradient(180deg, #3b4148, #1b1e22); border-color: rgba(244,241,232,.28); color: var(--cizgi); box-shadow: 0 1px 0 #595f66, 0 2px 0 #4a4f56, 0 3px 0 #3b4046, 0 4px 0 #2c3035, 0 14px 18px rgba(0,0,0,.4); }
-#formBar .fm.pic b { font-size: 11px; letter-spacing: .03em; max-width: 72px; overflow: hidden; }
+#formBar canvas { display: block; width: calc(var(--fw) - 2px); height: auto; aspect-ratio: 74 / 33; margin: 0 -2px; }
+#formBar .fm.pic { position: relative; flex-direction: column; gap: 0; width: var(--fw); padding: 4px 3px 5px; background: linear-gradient(180deg, #3b4148, #1b1e22); border-color: rgba(244,241,232,.28); color: var(--cizgi); box-shadow: 0 1px 0 #595f66, 0 2px 0 #4a4f56, 0 3px 0 #3b4046, 0 4px 0 #2c3035, 0 14px 18px rgba(0,0,0,.4); }
+#formBar .fm.pic b { font-size: 11px; letter-spacing: .02em; max-width: calc(var(--fw) - 3px); overflow: hidden; }
 #formBar .fm.pic kbd { position: absolute; right: 4px; top: 4px; font-size: 11px; color: var(--tabela); opacity: 1; }
 #formBar .fm.pic.sel { background: linear-gradient(180deg, #ffd84a, #d99f00); color: #111; border-color: #ffe27a; box-shadow: 0 1px 0 #a87b00, 0 2px 0 #8f6900, 0 3px 0 #765600, 0 4px 0 #5c4300, 0 16px 20px rgba(0,0,0,.45); transform: translateY(-5px) translateZ(26px); }
 #formBar .fm.pic.sel kbd { color: #111; }
-@media (max-width: 1340px) { #formBar canvas { width: 60px; height: 26px; } #formBar .fm.pic { width: 62px; } #formBar .fm.pic b { font-size: 10px; letter-spacing: 0; } }
+@media (max-width: 1460px) { #formBar .fm.pic b { font-size: 10px; letter-spacing: 0; } }
 @media (min-width: 761px) and (max-width: 1210px) { body:not(.touch) #formBar { left: max(344px, calc(100% - 606px)); } }
 /* pencereler: uzayda duran kalın levhalar */
 @media (min-width: 701px) and (min-height: 501px) {
@@ -268,7 +270,7 @@ body.touch .chips { position: absolute; right: calc(100% + 12px); top: 2px; marg
 .tbtn[hidden] { display: none; } .tbtn.off { opacity: .35; } .tbtn.long { font-size: 11px; letter-spacing: .02em; }
 #tUp, #tDown { display: none; background: rgba(244,241,232,.82); }
 #tUp { right: 168px; bottom: 82px; width: 60px; height: 60px; } #tDown { right: 180px; bottom: 14px; width: 60px; height: 60px; }
-body[data-m="car"] #tUp, body[data-m="sub"] #tUp, body[data-m="mech"] #tUp, body[data-m="dragon"] #tUp, body[data-m="ufo"] #tUp, body[data-m="heli"] #tUp, body[data-m="dragon"] #tDown, body[data-m="ufo"] #tDown, body[data-m="heli"] #tDown { display: flex; }
+body[data-m="car"] #tUp, body[data-m="sub"] #tUp, body[data-m="mech"] #tUp, body[data-m="archer"] #tUp, body[data-m="dragon"] #tUp, body[data-m="ufo"] #tUp, body[data-m="heli"] #tUp, body[data-m="dragon"] #tDown, body[data-m="ufo"] #tDown, body[data-m="heli"] #tDown { display: flex; }
 /* Fren pedalı: alt ucuna doğru bastıkça sertleşir */
 #tBrake { position: absolute; display: none; right: 178px; bottom: 12px; width: 72px; height: 118px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; border: 2px solid #111; border-radius: 9px 9px 15px 15px; overflow: hidden; background: repeating-linear-gradient(180deg, #353c44 0 9px, #59626c 9px 12px); box-shadow: 0 6px 0 #14171a, 0 10px 16px rgba(0,0,0,.45); transform-origin: 50% 0; transform: perspective(260px) rotateX(calc(var(--v, 0) * -24deg)) scaleY(calc(1 - var(--v, 0) * .05)); transition: transform .07s linear; }
 #tBrake i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v, 0) * 100%); background: linear-gradient(180deg, rgba(255,120,60,.55), rgba(235,40,30,.92)); transition: height .07s linear; }
@@ -301,7 +303,8 @@ body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18p
   .vitrin #hangar .brand { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .vitrin .hg-mid { margin: 0 16px 20px; padding: 0; }
   .vitrin .hg-right { align-self: start; max-height: calc(100% - 40px); }
-  .vitrin .mk-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .vitrin .mk-list { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .vitrin .mk { padding: 5px 5px 5px; } .vitrin .mk b { font-size: clamp(11.5px, .9vw, 13.5px); letter-spacing: 0; } .vitrin .mk.has3d { padding: 0 0 5px; } .vitrin .mk.has3d b { padding: 0 4px 0 6px; }
 }
 .hg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: var(--asfalt-3) transparent; padding-right: 2px; }
 .brand, .hg-foot, .hg-head { flex: none; }
@@ -364,6 +367,12 @@ claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --clau
 .mk b { font: 700 13.5px/1.05 var(--f-display); letter-spacing: .04em; white-space: nowrap; }
 .mk kbd { position: absolute; right: 5px; top: 5px; border: 0; background: none; color: inherit; padding: 0; font-size: 12px; opacity: .75; }
 .mk.sel { background: var(--levha); color: var(--tabela); }
+/* okçu meka: mor-mavi ışıklı kart */
+#mk-10 { background: linear-gradient(90deg, #7d1fe0, #4a2be6 30%, #1f6bff 55%, #4a2be6 80%, #7d1fe0); background-size: 200% 100%; border-color: #b48cff; color: #fff; animation: okcuIsik 5s linear infinite; }
+#mk-10.has3d { background: radial-gradient(90% 80% at 50% 32%, rgba(140,92,255,.75), rgba(40,40,140,.25) 70%), linear-gradient(180deg, #2a1c5e, #14102e); }
+#mk-10.sel { box-shadow: 0 0 0 2px #d9c4ff, 0 0 18px rgba(130,90,255,.95); }
+@keyframes okcuIsik { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { #mk-10 { animation: none; } }
 .gr-cond { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
 .cond { flex: 1 1 130px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; background: transparent; border: 1.5px solid rgba(244,241,232,.5); border-radius: var(--r); }
 .cond:hover { border-color: var(--cizgi); background: rgba(244,241,232,.08); }
@@ -682,7 +691,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <p class="brand-kicker">KARADA, DENİZDE, HAVADA</p>
         <h1>ALÇAK <br>İRTİFA</h1>
         <div class="keys" aria-hidden="true"></div>
-        <p class="brand-tag">Tek makine, on biçim: istediğin an dönüştür.</p>
+        <p class="brand-tag">Tek makine, on bir biçim: istediğin an dönüştür.</p>
       </header>
       <div class="hg-scroll" id="hangarScroll">
         <div class="pilot plate">
@@ -993,69 +1002,70 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12251857"></script>
-<script src="js/config.js?v=12251857"></script>
-<script src="js/save.js?v=12251857"></script>
-<script src="js/audio.js?v=12251857"></script>
-<script src="js/sky.js?v=12251857"></script>
-<script src="js/gfx.js?v=12251857"></script>
-<script src="js/clouds.js?v=12251857"></script>
-<script src="js/mats.js?v=12251857"></script>
-<script src="js/textures.js?v=12251857"></script>
-<script src="js/effects.js?v=12251857"></script>
-<script src="js/sea.js?v=12251857"></script>
-<script src="js/deep.js?v=12251857"></script>
-<script src="js/scatter.js?v=12251857"></script>
-<script src="js/wreck.js?v=12251857"></script>
-<script src="js/ramps.js?v=12251857"></script>
-<script src="js/city.js?v=12251857"></script>
-<script src="js/terrain.js?v=12251857"></script>
-<script src="js/trackside.js?v=12251857"></script>
-<script src="js/models.js?v=12251857"></script>
-<script src="js/jet.js?v=12251857"></script>
-<script src="js/base.js?v=12251857"></script>
-<script src="js/world.js?v=12251857"></script>
-<script src="js/input.js?v=12251857"></script>
-<script src="js/titre.js?v=12251857"></script>
-<script src="js/ffb.js?v=12251857"></script>
-<script src="js/pads.js?v=12251857"></script>
-<script src="js/veh.js?v=12251857"></script>
-<script src="js/dash.js?v=12251857"></script>
-<script src="js/trim.js?v=12251857"></script>
-<script src="js/forms.js?v=12251857"></script>
-<script src="js/cockpit.js?v=12251857"></script>
-<script src="js/car.js?v=12251857"></script>
-<script src="js/tank.js?v=12251857"></script>
-<script src="js/boat.js?v=12251857"></script>
-<script src="js/mech.js?v=12251857"></script>
-<script src="js/dragon.js?v=12251857"></script>
-<script src="js/ufo.js?v=12251857"></script>
-<script src="js/heli.js?v=12251857"></script>
-<script src="js/weather.js?v=12251857"></script>
-<script src="js/traffic.js?v=12251857"></script>
-<script src="js/chase.js?v=12251857"></script>
-<script src="js/twister.js?v=12251857"></script>
-<script src="js/colossus.js?v=12251857"></script>
-<script src="js/race.js?v=12251857"></script>
-<script src="js/relay.js?v=12251857"></script>
-<script src="js/events.js?v=12251857"></script>
-<script src="js/music.js?v=12251857"></script>
-<script src="js/photo.js?v=12251857"></script>
-<script src="js/map.js?v=12251857"></script>
-<script src="js/player.js?v=12251857"></script>
-<script src="js/vitrin.js?v=12251857"></script>
-<script src="js/net.js?v=12251857"></script>
-<script src="js/twin.js?v=12251857"></script>
-<script src="js/online.js?v=12251857"></script>
-<script src="js/sprint.js?v=12251857"></script>
-<script src="js/lobby.js?v=12251857"></script>
-<script src="js/hud3d.js?v=12251857"></script>
-<script src="js/garage.js?v=12251857"></script>
-<script src="js/panels.js?v=12251857"></script>
-<script src="js/cizim.js?v=12251857"></script>
-<script src="js/hud.js?v=12251857"></script>
-<script src="js/ui.js?v=12251857"></script>
-<script src="js/prova.js?v=12251857"></script>
-<script src="js/main.js?v=12251857"></script>
+<script src="js/util.js?v=12252157"></script>
+<script src="js/config.js?v=12252157"></script>
+<script src="js/save.js?v=12252157"></script>
+<script src="js/audio.js?v=12252157"></script>
+<script src="js/sky.js?v=12252157"></script>
+<script src="js/gfx.js?v=12252157"></script>
+<script src="js/clouds.js?v=12252157"></script>
+<script src="js/mats.js?v=12252157"></script>
+<script src="js/textures.js?v=12252157"></script>
+<script src="js/effects.js?v=12252157"></script>
+<script src="js/sea.js?v=12252157"></script>
+<script src="js/deep.js?v=12252157"></script>
+<script src="js/scatter.js?v=12252157"></script>
+<script src="js/wreck.js?v=12252157"></script>
+<script src="js/ramps.js?v=12252157"></script>
+<script src="js/city.js?v=12252157"></script>
+<script src="js/terrain.js?v=12252157"></script>
+<script src="js/trackside.js?v=12252157"></script>
+<script src="js/models.js?v=12252157"></script>
+<script src="js/jet.js?v=12252157"></script>
+<script src="js/base.js?v=12252157"></script>
+<script src="js/world.js?v=12252157"></script>
+<script src="js/input.js?v=12252157"></script>
+<script src="js/titre.js?v=12252157"></script>
+<script src="js/ffb.js?v=12252157"></script>
+<script src="js/pads.js?v=12252157"></script>
+<script src="js/veh.js?v=12252157"></script>
+<script src="js/dash.js?v=12252157"></script>
+<script src="js/trim.js?v=12252157"></script>
+<script src="js/forms.js?v=12252157"></script>
+<script src="js/cockpit.js?v=12252157"></script>
+<script src="js/car.js?v=12252157"></script>
+<script src="js/tank.js?v=12252157"></script>
+<script src="js/boat.js?v=12252157"></script>
+<script src="js/mech.js?v=12252157"></script>
+<script src="js/archer.js?v=12252157"></script>
+<script src="js/dragon.js?v=12252157"></script>
+<script src="js/ufo.js?v=12252157"></script>
+<script src="js/heli.js?v=12252157"></script>
+<script src="js/weather.js?v=12252157"></script>
+<script src="js/traffic.js?v=12252157"></script>
+<script src="js/chase.js?v=12252157"></script>
+<script src="js/twister.js?v=12252157"></script>
+<script src="js/colossus.js?v=12252157"></script>
+<script src="js/race.js?v=12252157"></script>
+<script src="js/relay.js?v=12252157"></script>
+<script src="js/events.js?v=12252157"></script>
+<script src="js/music.js?v=12252157"></script>
+<script src="js/photo.js?v=12252157"></script>
+<script src="js/map.js?v=12252157"></script>
+<script src="js/player.js?v=12252157"></script>
+<script src="js/vitrin.js?v=12252157"></script>
+<script src="js/net.js?v=12252157"></script>
+<script src="js/twin.js?v=12252157"></script>
+<script src="js/online.js?v=12252157"></script>
+<script src="js/sprint.js?v=12252157"></script>
+<script src="js/lobby.js?v=12252157"></script>
+<script src="js/hud3d.js?v=12252157"></script>
+<script src="js/garage.js?v=12252157"></script>
+<script src="js/panels.js?v=12252157"></script>
+<script src="js/cizim.js?v=12252157"></script>
+<script src="js/hud.js?v=12252157"></script>
+<script src="js/ui.js?v=12252157"></script>
+<script src="js/prova.js?v=12252157"></script>
+<script src="js/main.js?v=12252157"></script>
 </body>
 </html>

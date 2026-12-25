@@ -50,8 +50,9 @@ const Veh = (() => {
     o = o || {};
     const L = { uPaint: { value: new THREE.Color(1, 1, 1) }, uLite: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeat: { value: 0 }, uIn: { value: o.inside ? 1 : 0 } }, camo = !!o.camo;
     if (camo) { L.uCamA = { value: new THREE.Color(o.camo[0]) }; L.uCamB = { value: new THREE.Color(o.camo[1]) }; L.uDirt = { value: new THREE.Vector3(o.dirt === undefined ? 0.6 : o.dirt, o.dirtY || 1.3, o.camoK || 0.8) }; }
+    if (o.neon) { L.uNeon = { value: new THREE.Vector4(1.5, 0, 0, 0) }; L.uPaint.value.setRGB(0.16, 0.09, 0.62); }      // parlaklık, saat, ayakların yüksekliği, yayın gerginliği
     if (o.cut) L.uCut = { value: 0 };                                          // iç kamerada kabini dolduran dış gövde parçaları çizilmez: [yarı en, y0, y1, z0, z1]
-    const mat = Gfx.std({ vertexColors: true, roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }, { env: true, city: !!o.inst, local: !!o.local, key: 'veh' + (camo || o.inside ? '' : 'v') + (o.inside ? 'i' : '') + (camo ? 'c' : '') + (o.inst ? 'n' : '') + (o.cut ? 'k' + o.cut.join('_') : ''), hook(sh) {
+    const mat = Gfx.std({ vertexColors: true, roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }, { env: true, city: !!o.inst, local: !!o.local, key: 'veh' + (camo || o.inside ? '' : 'v') + (o.inside ? 'i' : '') + (camo ? 'c' : '') + (o.inst ? 'n' : '') + (o.neon ? 'e' : '') + (o.cut ? 'k' + o.cut.join('_') : ''), hook(sh) {
       Object.assign(sh.uniforms, L);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGl; varying vec2 vRM; varying float vPt;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = aGlow; vRM = uv;')
@@ -69,6 +70,12 @@ const Veh = (() => {
             reflectedLight.directDiffuse *= 1.0 - cf; reflectedLight.indirectDiffuse *= 1.0 - cf; reflectedLight.indirectSpecular += ce * cf;
             vec3 ch = normalize(directLight.direction + geometryViewDir); reflectedLight.directSpecular += directLight.color * (cf * 26.0 * pow(saturate(dot(geometryNormal, ch)), 900.0) * step(0.0, dot(geometryNormal, directLight.direction)));
           }`);
+      /* okçu meka: bakış açısına göre mordan maviye dönen zırh; içinden aşağıdan yukarı ışık akan çizgiler (parlaklık kodu 60+) */
+      if (o.neon) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+          uniform vec4 uNeon;`).replace('if (vPt > 0.9) diffuseColor.rgb *= uPaint;', '')
+        .replace('{ float gk = vGl; vec3 gc = diffuseColor.rgb; if (gk > 49.5)', `float neH = vWPos.y - uNeon.z;
+          if (vPt > 0.9) { float nv = saturate(dot(normal, normalize(vViewPosition))) + 0.1 * sin(neH * 0.7 + uNeon.y * 0.5); nv -= 0.42 * smoothstep(3.0, 14.0, neH) - 0.12; vec3 na = mix(vec3(0.52, 0.03, 0.56), vec3(0.2, 0.035, 0.7), smoothstep(0.05, 0.4, nv)); na = mix(na, vec3(0.02, 0.13, 0.85), smoothstep(0.45, 0.9, nv)); diffuseColor.rgb *= max(na + uPaint - vec3(0.16, 0.09, 0.62), vec3(0.0)); }
+          { float gk = vGl; vec3 gc = diffuseColor.rgb; if (gk > 59.5) { float nw = sin(neH * 0.42 - uNeon.y * 1.3), np = pow(0.5 + 0.5 * sin(neH * 1.15 - uNeon.y * 5.5), 12.0); gc = mix(mix(mix(vec3(0.05, 0.22, 1.0), vec3(0.62, 0.05, 1.0), saturate(-nw * 1.5)), vec3(0.03, 0.75, 1.0), saturate(nw * 0.95)), vec3(0.7, 0.8, 1.0), np * 0.5 + uNeon.w * 0.12); gk = (gk - 60.0) * uNeon.x * (0.7 + 1.5 * np + 0.7 * uNeon.w); } else if (gk > 49.5)`);
       if (o.inst) {                                                          // trafik: ışıklar örnek başına; sinyal lambası tarafına göre yanar
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iLite; varying vec4 vLi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLi = iLite; vLi.w = iLite.w < 0.5 ? 0.0 : iLite.w < 1.5 ? 1.0 : iLite.w < 2.5 ? step(0.0, position.x) : step(position.x, 0.0);');
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLi;').split('* uLite.').join('* vLi.');

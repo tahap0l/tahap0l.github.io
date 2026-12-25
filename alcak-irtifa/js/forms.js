@@ -1,5 +1,5 @@
 'use strict';
-/* Biçim değiştirme: tek makine jet, araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, ejder ve UFO olur.
+/* Biçim değiştirme: tek makine jet, araba, tank, uçaksavar, hücumbot, denizaltı, dev robot, ejder, UFO, helikopter ve okçu meka olur.
    Burada ortak altyapı var: geçiş efekti, nişan, çarpışma, takip kamerası, iç kamera, teker izi. Her makine kendi dosyasında Forms.add ile kaydolur */
 
 const Forms = (() => {
@@ -13,8 +13,11 @@ const Forms = (() => {
     { id: 'mech', name: 'DEV ROBOT', dom: 'land', desc: '16 metre, yumruk, lazer' },
     { id: 'dragon', name: 'MEKANİK EJDER', short: 'EJDER', dom: 'air', desc: 'Kanat çırpar, alev püskürtür' },
     { id: 'ufo', name: 'UFO', dom: 'air', desc: 'Çekim ışını, ışınlanma' },
-    { id: 'heli', name: 'HELİKOPTER', short: 'HELİ', dom: 'air', desc: 'Döner top, roket, mıknatıslı vinç' }
+    { id: 'heli', name: 'HELİKOPTER', short: 'HELİ', dom: 'air', desc: 'Döner top, roket, mıknatıslı vinç' },
+    { id: 'archer', name: 'OKÇU MEKA', short: 'OKÇU', dom: 'land', desc: 'Enerji yayı, şimşekli oklar, ışık kanatları' }
   ];
+  /* Makinenin klavyedeki tuşu */
+  const keyOf = (i) => '1234567890-'[i] || '';
   const impl = [null], _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Color();
   let ready = false, inScene = null, inCam = null, proxies = [], insideOf = null;
   const st = { cool: 0, blend: 0, hop: null, slow: 0, denyT: 0 };
@@ -119,7 +122,7 @@ const Forms = (() => {
     st.blend = 1; P.inv = Math.max(P.inv, 2); P.invHit = false; Sfx.warp(); Gfx.flash(x, y + 2, z, 60, 0.5, 0x80e0ff); Input.flush(); if (Online.on) Online.jumped(); if (!Online.duel) World.wake(); return true;
   }
   function next(d) { let i = Player.form; for (let k = 0; k < LIST.length; k++) { i = (i + d + LIST.length) % LIST.length; if (i === 0 || impl[i]) break; } go(i); }
-  function keys() { if (Events.on) { let n = 0; for (let i = 1; i <= 10; i++) if (Input.take('f' + i)) n++; if (Input.take('fnext')) n++; if (Input.take('fprev')) n++; if (n && Events.E.phase === 'run') { Sfx.deny(); Hud.banner('MAKİNE KİLİTLİ', 'Etkinlikte biçim değişmez', 'warn'); } return; } for (let i = 0; i < 10; i++) if (Input.take('f' + (i + 1))) { if (i === Player.form) continue; if (i && !impl[i]) continue; go(i); } if (Input.take('fnext')) next(1); if (Input.take('fprev')) next(-1); }
+  function keys() { if (Events.on) { let n = 0; for (let i = 1; i <= LIST.length; i++) if (Input.take('f' + i)) n++; if (Input.take('fnext')) n++; if (Input.take('fprev')) n++; if (n && Events.E.phase === 'run') { Sfx.deny(); Hud.banner('MAKİNE KİLİTLİ', 'Etkinlikte biçim değişmez', 'warn'); } return; } for (let i = 0; i < LIST.length; i++) if (Input.take('f' + (i + 1))) { if (i === Player.form) continue; if (i && !impl[i]) continue; go(i); } if (Input.take('fnext')) next(1); if (Input.take('fprev')) next(-1); }
 
   /* ---------------- her kare ---------------- */
   function update(dt) {
@@ -142,7 +145,7 @@ const Forms = (() => {
   function camera(dt) {
     const P = Player, F = impl[P.form]; if (!F) return;
     if (st.hop) { rig.free(dt, P.x, P.y + 3, P.z, (F.camD || 9) + 16); return; }
-    const inside = P.cam === 1 && F.eye && !(morph.t < morph.dur * 0.6); if (F.pos && F.pos.isVector3 && P.form !== 6) { F.group.position.copy(F.pos); F.group.quaternion.copy(P.quat); } if (inside) { enterInside(F); F.eye(dt); inCam.fov = Gfx.camera.fov; } else { outside(); F.cam(dt); }
+    const inside = P.cam === 1 && F.eye && !(morph.t < morph.dur * 0.6); if (F.pos && F.pos.isVector3 && !F.tall) { F.group.position.copy(F.pos); F.group.quaternion.copy(P.quat); } if (inside) { enterInside(F); F.eye(dt); inCam.fov = Gfx.camera.fov; } else { outside(); F.cam(dt); }
   }
   /* Kamera geçişi: biçim değişince eski bakıştan yenisine yumuşakça kayar */
   const cp = new THREE.Vector3(), cq = new THREE.Quaternion(); let cf = 62;
@@ -154,7 +157,7 @@ const Forms = (() => {
   function enterInside(F) { if (insideOf === F) return; outside(); insideOf = F; if (F.group.parent !== inScene) inScene.add(F.group); if (F.proxy) F.proxy.visible = true; if (F.inside) F.inside(true); Gfx.inner.on = true; }
   function outside() { if (!insideOf) return; const F = insideOf; insideOf = null; Gfx.scene.add(F.group); if (F.proxy) F.proxy.visible = false; if (F.inside) F.inside(false); Gfx.inner.on = false; }
   /* Gece kabin ışığı: arabada mavi, tankta ve denizde kırmızı, robotta kehribar, kokpitte yeşil */
-  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05], heli: [0.3, 1, 0.55, 0, -0.25, -0.45, 0.06] };
+  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], archer: [0.5, 0.35, 1, 0, -0.3, -0.55, 0.1], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05], heli: [0.3, 1, 0.55, 0, -0.25, -0.45, 0.06] };
   function cabLight() {
     const u = Gfx.shared.uCabP.value, n = Sky.st.night, c = insideOf && CAB[insideOf.info ? insideOf.info.id : 'jet']; if (!c || n < 0.04) { u.w = 0; return; }
     const cam = Gfx.camera; cam.updateMatrixWorld(); _cv.set(c[3], c[4], c[5]).applyQuaternion(insideOf.turMesh ? cam.quaternion : insideOf.group.quaternion).add(cam.position).applyMatrix4(cam.matrixWorldInverse);
@@ -200,12 +203,20 @@ const Forms = (() => {
 
   /* Takip kamerası */
   const rig = {
-    yaw: 0, pitch: 0.18, ox: 0, oy: 0, d: 8, px: 0, py: 0, pz: 0,
-    reset(yaw) { rig.yaw = yaw; rig.pitch = 0.2; rig.ox = rig.oy = 0; },
+    yaw: 0, pitch: 0.18, ox: 0, oy: 0, d: 8, px: 0, py: 0, pz: 0, sh: 1, side: null, back: 0,
+    reset(yaw) { rig.yaw = yaw; rig.pitch = 0.2; rig.ox = rig.oy = 0; rig.sh = 1; rig.side = null; },
+    /* Omuz payı (robotlar): baktığı nokta duvarın içine girmesin. Sağ kapalıysa sol omza geçer, sağ açılınca geri döner; iki yan da darsa ortaya yaklaşır */
+    shoulder(dt, x, y, z, rx, rz, s) {
+      const room = (q) => { const l = Math.abs(q), g = l + 1.6, k = Math.sign(q) * g; return City.segmentHit(x, y, z, x + rx * k, y, z + rz * k) ? Math.max(0, City.hit.t * g - 1.6) : l; };
+      let a = room(s * rig.sh); if (a < s * 0.55) { const b = room(-s * rig.sh); if (b > a + s * 0.35) { rig.sh = -rig.sh; rig.back = 0; a = b; } }
+      if (rig.sh < 0) { rig.back = room(s) > s * 0.95 ? rig.back + dt : 0; if (rig.back > 1.2) { rig.sh = 1; a = s; } }
+      const g = a * rig.sh; rig.side = rig.side === null ? g : damp(rig.side, g, Math.abs(g) < Math.abs(rig.side) && g * rig.side >= 0 ? 14 : 5, dt); return rig.side;
+    },
     /* Serbest bakış: kamera yönünü oyuncu çevirir (taretli araçlar, robot, UFO) */
     steer(dt, sx, sy, lo, hi) { const l = Input.look(); rig.yaw = wrap(rig.yaw - l.x * (sx || 2.4) * dt); rig.pitch = clamp(rig.pitch - l.y * (sy || 1.3) * dt * (Save.opt.invertY && Input.pad ? -1 : 1), lo === undefined ? -0.35 : lo, hi === undefined ? 1.1 : hi); },
     place(dt, x, y, z, dist, side, look) {
-      const cam = Gfx.camera, d = dist * (1 + Input.zoom * 0.8), cp2 = Math.cos(rig.pitch), fx = -Math.sin(rig.yaw) * cp2, fy = -Math.sin(rig.pitch), fz = -Math.cos(rig.yaw) * cp2, rx = Math.cos(rig.yaw), rz = -Math.sin(rig.yaw), s = side || 0; let k = 1;
+      const cam = Gfx.camera; if (side) y += 4.6 * smoothstep(1.1, 0.62, cam.aspect);      // dik tutulan telefonda robot nişanı örtmesin
+      const d = dist * (1 + Input.zoom * 0.8), cp2 = Math.cos(rig.pitch), fx = -Math.sin(rig.yaw) * cp2, fy = -Math.sin(rig.pitch), fz = -Math.cos(rig.yaw) * cp2, rx = Math.cos(rig.yaw), rz = -Math.sin(rig.yaw), s = side ? rig.shoulder(dt, x, y, z, rx, rz, side * clamp(cam.aspect / 1.15, 0.28, 1)) : 0; let k = 1;
       const tx = x + rx * s, tz = z + rz * s; if (City.segmentHit(tx, y, tz, tx - fx * (d + 0.8), y - fy * (d + 0.8), tz - fz * (d + 0.8))) k = Math.max(0.22, City.hit.t - 0.8 / d);
       rig.d = k * d < rig.d ? k * d : damp(rig.d, k * d, 5, dt); let cy = y - fy * rig.d; const g = City.floorAt(tx - fx * rig.d, tz - fz * rig.d, y + 2); const fl = Math.max(g, City.isLand(tx - fx * rig.d, tz - fz * rig.d) ? g : Sea.height(tx - fx * rig.d, tz - fz * rig.d)) + 0.55; if (cy < fl && !rig.under) cy = fl;
       cam.position.set(tx - fx * rig.d, cy, tz - fz * rig.d); cam.up.set(0, 1, 0); const L = look || 60; cam.lookAt(tx + fx * L, y + fy * L, tz + fz * L);
@@ -237,5 +248,5 @@ const Forms = (() => {
     };
   })();
 
-  return { prep: init, warm, settle, startMorph, groupOf, LIST, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
+  return { prep: init, warm, settle, startMorph, groupOf, LIST, keyOf, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
 })();

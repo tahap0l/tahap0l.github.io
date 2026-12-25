@@ -87,7 +87,7 @@ const Events = (() => {
       Race.at(p, s, d, A); const y = b ? WATER_Y : A.y; c.position.set(A.x, y + h, A.z); Race.at(p, s2, d2, A); c.up.set(0, 1, 0); c.lookAt(A.x, (b ? WATER_Y : A.y) + h2, A.z); if (Math.abs(c.fov - 50) > 0.1) { c.fov = 50; c.updateProjectionMatrix(); } return;
     }
     if (E.phase === 'done' && P.alive) {
-      E.orb += dt * 0.3; const F = P.form ? Forms.impl[P.form] : null, R = (F ? Math.max(8, (F.camD || 10) * 1.15) : 26), yaw = Math.atan2(-P.fx, -P.fz) + 2.6 + E.orb, x = P.x + Math.sin(yaw) * R, z = P.z + Math.cos(yaw) * R, g = Math.max(City.floorAt(x, z, P.y + 2), City.isLand(x, z, P.y) ? -99 : WATER_Y); const y = Math.max(P.y + R * 0.2, g + 0.8); c.position.set(x, y, z); c.up.set(0, 1, 0); c.lookAt(P.x, P.y + (P.form === 6 ? 3 : 0.4), P.z); /* sonuç levhası solda: makine sağda kalsın */ if (Game.state === 'evend' && c.aspect > 1.2) c.rotateY(0.24); if (Math.abs(c.fov - 52) > 0.1) { c.fov = damp(c.fov, 52, 4, dt); c.updateProjectionMatrix(); }
+      E.orb += dt * 0.3; const F = P.form ? Forms.impl[P.form] : null, R = (F ? Math.max(8, (F.camD || 10) * 1.15) : 26), yaw = Math.atan2(-P.fx, -P.fz) + 2.6 + E.orb, x = P.x + Math.sin(yaw) * R, z = P.z + Math.cos(yaw) * R, g = Math.max(City.floorAt(x, z, P.y + 2), City.isLand(x, z, P.y) ? -99 : WATER_Y); const y = Math.max(P.y + R * 0.2, g + 0.8); c.position.set(x, y, z); c.up.set(0, 1, 0); c.lookAt(P.x, P.y + (F && F.tall ? 3 : 0.4), P.z); /* sonuç levhası solda: makine sağda kalsın */ if (Game.state === 'evend' && c.aspect > 1.2) c.rotateY(0.24); if (Math.abs(c.fov - 52) > 0.1) { c.fov = damp(c.fov, 52, 4, dt); c.updateProjectionMatrix(); }
     }
   }
 

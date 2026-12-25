@@ -7,8 +7,8 @@ const Twister = (() => {
   const TOP = 640, LIFE = 100, GROW = 9, FADE = 10, SPEED = 12.5, SLOT = 210, REACH = 150;
   const S = { on: false, k: 0, t: 0, x: 0, z: 0, y: 0, d: 1e9, next: 22, cut: 0, sea: false, near: 0, paid: 0, eye: false, ride: 0, held: 0, free: 0, n: 0 };
   const W0 = { x: 0, y: 0, z: 0, k: 0 }, W1 = { x: 0, y: 0, z: 0, k: 0 }, AX = { x: 0, z: 0 }, STORM = {}, DIR = ['kuzeyde', 'kuzeydoğuda', 'doğuda', 'güneydoğuda', 'güneyde', 'güneybatıda', 'batıda', 'kuzeybatıda'];
-  /* Makinelerin rüzgârdan etkilenmesi: jet, araba, tank, uçaksavar, hücumbot, denizaltı, robot, ejder, UFO, helikopter */
-  const PUSH = [0.5, 1, 0.34, 0.4, 0.6, 0, 0.3, 0.6, 0.55, 0.8];
+  /* Makinelerin rüzgârdan etkilenmesi: jet, araba, tank, uçaksavar, hücumbot, denizaltı, robot, ejder, UFO, helikopter, okçu meka */
+  const PUSH = [0.5, 1, 0.34, 0.4, 0.6, 0, 0.3, 0.6, 0.55, 0.8, 0.34];
   let path = null, tube = null, bits = null, U = null, slot = -1, dustT = 0, treeT = 0, bldT = 0, boltT = 5, tick = 0;
   const _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _v = new THREE.Vector3(), rnd = (a, b) => a + Math.random() * (b - a);
 

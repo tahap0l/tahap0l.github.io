@@ -12,6 +12,22 @@ Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla
 
 Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
 
+## Okçu Meka
+
+Mor-mavi zırhında ışık çizgileri akan, 16 metrelik okçu robot. Sırtında dönen bir ışık halkası, havadayken açılan ışıktan kanatları var. Oyunda **-** tuşuyla, hangarda kartına basarak seçilir.
+
+![Yayını geren Okçu Meka](gorseller/okcu.jpg)
+
+- **Sol tık:** basılı tutunca yayı gerer, bırakınca atar. Tam gerili ok, yok ettiği hedefi delip yoluna devam eder ve yakındakilere şimşek sıçratır.
+- **R:** yedi avcı ok; her biri ayrı bir hedefe döner.
+- **Sağ tık:** nişan aldığın yere ok yağmuru.
+- **B:** şimşek adımı; bir anda 35 metre ileri atılır.
+- **Shift:** ışık pateni, suyun üstünde de kayar. **Boşluk:** zıpla, havadayken bir daha bas, basılı tutunca kanatlarla süzül.
+
+| | |
+|---|---|
+| ![Işık kanatlarıyla şehrin üstünde](gorseller/okcu2.jpg) | ![Ok yağmuru](gorseller/okcu3.jpg) |
+
 ## Serbest dolaşma
 
 Hangarda **Serbest dolaşma**'yı seç: düşman, görev ve takip yok, makinen hasar almaz, cephane ve nitro bitmez. Şehri, köprüyü, adayı ve denizi istediğin makineyle gezersin. Etkinliklere yine girebilirsin; bitince kaldığın yerden sürer. Oyun içinde duraklatma penceresinden de açılıp kapanır, çevrimiçi odalar da serbest dolaşma olarak kurulabilir.
@@ -26,7 +42,7 @@ Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
 - **Oda kur:** altı harfli bir kod ve paylaşılacak bir bağlantı alırsın. Yalnızca bunları verdiğin kişiler girer.
 - **Kodla katıl:** arkadaşının kodunu yazarsın ya da gönderdiği bağlantıyı açarsın.
 
-Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
+Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on bir makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
 
 | | |
 |---|---|
@@ -38,7 +54,7 @@ Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi
 
 Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağlanamazsan başka bir ağ dene.
 
-## On makine
+## On bir makine
 
 | Tuş | Makine | Ne yapar |
 |---|---|---|
@@ -52,6 +68,7 @@ Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağ
 | 8 | Mekanik ejder | Alev, ateş güllesi, kükreme |
 | 9 | UFO | Çekim ışınıyla araçları yutar, ışınlanır |
 | 0 | Helikopter | Olduğu yerde asılı kalır; döner top, roket ve araba kaldıran mıknatıslı vinç |
+| - | Okçu Meka | Enerji yayı, avcı oklar, ok yağmuru, şimşek adımı, ışık pateni ve kanatlar |
 
 ## Etkinlikler
 
@@ -122,10 +139,10 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 | W A S D | Kara ve deniz araçlarında sürüş |
 | Sol tık, sağ tık, R, B | Top, füze, roket, özel silah |
 | Shift | Art yakıcı, nitro, turbo |
-| Boşluk | Arabada el freni, robotta zıplama, denizaltıda dalış |
+| Boşluk | Arabada el freni, robotlarda zıplama, denizaltıda dalış |
 | X | Arabada drift modu; uçanlarda alçalma, jette hava freni |
 | C | İç kamera, nişangâh |
-| 1 … 0 | Makine değiştir |
+| 1 … 0 ve - | Makine değiştir (- : 0'ın sağındaki tuş) |
 | G | Üsse otomatik iniş; yarışta yola dön |
 | T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
 | Tab | Canlı 3D harita: döndür, yaklaş, bir yere tıkla, makinenle oraya ışınlan |

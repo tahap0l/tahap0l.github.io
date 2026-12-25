@@ -36,7 +36,7 @@ const Hud = (() => {
     let pips = '';
     for (let i = 0; i < 10; i++) pips += '<i></i>';
     el.hudThreatPips.innerHTML = pips;
-    el.formBar.innerHTML = Forms.LIST.map((f, i) => '<div class="fm"><kbd>' + (i + 1) % 10 + '</kbd><b>' + f.name + '</b></div>').join('');
+    el.formBar.innerHTML = Forms.LIST.map((f, i) => '<div class="fm"><kbd>' + Forms.keyOf(i) + '</kbd><b>' + (f.short || f.name) + '</b></div>').join('');
     resize();
   }
 
@@ -223,10 +223,10 @@ const Hud = (() => {
   const CAMS = ['DIŞ KAMERA', 'İÇ KAMERA', 'BURUN KAMERASI'];
   function formChange() { formT = 4; domT = 0; const f = Player.F || Forms.LIST[0], k = el.formBar.children; for (let i = 0; i < k.length; i++) { k[i].classList.toggle('sel', i === Player.form); k[i].classList.toggle('no', i > 0 && !Forms.impl[i]); } const n = (Player.form && Forms.impl[Player.form].names) || ['TOP', 'ROKET', 'FÜZE', 'BOMBA'], kb = (Player.form && Forms.impl[Player.form].fuelName) || 'Art yakıcı'; set('slotGunT', n[0]); set('slotRocketT', n[1]); set('slotMissileT', n[2]); set('slotBombT', n[3]); set('hudFuelT', kb); touchNames(f, n, kb); }
   /* dokunmatik düğmeler kullanılan makinenin silah ve kumanda adlarını taşır */
-  const UPN = { car: 'EL FRENİ', sub: 'DAL / ÇIK', mech: 'ZIPLA' };
+  const UPN = { car: 'EL FRENİ', sub: 'DAL / ÇIK', mech: 'ZIPLA', archer: 'ZIPLA' };
   function touchNames(f, n, kb) {
     document.body.dataset.m = f.id; const t = (id, s) => { set(id, s); cls(id, 'long', s.length > 6); };
-    t('tRocket', n[1] || ''); t('tMissile', n[2] || ''); t('tBomb', n[3] || ''); t('tUp', UPN[f.id] || 'YÜKSEL'); t('tDown', f.id === 'jet' ? 'FREN' : 'ALÇAL'); t('tBoost', f.id === 'jet' ? 'HIZ' : kb.toLocaleUpperCase('tr'));
+    t('tRocket', n[1] || ''); t('tMissile', n[2] || ''); t('tBomb', n[3] || ''); t('tUp', UPN[f.id] || 'YÜKSEL'); t('tDown', f.id === 'jet' ? 'FREN' : 'ALÇAL'); t('tBoost', f.id === 'jet' ? 'HIZ' : ((Forms.impl[Player.form] || 0).boostName || kb).toLocaleUpperCase('tr'));
   }
   function touchState() {
     const g = (id, s) => { show(id, !last[s + '.gone']); cls(id, 'off', !!last[s + '.off'] || !!last[s + '.empty']); };
@@ -355,7 +355,7 @@ const Hud = (() => {
 
     if (hintT > 0) {
       hintT -= 0.08;
-      set('hudHint', P.form ? (Forms.impl[P.form].hint || '') : Input.pad ? 'A ateş · Haç tuşu makine değiştirir · Y kamera · Menü duraklat' : Input.mouse ? '1-0 makine değiştir · C kamera · Uçak imleci izler · Sol tık ateş · Sağ tık füze · Shift art yakıcı · G üsse dön · P duraklat' : 'W/S burun · A/D dönüş · Boşluk ateş · Shift art yakıcı · G üsse dön · P duraklat');
+      set('hudHint', P.form ? (Forms.impl[P.form].hint || '') : Input.pad ? 'A ateş · Haç tuşu makine değiştirir · Y kamera · Menü duraklat' : Input.mouse ? '1-0 ve - makine değiştir · C kamera · Uçak imleci izler · Sol tık ateş · Sağ tık füze · Shift art yakıcı · G üsse dön · P duraklat' : 'W/S burun · A/D dönüş · Boşluk ateş · Shift art yakıcı · G üsse dön · P duraklat');
       show('hudHint', true);
     } else show('hudHint', false);
     layT -= 0.08;

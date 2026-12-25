@@ -2,7 +2,7 @@
 /* Prova: ilk kalkıştan önce, yükleme ekranının arkasında her makine, gösterge ve efekt bir kez gerçekten çizilir.
    Tarayıcı ve ekran kartı sürücüsü bir şeyi ilk kez çizerken 50-400 ms durur; bu duruşların hepsi burada harcanır, oyun sırasında kalmaz */
 const Prova = (() => {
-  const ORDER = [1, 2, 6, 9, 4, 8, 7, 3, 5]; const FILL = 'ÇĞ 08'; let step = 0, next = 0, done = false, busy = false, kicked = false, key = '';
+  const ORDER = [1, 2, 10, 6, 9, 4, 8, 7, 3, 5]; const FILL = 'ÇĞ 08'; let step = 0, next = 0, done = false, busy = false, kicked = false, key = '';
   const stamp = () => Gfx.quality + '|' + Gfx.lite + '|' + (Save.opt.hud3 !== false);
   /* Bütün malzemelerin derlemesini başlatır, beklemez */
   function kick() {
@@ -34,7 +34,7 @@ const Prova = (() => {
       Hud.visible(true); panels(true); await paint(2); look(true); await paint(2); document.body.classList.add('yari'); await paint(3); document.body.classList.remove('yari'); look(false); const bars = [...document.querySelectorAll('#flightUi .bar > i')], was = bars.map(e => e.style.getPropertyValue('--v'));
       for (const v of [1, 0.55, 0.06]) { for (const e of panels.e) e.textContent = v === 0.55 ? 'ÇĞ 09' : FILL; for (const e of bars) e.style.setProperty('--v', v); await paint(1); } bars.forEach((e, i) => e.style.setProperty('--v', was[i]));      // değişen yazı ve dolan çubuklar: kısmi boyama ayrı bir ilk çizimdir document.body.dataset.m = 'car'; await paint(1);
       Gfx.prime(); if (bar) bar(0.85); await paint(1);
-      for (let i = 0; i < 10; i++) { P.form = i; P.F = Forms.LIST[i]; try { Hud.formChange(); Hud.frame(0.016); if (i === 0) Hud3D.banner('PROVA', 'Deneme', 'info'); Hud3D.render(); } catch (e) { console.error(e); } if (i % 3 === 0) await paint(1); }
+      for (let i = 0; i < Forms.LIST.length; i++) { P.form = i; P.F = Forms.LIST[i]; try { Hud.formChange(); Hud.frame(0.016); if (i === 0) Hud3D.banner('PROVA', 'Deneme', 'info'); Hud3D.render(); } catch (e) { console.error(e); } if (i % 3 === 0) await paint(1); }
       P.form = f0; P.F = F0; P.cam = c0; Hud3D.prime(); panels(false); await paint(2); Hud.visible(false); done = true; key = stamp(); if (bar) bar(1);
     } catch (e) { console.error(e); document.body.classList.remove('yari'); look(false); panels(false); done = true; key = stamp(); }
     busy = false;
