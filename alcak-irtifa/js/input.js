@@ -93,7 +93,7 @@ const Input = (() => {
       joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
     }
     hold('tFire', 'fire', 'fire'); hold('tBoost', 'boost', 'boost'); hold('tRocket', 'rocket', 'rocket');
-    hold('tMissile', null, 'missile'); hold('tBomb', null, 'bomb'); hold('tPause', null, 'pause'); hold('tCam', null, 'cam'); hold('tBase', null, 'base'); hold('tForm', null, 'fnext'); hold('tUp', null, 'hand'); hold('tDown', null, 'brake'); hold('tEvent', null, 'event');
+    hold('tMissile', null, 'missile'); hold('tBomb', null, 'bomb'); hold('tPause', null, 'pause'); hold('tCam', null, 'cam'); hold('tBase', null, 'base'); hold('tUp', null, 'hand'); hold('tDown', null, 'brake'); hold('tEvent', null, 'event'); hold('tSiren', null, 'horn');
     /* Fren pedalı: parmağın pedaldaki yeri basıncı verir; üst uç hafif, alt uç sonuna kadar. Her çeyrekte küçük bir tık gelir */
     const ped = $('tBrake');
     if (ped) {
@@ -102,7 +102,7 @@ const Input = (() => {
       ped.addEventListener('pointermove', (e) => { if (e.pointerId === id) at(e); }); const up = (e) => { if (e.pointerId !== id) return; id = -1; tch.brk = 0; }; ped.addEventListener('pointerup', up); ped.addEventListener('pointercancel', up); ped.addEventListener('lostpointercapture', up);
     }
     /* boş yerde parmak kaydırmak kamerayı ve nişanı çevirir */
-    stage.addEventListener('pointerdown', (e) => { if (!enabled || e.pointerType !== 'touch' || tch.id !== -1) return; tch.id = e.pointerId; tch.px = e.clientX; tch.py = e.clientY; });
+    stage.addEventListener('pointerdown', (e) => { if (!enabled || e.pointerType !== 'touch' || tch.id !== -1 || e.target.closest('#touchUi, #picker')) return; tch.id = e.pointerId; tch.px = e.clientX; tch.py = e.clientY; });
     window.addEventListener('pointermove', (e) => { if (e.pointerId !== tch.id || e.pointerType !== 'touch') return; tch.dx += e.clientX - tch.px; tch.dy += e.clientY - tch.py; tch.px = e.clientX; tch.py = e.clientY; });
     const drop = (e) => { if (e.pointerId === tch.id) tch.id = -1; }; window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
     window.addEventListener('pointerdown', (e) => {

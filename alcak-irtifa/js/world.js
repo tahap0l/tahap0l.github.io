@@ -312,6 +312,8 @@ const World = (() => {
 
   /* Serbest dolaşma: S.free sorti boyunca (etkinlikte de) durur; calm: şu anda düşman, hasar ve cephane sınırı yok */
   const calm = () => !!(S && S.free && active && !Events.on);
+  /* gentle: şu anda hasar da yok. Serbest dolaşmada hasar ayrıca açılabilir; çevrimiçi odada hep kapalıdır */
+  const gentle = () => calm() && (!Save.opt.hurt || Online.on);
   function lend(v) { v = !!v; if (Save.lend === v) return; Save.lend = v; if (active) Player.refit(); }      // satın alınmamış silahlar da takılı gelir
   /* Sorti sürerken tehditsiz dolaşmaya geçiş ve geri dönüş */
   function roam(v) { v = !!v; if (!S || S.free === v) return; S.free = v; if (!active || Events.on) return; Twister.reset(); wake(); }
@@ -369,7 +371,7 @@ const World = (() => {
   }
 
   function award(base, x, y, z, label) {
-    if (calm()) return 0;
+    if (calm()) { Chase.crime(0.3); return 0; }
     S.combo = S.comboT > 0 ? S.combo + 1 : 1;
     S.comboT = 5;
     if (S.combo > S.bestCombo) S.bestCombo = S.combo;
@@ -475,11 +477,11 @@ const World = (() => {
   }
 
   function kill(e, scored) {
-    if (!e.alive) return;
+    if (!e.alive) return; if (e.kind === 'kacak' && Polis.stall(e)) return;
     e.alive = false;
     if (e.site) e.site.used = false;
     const k = e.kind, x = e.x, y = aimY(e), z = e.z, d = playerDist(x, z);
-    if (scored) { award(e.K.pts, x, y + e.r, z, e.K.name); countKill(k); }
+    if (scored && !(e.K.chase && calm())) { award(e.K.pts, x, y + e.r, z, e.K.name); countKill(k); }
     if (k === 'drone' || k === 'fighter') {
       const big = k === 'fighter';
       Fx.explosion(x, y, z, big ? 1.7 : 1.2); Fx.debris(x, y, z, big ? 9 : 6, 26, [0.18, 0.19, 0.21], big ? 1.5 : 1.1);
@@ -501,7 +503,8 @@ const World = (() => {
       Fx.explosion(x, 2, z, 2.1); Fx.debris(x, 2, z, 12, 24, [0.16, 0.17, 0.19], 1.4); Fx.scorch(x, 0, z, 18); Fx.smokeColumn(x, 1.5, z, 13, 1); Sfx.explosion(1.3, d);
     } else if (k === 'gunboat') {
       Fx.explosion(x, 1, z, 2.6); Fx.splash(x, z, 3); Fx.debris(x, 1, z, 12, 26, [0.2, 0.21, 0.24], 1.5); Fx.smokeColumn(x, WATER_Y + 1, z, 9, 1.3); Sfx.explosion(1.4, d);
-    } else if (k === 'takip') { Chase.wreck(e, d);
+    } else if (e.K.chase) { Chase.wreck(e, d);
+    } else if (k === 'polhava') { Polis.downed(e); Fx.explosion(x, y, z, 1.9); Fx.debris(x, y, z, 10, 24, [0.7, 0.72, 0.75], 1.1); Sfx.explosion(1.2, d);
     } else if (k === 'colossus') { Colossus.fall(e);
     } else if (k === 'boss') {
       bossDeath = { t: 0, acc: 0, x: e.x, y: e.y, z: e.z, fx: e.fx, fz: e.fz, yaw: e.yaw };
@@ -551,7 +554,7 @@ const World = (() => {
     if (ark) Sfx.nova(size, d); else Sfx.explosion(size * 0.55, d);
     if (land && y < 6 && Math.abs(x) < HALF && Math.abs(z) < HALF) Fx.scorch(x, 0, z, rad * 0.9);
     if (!ark || size > 1) Fx.debris(x, y + 1, z, Math.round((5 + size * 4) * (ark ? 0.5 : 1)), 18 + size * 6, [0.17, 0.16, 0.145], 0.26 + size * 0.17);
-    if (d < 600) Player.shake(clamp(size * 55 / (d + 40), 0, 1.5));
+    if (d < 600) Player.shake(clamp(size * 55 / (d + 40), 0, 1.5)); if (!GH && S && S.free && dmg > 30) Chase.crime(0.1);
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
       if (!e.alive) continue;
@@ -877,7 +880,8 @@ const World = (() => {
         case 'truck': updTruck(e, dt); break;
         case 'armor': updArmor(e, dt); break;
         case 'gunboat': updGunboat(e, dt); break;
-        case 'takip': Chase.step(e, dt); break;
+        case 'takip': case 'polis': case 'kacak': Chase.step(e, dt); break;
+        case 'polhava': Polis.fly(e, dt); break;
         case 'colossus': Colossus.update(e, dt); break;
         case 'boss': moveBoss(e, dt); break;
         case 'pod': if (!e.parent.alive) { e.alive = false; break; } updGun(e, dt, e.y, 700, 8, false); break;
@@ -1102,7 +1106,7 @@ const World = (() => {
   function playerHit(px, py, pz, r, skip) {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
-      if (!e.alive || e.kind === skip) continue;
+      if (!e.alive || (skip && e.K.chase)) continue;
       const reach = r + e.r + (e.kind === 'boss' ? 50 : e.K.h);
       const dx = e.x - px, dy = e.y - py, dz = e.z - pz;
       if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
@@ -1195,7 +1199,7 @@ const World = (() => {
   return {
     ghost, echo, raze, gale, naval, get ghosted() { return GH; }, init, add, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
     fireBullet, fireRocket, fireMissile, dropBomb, fireShell, fireArrow, arrowRain, zapLine, chain, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, pluck, points, aimY, comboMult, count, bonus,
-    get S() { return S; }, get active() { return active; }, get calm() { return calm(); }, get free() { return !!(S && S.free); }, roam, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
+    get S() { return S; }, get active() { return active; }, get calm() { return calm(); }, get gentle() { return gentle(); }, get free() { return !!(S && S.free); }, roam, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
     get shots() { return shots; }
   };
 })();

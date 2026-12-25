@@ -177,7 +177,7 @@ const Hud3D = (() => {
     cubes.count = dias.count = stalks.count = 0;
     if (race) { for (const c of Race.R.cars) { if (c.off) continue; _c.set(c.hex); _c.setRGB(Math.pow(_c.r, 0.4545), Math.pow(_c.g, 0.4545), Math.pow(_c.b, 0.4545)); pin(c.x, 0, c.z, 0.085, _c, 0, true); } }
     else {
-      const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.kind === 'oyuncu') pin(e.x, Math.max(0, e.y), e.z, 0.1, _c.set(e.col).convertLinearToSRGB(), e.K.air ? 1 : 0, true, true); else if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else if (e.kind === 'takip') pin(e.x, 0, e.z, 0.075, RED, 0, true, true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
+      const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.kind === 'oyuncu') pin(e.x, Math.max(0, e.y), e.z, 0.1, _c.set(e.col).convertLinearToSRGB(), e.K.air ? 1 : 0, true, true); else if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else if (e.K.chase) pin(e.x, 0, e.z, 0.075, [RED, YEL, SKY][Polis.side(e)], 0, true, true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
       if (!loc(BASE.x, 2230, false) && loc(BASE.x, (BASE.z0 + BASE.z1) / 2, true)) put(cubes, LX, 0.05, LZ, 0.08, 0.08, 0.08, SKY); const m = World.S && World.S.mission; if (m && m.marks) for (const t of m.marks) if (t.alive) pin(t.x, t.y + (t.K ? t.K.h * 0.5 : 0), t.z, 0.085, YEL, 1, true, true); for (const q of Events.dots()) pin(q.x, 0, q.z, 0.05, GRN, 1, false);
     }
     let k = 0; if (!race) for (const q of Defter.dots()) if (k < asks.length && loc(q.x, q.z, false)) { const m = asks[k++]; m.visible = true; m.position.set(LX, 0.03 + alt(Math.max(0, q.y)) + Math.sin(T * 2.4 + k) * 0.012, LZ); } for (; k < asks.length; k++) asks[k].visible = false;
@@ -263,7 +263,7 @@ const Hud3D = (() => {
     const m = (side, a) => mat('varying vec2 vU; void main() { vU = uv; vN = nrOf(normal); vec4 mv = mvOf(vec4(position, 1.0)); vV = -mv.xyz; gl_Position = clipOf(mv); }', 'uniform sampler2D uTx; uniform float uA; varying vec2 vU; void main() { vec4 t = texture2D(uTx, vU); float f = abs(normalize(vN).z); float a = t.a * uA * smoothstep(0.02, 0.45, f); gl_FragColor = vec4(t.rgb / max(t.a, 0.01) * a, a); }', { uTx: val(t), uA: val(a) }, { tr: true, side }); t.premultiplyAlpha = false; mesh(cy, m(THREE.BackSide, 0.28), r, 4); mesh(cy, m(THREE.FrontSide, 1), r, 5);
     ptr = mesh(new THREE.ConeGeometry(0.045, 0.1, 4).rotateY(Math.PI / 4), solid(YEL, { sp: 0.6 }), comp, 6); ptr.position.set(0, -0.17, 1.02);
   }
-  function compass(R) { if (!comp) buildCompass(); comp.visible = true; place(comp, W / 2, 34, R, 46); comp.rotation.set(0.24, 0, clamp(-Player.rollDeg / 90, -1, 1) * 0.1); comp.userData.r.rotation.y = -Player.heading * DEG; ptr.rotation.y = T * 1.5; }
+  function compass(R) { if (!comp) buildCompass(); comp.visible = true; place(comp, W / 2, 34 + Ekran.safe.t, R, 46); comp.rotation.set(0.24, 0, clamp(-Player.rollDeg / 90, -1, 1) * 0.1); comp.userData.r.rotation.y = -Player.heading * DEG; ptr.rotation.y = T * 1.5; }
 
   /* ---------------- serbest yazı, levha, ışık ve sıralama tahtası ----------------
      2B tuvaldeki büyük yazıların yerini alır: her karede baştan çağrılır, çağrılmayan gizlenir. Kenarlara doğru içe döner */

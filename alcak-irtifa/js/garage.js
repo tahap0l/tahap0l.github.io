@@ -63,8 +63,8 @@ const Garage = (() => {
     $('condTime').textContent = Weather.label('time'); $('condWx').textContent = Weather.label('weather');
     $('mkPaint').hidden = i !== 1; if (i === 1) { let p = ''; Car.PAINTS.forEach((c, k) => { p += '<button type="button" class="dot' + (k === Save.opt.paint ? ' sel' : '') + '" id="pt-' + k + '" data-i="' + k + '" aria-label="Boya ' + (k + 1) + '" aria-pressed="' + (k === Save.opt.paint) + '" style="--c:#' + c.toString(16).padStart(6, '0') + '"></button>'; }); $('mkPaint').innerHTML = p; }
   }
-  /* Dar ekranda seçim, sol sütunun kaydırılan bölümüne taşınır */
-  function dock() { const m = $('garage'), small = window.matchMedia('(max-width: 1180px)').matches, to = small ? $('hangarScroll') : $('hangarMid'); if (m.parentNode !== to) to.insertBefore(m, to.firstChild); }
+  /* Dar ekranda seçim sol sütunun kaydırılan bölümüne, yatık telefonda sağ sütunun başına taşınır */
+  function dock() { const m = $('garage'), small = window.matchMedia('(max-width: 1180px)').matches, flat = window.matchMedia('(max-width: 900px) and (orientation: landscape), (max-height: 520px) and (orientation: landscape)').matches, to = flat ? $('hangarRight') : small ? $('hangarScroll') : $('hangarMid'); if (m.parentNode !== to) to.insertBefore(m, to.firstChild); }
   function init() {
     const keep = (id) => { render(); UI.focusOn(id); };
     $('mkList').addEventListener('click', (e) => { const b = e.target.closest('.mk'); if (!b) return; Sfx.init(); Sfx.ui(); const i = Number(b.dataset.i); pick(i); UI.focusOn('mk-' + i); });

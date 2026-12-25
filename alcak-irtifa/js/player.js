@@ -95,7 +95,7 @@ const Player = (() => {
   function shake(k) { shakeAmt = Math.min(2, Math.max(shakeAmt, k)); Ffb.jolt(k); }
 
   function damage(dmg, sx, sy, sz) {
-    if (!P.alive || P.inv > 0 || !(dmg > 0) || Events.noDamage() || World.calm) return; dmg *= Events.soft(); if (P.safeDeep && sy > WATER_Y - 1) return; if (P.form) dmg *= Forms.impl[P.form].armor || 1; if (P.auto) dmg *= 0.35;                    // otomatik inişte uçak düz ve yavaş uçar: haksız ölüm olmasın
+    if (!P.alive || P.inv > 0 || !(dmg > 0) || Events.noDamage() || World.gentle) return; dmg *= Events.soft(); if (P.safeDeep && sy > WATER_Y - 1) return; if (P.form) dmg *= Forms.impl[P.form].armor || 1; if (P.auto) dmg *= 0.35;                    // otomatik inişte uçak düz ve yavaş uçar: haksız ölüm olmasın
     P.hp -= dmg; sinceHit = 0; P.hurtFlash = 1;
     shake(0.45);
     const dx = sx - pos.x, dz = sz - pos.z;
@@ -125,7 +125,7 @@ const Player = (() => {
     Sfx.crash(); shake(1.6);
     if (b) World.hurtBuilding(b, 180);
     if (e) World.hurt(e, 220);
-    const soft = World.calm; if (!soft) { P.hp -= Math.max(38, P.maxHp * 0.42); sinceHit = 0; P.hurtFlash = 1; if (P.hp <= 0) { die(); return; } }
+    const soft = World.gentle; if (!soft) { P.hp -= Math.max(38, P.maxHp * 0.42); sinceHit = 0; P.hurtFlash = 1; if (P.hp <= 0) { die(); return; } }
     /* kurtarma: aynı yönde, güvenli irtifada devam */
     const hdg = Math.atan2(-fwd.x, -fwd.z);
     pos.y = Math.max(City.maxRoofAround(pos.x, pos.z, 220) + 70, 150);
@@ -550,7 +550,7 @@ const Player = (() => {
   }
   /* Serbest dolaşma: gövde, yakıt ve cephane hep dolu */
   function plenty() {
-    P.hp = P.maxHp; P.fuel = P.tank; P.rk = P.rkMax; P.ms = P.msMax; P.bm = P.bmMax; const F = P.form && Forms.impl[P.form], s = F && F.S; if (!s) return;
+    if (World.gentle) P.hp = P.maxHp; P.fuel = P.tank; P.rk = P.rkMax; P.ms = P.msMax; P.bm = P.bmMax; const F = P.form && Forms.impl[P.form], s = F && F.S; if (!s) return;
     if (P.form === 4) s.torp = F.slots[2]()[1]; else if (P.form === 5) s.torp = F.slot0()[1]; else if (P.form === 7) s.heat = 1; else if (P.form === 10) s.cdR = s.cdM = s.cdB = 0; else if (s.en !== undefined) s.en = 1;
   }
   function relaunch() { loadout(); if (P.form) { P.phase = 'drive'; P.inv = 2; P.invHit = false; } else lineUp(); }

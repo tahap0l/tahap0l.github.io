@@ -1,5 +1,6 @@
 'use strict';
-/* Takip: şehirde olay çıkaran arabanın peşine Sürü'nün şoförsüz takipçileri düşer. Yol ağında kovalama, önünü kesme, barikat, kıstırma.
+/* Takip: sortide şehirde olay çıkaran arabanın peşine Sürü'nün şoförsüz takipçileri, serbest dolaşmada hangi makinede olursan ol polis düşer.
+   Yol ağında kovalama, önünü kesme, barikat, kıstırma. Kaçak araçlar ve destek ekipleri de aynı sürüş modelini kullanır (c.ai kararlarını verir).
    Görüş hüzmeleri binalarda kesilir: gözden kaybolan izini kaybettirir, görünmeden başka makineye dönüşen tanınmaz */
 
 const Chase = (() => {
@@ -7,22 +8,24 @@ const Chase = (() => {
   const S = { on: false, ev: false, heat: 0, lv: 0, seen: false, grace: 0, lost: 0, need: 9, t: 0, gap: 0, near: 1e9, bust: 0, form: 1, downs: 0, blk: 0, ping: 0, pop: 0, lx: 0, lz: 0, lvx: 0, lvz: 0, cb: null };
   const L = [], rnd = (a, b) => a + Math.random() * (b - a), at = (k) => -HALF + k * PITCH, line = (u) => clamp(Math.round((u + HALF) / PITCH), 0, N), wrap = (a) => Forms.wrap(a);
   const inCity = (x, z, m) => Math.abs(x) < HALF + (m || 12) && Math.abs(z) < HALF + (m || 12);
-  const all = () => { L.length = 0; for (const e of World.ents) if (e.alive && e.kind === 'takip') L.push(e); return L; };
+  const all = () => { L.length = 0; for (const e of World.ents) if (e.alive && e.K.chase && e.c) L.push(e); return L; };
+  const HEAVY = { 2: 1, 3: 1, 6: 1, 10: 1 }, cops = () => World.calm;
 
   /* ---------------- alarm ---------------- */
   /* Arabayla çıkarılan olay: k kadar kızışır, 1'e varınca takip başlar */
   function crime(k) {
-    const P = Player; if (!World.active || Events.on || !P.alive || P.safe || P.form !== 1 || !inCity(P.x, P.z) || (World.S && World.S.quiet)) return;
+    const P = Player, pol = cops(); if (!World.active || Events.on || !P.alive || !inCity(P.x, P.z, pol ? 60 : 0)) return; if (pol) { if (P.zone || P.auto || !(k = Polis.offence(k))) return; } else if (P.safe || P.form !== 1 || (World.S && World.S.quiet)) return;
     S.heat = Math.min(5.95, S.heat + k * (S.on ? 0.55 : 1)); if (!S.on && S.heat >= 1) start(1);
   }
   function start(lv, ev) {
     Object.assign(S, { on: true, ev: !!ev, lv, heat: Math.max(S.heat, lv), seen: false, grace: 0, lost: 0, need: 8 + lv * 1.6, t: 0, gap: 0, near: 1e9, bust: 0, form: Player.form, downs: 0, blk: 12, ping: 0, pop: 0, lx: Player.x, lz: Player.z, lvx: 0, lvz: 0, hush: 0, ro: 0 });
-    if (!ev) { Hud.banner('TAKİP BAŞLADI', 'Görüşlerinden çık ya da görünmeden dönüş', 'warn'); Sfx.threat(); Pads.rumble(0.4, 0.4, 260); }
+    if (!ev) { const pol = cops(); if (pol) Polis.begin(); Hud.banner(pol ? 'POLİS PEŞİNDE' : 'TAKİP BAŞLADI', pol && Polis.FLY[P0().form] ? 'Binaların arasına gir ya da uzaklaş' : 'Görüşlerinden çık ya da görünmeden dönüş', 'warn'); Sfx.threat(); Pads.rumble(0.4, 0.4, 260); }
   }
+  const P0 = () => Player;
   /* Kaçtı: gözden kayboldu ya da kılık değiştirdi */
   function escape(form) {
     const lv = S.lv, p = Math.round(150 * lv * (form ? 1.6 : 1) / 10) * 10; World.bonus(p); Sfx.mission(); Pads.rumble(0.3, 0.3, 200); if (S.cb) S.cb('escape', lv);
-    Hud.banner(form ? 'TANINMADIN' : 'İZİNİ KAYBETTİRDİN', (form ? 'Kılık değiştirmek işe yaradı · +' : 'Takip bitti · +') + fmtNum(p) + ' puan', 'good'); for (const e of all()) { e.c.mode = 'leave'; e.c.goal = null; }
+    Hud.banner(form ? 'TANINMADIN' : 'İZİNİ KAYBETTİRDİN', (form ? 'Kılık değiştirmek işe yaradı · +' : 'Takip bitti · +') + fmtNum(p) + ' puan', 'good'); for (const e of all()) { e.c.mode = 'leave'; e.c.goal = null; } Polis.S.quiet = 8;
     if (S.ev) { S.lost = 0; S.need = 8 + lv * 1.6; S.gap = 3.5; S.hush = 3.5; } else { S.on = false; S.heat = 0; S.lv = 0; Sfx.rival(0); }
   }
   function stop() { if (S.on) Sfx.rival(0); S.on = S.ev = false; S.heat = S.lv = S.bust = 0; S.seen = false; S.cb = null; }
@@ -37,9 +40,10 @@ const Chase = (() => {
     }
     return best;
   }
-  function add(x, z, yaw, v, mode) {
-    const e = World.add('takip', x, City.floorAt(x, z), z, { yaw, vx: -Math.sin(yaw) * v, vz: -Math.cos(yaw) * v }); e.maxHp = e.hp = 90;
-    e.c = { mode: mode || 'chase', role: 0, st: 0, vt: v, w: 0, stun: 0, see: false, d: Math.hypot(x - Player.x, z - Player.z), lt: rnd(0, 0.1), lat: 0, side: Math.random() < 0.5 ? -1 : 1, off: rnd(-1, 1), stuck: 0, rev: 0, goal: null, sweep: rnd(0, 6), pit: 0, rol: 0, wh: 0, br: 0, a: 0, slip: 0, near: 1e9, nm: 0, dt: 0, wt: 0, min: 1e9, sk: [{ on: false }, { on: false }], fan: new Float32Array(RAYS), eye: 0, jam: 0 };
+  /* kind: takip, polis ya da kacak; name, col: trafik kalıbı ve boyası (takipçinin kendi gövdesi vardır) */
+  function add(x, z, yaw, v, mode, kind, name, col) {
+    if (!kind) kind = cops() ? 'polis' : 'takip'; if (kind === 'polis' && !name) name = Math.random() < 0.64 ? 'polis' : 'polisS'; const e = World.add(kind, x, City.floorAt(x, z), z, { yaw, vx: -Math.sin(yaw) * v, vz: -Math.cos(yaw) * v }); e.maxHp = e.hp = kind === 'takip' ? 90 : name === 'polisS' ? 170 : 130;
+    e.c = { mode: mode || 'chase', role: 0, st: 0, vt: v, w: 0, stun: 0, see: false, d: Math.hypot(x - Player.x, z - Player.z), lt: rnd(0, 0.1), lat: 0, side: Math.random() < 0.5 ? -1 : 1, off: rnd(-1, 1), stuck: 0, rev: 0, goal: null, sweep: rnd(0, 6), pit: 0, rol: 0, wh: 0, br: 0, a: 0, slip: 0, near: 1e9, nm: 0, dt: 0, wt: 0, min: 1e9, sk: [{ on: false }, { on: false }], fan: new Float32Array(RAYS), eye: 0, jam: 0 }; if (kind !== 'takip') e.c.car = Traffic.prop(name, col);
     L.push(e); return e;
   }
   function call(ahead) { const p = spot(ahead ? 150 : 105, ahead ? 330 : 250, ahead); if (!p) return null; const dx = Player.x - p.x, dz = Player.z - p.z, yaw = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? -Math.PI / 2 : Math.PI / 2) : (dz > 0 ? Math.PI : 0); return add(p.x, p.z, yaw, 15); }
@@ -68,7 +72,7 @@ const Chase = (() => {
   const OB = []; for (let i = 0; i < 14; i++) OB.push([0, 0, 0]);
   function dodge(e, c, ux, uz, v, road) {
     const rx = -uz, rz = ux, reach = 11 + v * 1.05; let n = 0; const push = (o, hw, hl, ov, yaw) => { if (n >= 14) return; const dx = o.x - e.x, dz = o.z - e.z, f = dx * ux + dz * uz, s = dx * rx + dz * rz; if (f < 1.5 || f > reach || Math.abs(s) > 11 || v - ov < 1.5) return; const al = Math.abs(Math.sin(yaw) * ux + Math.cos(yaw) * uz), q = OB[n++]; q[0] = s; q[1] = hl + (hw - hl) * al; q[2] = Math.max(0.05, (f - 4) / (v - ov)); };
-    Traffic.near(e.x + ux * reach * 0.5, e.z + uz * reach * 0.5, reach * 0.6, (o) => { if (o.y < 3) push(o, o.t.hw, o.t.hl, o.st === 'drive' ? -(Math.sin(o.yaw) * ux + Math.cos(o.yaw) * uz) * o.v : 0, o.yaw); }); for (const o of L) if (o !== e) push(o, HW, HL, o.vx * ux + o.vz * uz, o.yaw);
+    Traffic.near(e.x + ux * reach * 0.5, e.z + uz * reach * 0.5, reach * 0.6, (o) => { if (o.y < 3) push(o, o.t.hw, o.t.hl, o.st === 'drive' ? -(Math.sin(o.yaw) * ux + Math.cos(o.yaw) * uz) * o.v : 0, o.yaw); }); for (const o of L) if (o !== e) push(o, HW, HL, o.vx * ux + o.vz * uz, o.yaw); if (c.ai && e.kind === 'polis' && Player.agl < 4) push(Player, 1.1, 2.5, Player.vx * ux + Player.vz * uz, Math.atan2(-Player.fx, -Player.fz));
     let best = 0, bc = 1e9; for (let s = -7; s <= 7; s++) { let q = Math.abs(s - c.lat) * 0.3 + Math.abs(s - c.off) * 0.2 + (road !== null && Math.abs(road + s) > 7.4 ? 7 : 0); for (let k = 0; k < n; k++) { const o = OB[k], ov = o[1] + HW + 0.4 - Math.abs(o[0] - s); if (ov > 0) q += 8 / (o[2] + 0.3) * Math.min(1, ov); } if (q < bc) { bc = q; best = s; } } return best;
   }
 
@@ -92,7 +96,7 @@ const Chase = (() => {
     if (d > 13) { if (S.seen || S.lost < 1.2) { if (d > 190 || f < -0.35) return false; } else if (d > 80 || f < Math.cos(FOV)) return false; } return !City.segmentHit(e.x, e.y + 1.5, e.z, P.x, P.y + 0.7, P.z);
   }
   function think(e, c, dt) {
-    const P = Player, v = Math.hypot(e.vx, e.vz), V = 40 + S.lv * 4 + clamp((c.d - 60) * 0.12, 0, 12), hold = S.ev && Events.E.phase !== 'run'; c.stun = Math.max(0, c.stun - dt); c.nm = Math.max(0, c.nm - dt);
+    if (c.ai) { c.ai(e, c, dt); c.see = false; return; } const P = Player, v = Math.hypot(e.vx, e.vz), V = 40 + S.lv * 4 + clamp((c.d - 60) * 0.12, 0, 12), hold = S.ev && Events.E.phase !== 'run'; c.stun = Math.max(0, c.stun - dt); c.nm = Math.max(0, c.nm - dt);
     c.lt -= dt; if (c.lt <= 0) { c.lt = 0.1; c.see = S.on && look(e, c); } const hot = S.on && (S.seen || S.lost < 2.2) && c.mode !== 'leave';
     c.sweep += dt; c.eye = damp(c.eye, hot ? clamp(wrap(Math.atan2(-(P.x - e.x), -(P.z - e.z)) - e.yaw), -1.2, 1.2) : Math.sin(c.sweep * 1.5) * 0.75, hot ? 9 : 4, dt);
     if (hold) { c.st = 0; c.vt = 0; return; }
@@ -100,7 +104,7 @@ const Chase = (() => {
     if (c.rev > 0) { c.rev -= dt; c.vt = -8; c.st = -0.5 * c.side; return; }
     if (c.mode === 'leave') { if (!c.goal || Math.hypot(c.goal.x - e.x, c.goal.z - e.z) < 20) c.goal = far(e, 300); nav(e, c, c.goal.x, c.goal.z, 20, false, dt); return; }
     if (hot) {
-      const sp = Math.hypot(P.vx, P.vz), age = S.lost, X = S.lx + S.lvx * Math.min(age, 1.6), Z = S.lz + S.lvz * Math.min(age, 1.6), d = Math.hypot(X - e.x, Z - e.z), clear = d < 170 && open(e, X, Z, d); c.goal = null;
+      const sp = Math.hypot(P.vx, P.vz), age = S.lost, X = S.lx + S.lvx * Math.min(age, 1.6), Z = S.lz + S.lvz * Math.min(age, 1.6), d = Math.hypot(X - e.x, Z - e.z), clear = d < 170 && open(e, X, Z, d); c.goal = null; if (clear && HEAVY[P.form] && d < 30) { c.st = 0; c.vt = d < 17 ? -9 : 0; return; } if (clear && cops() && P.form === 1 && d < 40 && (sp < 6 || (sp < 17 && Car.S.thr < 0.15))) { const q = d - 6.4 - (c.role % 3) * 0.5, w = sp < 2 ? 0 : sp * 0.85; if (q <= 0) { c.st = 0; c.vt = Math.max(0, w - 2); return; } nav(e, c, X, Z, clamp(q * 0.95 + w, 1.5, 20), true, dt); return; }
       if (clear) {
         const pf = sp > 5, ux = pf ? P.vx / sp : P.fx, uz = pf ? P.vz / sp : P.fz, tl = clamp(d / (v + 12), 0, 1.0), rx = -uz, rz = ux; let tx = X + S.lvx * tl, tz = Z + S.lvz * tl, vt = sp + clamp((d - 3) * 0.5, 2.5, 18); const f = (e.x - P.x) * ux + (e.z - P.z) * uz;
         if (c.role === 1 || c.role === 2) { const s = c.role === 1 ? 1 : -1; c.ram = Math.abs(f - 1) < 3.5 && d < 7 ? (c.ram || 0) + dt : 0; if (sp > 9 && c.ram < 0.5) { tx += rx * s * 3.1 + ux * 3; tz += rz * s * 3.1 + uz * 3; vt = sp + clamp((2 - f) * 0.8, -5, 15); } }
@@ -114,7 +118,7 @@ const Chase = (() => {
   /* arada aracın geçebileceği açıklık var mı */
   function open(e, x, z, d) { if (d < 9) return true; const c = e.c; if ((c.ot = (c.ot || 0) - 1) > 0) return c.op; c.ot = 5; const ox = -(z - e.z) / d * 1.35, oz = (x - e.x) / d * 1.35; return (c.op = !City.segmentHit(e.x + ox, 0.9, e.z + oz, x + ox, 0.9, z + oz) && !City.segmentHit(e.x - ox, 0.9, e.z - oz, x - ox, 0.9, z - oz)); }
   /* Trafik sireni duyunca kenara çekilir */
-  const siren = (x, z) => { for (const e of L) if (e.alive && e.c.mode === 'chase') { const dx = x - e.x, dz = z - e.z, d2 = dx * dx + dz * dz; if (d2 < 900 || (d2 < 7000 && dx * e.vx + dz * e.vz > 0)) return true; } return false; };
+  const siren = (x, z) => { for (const e of L) if (e.alive && e.c.mode === 'chase' && !e.c.ai) { const dx = x - e.x, dz = z - e.z, d2 = dx * dx + dz * dz; if (d2 < 900 || (d2 < 7000 && dx * e.vx + dz * e.vz > 0)) return true; } return false; };
   const around = (x, z, r) => { const a = rnd(0, TAU), d = rnd(0.35, 1) * r; return { x: at(line(clamp(x + Math.cos(a) * d, -HALF, HALF))), z: at(line(clamp(z + Math.sin(a) * d, -HALF, HALF))) }; };
   const far = (e, d) => { const dx = e.x - Player.x, dz = e.z - Player.z, l = Math.hypot(dx, dz) || 1; return around(clamp(e.x + dx / l * d, -HALF, HALF), clamp(e.z + dz / l * d, -HALF, HALF), 130); };
 
@@ -139,11 +143,11 @@ const Chase = (() => {
     for (const o of L) { if (o === e || !o.alive) continue; for (const p of [-1.35, 1.35]) for (const q of [-1.35, 1.35]) { const ax = e.x + Math.sin(e.yaw) * p, az = e.z + Math.cos(e.yaw) * p, dx = ax - o.x - Math.sin(o.yaw) * q, dz = az - o.z - Math.cos(o.yaw) * q, d = Math.hypot(dx, dz); if (d > 2.1 || d < 1e-3) continue; const nx = dx / d, nz = dz / d, k = (2.1 - d) * 0.25; e.x += nx * k; e.z += nz * k; o.x -= nx * k; o.z -= nz * k; const vn = -((e.vx - o.vx) * nx + (e.vz - o.vz) * nz); if (vn > 0.5) { knock(e, c, nx, nz, ax, az, vn * 0.5); knock(o, o.c, -nx, -nz, ax, az, vn * 0.5); if (vn > 6) crash(e, c, vn * 0.6, ax, az, false); if (!e.alive) return; } } }
     /* sıkışınca geri çık; uzakta ve görünmüyorsa yerini değiştir */
     if (c.mode !== 'block' && c.vt > 4 && sp < 1.4 && c.stun <= 0 && c.d > 6) { c.stuck += dt; if (c.stuck > 0.8) { c.stuck = 0; c.rev = 1.0; c.side = Math.sign(c.st) || c.side; c.jam++; } } else c.stuck = Math.max(0, c.stuck - dt * 0.5); if (sp > 9) c.jam = 0;
-    if (c.mode !== 'block' && (c.d > 430 || (c.jam > 2 && c.d > 60))) { const p = c.mode === 'leave' ? null : spot(110, 260, c.role > 2); if (p) { e.x = p.x; e.z = p.z; e.vx = e.vz = 0; c.jam = 0; c.goal = null; const dx = Player.x - p.x, dz = Player.z - p.z; e.yaw = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? -Math.PI / 2 : Math.PI / 2) : (dz > 0 ? Math.PI : 0); } else if (c.mode === 'leave') e.alive = false; }
+    if (c.mode !== 'block' && !c.own && (c.d > 430 || (c.jam > 2 && c.d > 60))) { const p = c.mode === 'leave' ? null : spot(110, 260, c.role > 2); if (p) { e.x = p.x; e.z = p.z; e.vx = e.vz = 0; c.jam = 0; c.goal = null; const dx = Player.x - p.x, dz = Player.z - p.z; e.yaw = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? -Math.PI / 2 : Math.PI / 2) : (dz > 0 ? Math.PI : 0); } else if (c.mode === 'leave') e.alive = false; }
     if (c.mode === 'leave' && c.d > 150) { const m = Gfx.camera.matrixWorld.elements, dx = e.x - m[12], dz = e.z - m[14]; if (-(m[8] * dx + m[10] * dz) < 0 || City.segmentHit(m[12], m[13], m[14], e.x, 1.4, e.z)) e.alive = false; }
     trail(e, c, dt, sp);
     /* kıl payı sıyırma */
-    if (S.on && S.seen && Player.form === 1 && c.nm <= 0) { const rs = Math.hypot(e.vx - Player.vx, e.vz - Player.vz); if (c.d < 3.6 && rs > 13) c.pass = 0.35; if (c.pass > 0) { c.pass -= dt; if (c.hit) { c.pass = 0; c.nm = 2; } else if (c.pass <= 0) { c.nm = 4; Hud.popup(Player.x, Player.y + 2.2, Player.z, '+60', 'KIL PAYI'); World.points(60); if (S.cb) S.cb('miss', 0); } } } c.hit = false;
+    if (S.on && S.seen && Player.form === 1 && c.nm <= 0 && !c.ai) { const rs = Math.hypot(e.vx - Player.vx, e.vz - Player.vz); if (c.d < 3.6 && rs > 13) c.pass = 0.35; if (c.pass > 0) { c.pass -= dt; if (c.hit) { c.pass = 0; c.nm = 2; } else if (c.pass <= 0) { c.nm = 4; Hud.popup(Player.x, Player.y + 2.2, Player.z, '+60', 'KIL PAYI'); World.points(60); if (S.cb) S.cb('miss', 0); } } } c.hit = false;
   }
   function trail(e, c, dt, sp) {
     const m = Gfx.camera.position, d2 = (e.x - m.x) ** 2 + (e.z - m.z) ** 2; if (d2 > 26000) { c.sk[0].on = c.sk[1].on = false; return; } const sl = c.slip > 1.6 && sp > 5 ? clamp(c.slip / 5, 0.25, 1) : c.a < -8 && sp > 12 ? 0.35 : c.a > 8 && sp < 9 && sp > 0.6 ? 0.4 : 0;
@@ -160,38 +164,38 @@ const Chase = (() => {
   }
   function bump(x, y, z, yaw, hw, hl, m, cb) {
     for (const e of World.ents) {
-      if (!e.alive || e.kind !== 'takip' || e.lift > 0) continue; const dx = x - e.x, dz = z - e.z, rr = hl + HL + 1; if (dx * dx + dz * dz > rr * rr || y - e.y > 2 || e.y - y > 1.4) continue; const h = sat(x, z, yaw, hw, hl, e); if (!h) continue; const c = e.c, nx = h.nx, nz = h.nz, px = h.px, pz = h.pz, d = Math.min(h.d, 0.5), sh = M / (m + M), vi = cb(nx, nz, px, pz, d * 0.5, e.vx, e.vz, sh);
+      if (!e.alive || !e.K.chase || !e.c || e.lift > 0) continue; const dx = x - e.x, dz = z - e.z, rr = hl + HL + 1; if (dx * dx + dz * dz > rr * rr || y - e.y > 2 || e.y - y > 1.4) continue; const h = sat(x, z, yaw, hw, hl, e); if (!h) continue; const c = e.c, nx = h.nx, nz = h.nz, px = h.px, pz = h.pz, d = Math.min(h.d, 0.5), sh = M / (m + M), vi = cb(nx, nz, px, pz, d * 0.5, e.vx, e.vz, sh);
       e.x -= nx * d * 0.5; e.z -= nz * d * 0.5; c.hit = true; if (!(vi > 0)) continue; knock(e, c, -nx, -nz, px, pz, vi * m / (m + M)); if (c.mode === 'block') c.mode = 'chase'; if (vi < 1.2) continue;
       Sfx.thud(clamp(vi / 15, 0.15, 1)); Player.shake(clamp(vi / 20, 0.05, 0.9)); Pads.rumble(clamp(vi / 12, 0.2, 1), 0.6, 160); Ffb.hit(clamp(vi / 14, 0.15, 1), nx * Player.right.x + nz * Player.right.z); Fx.sparks(px, y, pz, 4 + Math.min(14, vi), false);
-      if (vi > 4) { Player.damage((vi - 4) * 0.8, px, y, pz); e.hp -= (vi - 3) * 3.4; e.flash = 0.07; if (vi > 7) Fx.debris(px, y + 0.3, pz, 5, 9, [0.14, 0.14, 0.15], 0.3); if (e.hp <= 0) World.kill(e, true); }
+      if (vi > 4) { Player.damage((vi - 4) * 0.8, px, y, pz); e.hp -= (vi - 3) * (e.kind === 'kacak' ? 4.6 : 3.4); e.flash = 0.07; if (vi > 7) Fx.debris(px, y + 0.3, pz, 5, 9, [0.14, 0.14, 0.15], 0.3); if (e.hp <= 0) World.kill(e, true); }
     }
   }
   /* Saf dışı kalan takipçi: patlar, enkazı trafiğe karışır */
   function wreck(e, d) {
-    const c = e.c; Fx.explosion(e.x, e.y + 1, e.z, 1.7); Fx.debris(e.x, e.y + 1, e.z, 9, 18, [0.07, 0.07, 0.08], 0.7); Sfx.explosion(1.1, d); if (City.isLand(e.x, e.z)) { Fx.scorch(e.x, 0, e.z, 12); Traffic.hulk(e.x, e.y, e.z, e.yaw, e.vx, e.vz, c ? c.w : 0); }
-    if (!S.on) return; S.downs++; S.gap = Math.max(S.gap, 4.5 - S.lv * 0.5); if (S.cb) S.cb('down', c && c.wall > 0 ? 1 : 0); if (!S.ev) S.heat = Math.min(5.95, S.heat + 0.18);
+    if (e.kind === 'kacak') Polis.blown(e); const c = e.c; Fx.explosion(e.x, e.y + 1, e.z, 1.7); Fx.debris(e.x, e.y + 1, e.z, 9, 18, [0.07, 0.07, 0.08], 0.7); Sfx.explosion(1.1, d); if (City.isLand(e.x, e.z)) { Fx.scorch(e.x, 0, e.z, 12); Traffic.hulk(e.x, e.y, e.z, e.yaw, e.vx, e.vz, c ? c.w : 0, c && c.car ? c.car.t.base || c.car.t.name : ''); }
+    if (!S.on || (c && c.ai)) return; S.downs++; S.gap = Math.max(S.gap, 4.5 - S.lv * 0.5); if (S.cb) S.cb('down', c && c.wall > 0 ? 1 : 0); if (!S.ev) S.heat = Math.min(5.95, S.heat + 0.18);
   }
 
   /* ---------------- yönetim ---------------- */
   function update(dt) {
     if (!World.S || dt <= 0) return; all(); const P = Player; if (!S.on) { S.heat = Math.max(0, S.heat - dt * 0.022); if (!L.length) return; }
-    let see = false, near = 1e9, nb = null, n = 0, box = 0; for (const e of L) { const c = e.c; if (c.wall > 0) c.wall -= dt; if (c.see) see = true; if (c.mode === 'leave') continue; n++; if (c.d < near) { near = c.d; nb = e; } if (c.d < 8.5) box++; } S.near = near; sound(dt, nb, near); if (!S.on) return;
+    let see = cops() && Polis.eye, near = 1e9, nb = null, n = 0, box = 0, ring = 0; for (const e of L) { const c = e.c; if (c.ai) { if (e.kind === 'kacak' && c.d < near) { near = c.d; nb = e; } continue; } if (c.wall > 0) c.wall -= dt; if (c.see) see = true; if (c.mode === 'leave') continue; n++; if (c.d < near) { near = c.d; nb = e; } if (c.d < 8.5) box++; if (c.d < 38 && c.see) ring++; } S.near = near; sound(dt, nb, near); if (!S.on) return;
     S.t += dt; S.hush = Math.max(0, (S.hush || 0) - dt); if (!P.alive) { if (!S.ev) { for (const e of L) e.c.mode = 'leave'; stop(); } return; }
     if (S.ev && Events.E.phase !== 'run') return;
     /* görüş ve arama */
     if (see) { if (!S.seen && S.lost > 2.2) { Hud.banner('GÖRÜLDÜN', '', 'warn'); Sfx.threat(); } S.seen = true; S.grace = 0.45; S.lost = 0; S.lx = P.x; S.lz = P.z; S.lvx = P.vx; S.lvz = P.vz; } else { S.grace -= dt; if (S.grace <= 0) { S.seen = false; if (S.hush <= 0 && (n || S.t > 6)) S.lost += dt; } }
     if (P.form !== S.form) { const f = P.form; S.form = f; if (!S.seen && S.lost > 0.4 && !S.ev) { escape(true); return; } }
     if (S.lost > S.need) { escape(false); return; }
-    if (!S.ev) { if (S.seen) S.heat = Math.min(5.95, S.heat + dt * 0.011); const lv = clamp(Math.floor(S.heat), 1, 5); if (lv > S.lv) { S.lv = lv; S.need = 8 + lv * 1.6; Hud.banner('TAKİP SEVİYESİ ' + lv, lv > 3 ? 'Barikat kuruyorlar' : 'Yeni takipçiler geliyor', 'warn'); Sfx.threat(); } }
+    if (!S.ev) { if (S.seen) S.heat = Math.min(5.95, S.heat + dt * 0.011); const lv = clamp(Math.floor(S.heat), 1, 5); if (lv > S.lv) { S.lv = lv; S.need = 8 + lv * 1.6; Hud.banner('TAKİP SEVİYESİ ' + lv, lv > 3 ? 'Barikat kuruyorlar' : cops() ? (lv > 2 ? 'Helikopter çağırdılar' : 'Yeni ekipler geliyor') : 'Yeni takipçiler geliyor', 'warn'); Sfx.threat(); } }
     /* sıra: yakından uzağa; ilk üçü sıkıştırır, ötekiler önünü keser */
-    const o = L.filter(e => e.c.mode !== 'leave').sort((a, b) => a.c.d - b.c.d); for (let i = 0; i < o.length; i++) if (o[i].c.role !== i && (S.ro = (S.ro || 0) - dt) <= 0) { o[i].c.role = i; S.ro = 0.4; }
-    S.gap -= dt; S.blk -= dt; if (S.gap <= 0 && n < Math.min(MAX, CROWD[S.lv]) && P.y < 60 && inCity(P.x, P.z, 160)) { if (S.lv > 3 && S.blk <= 0 && S.seen && n < MAX - 1 && block()) S.blk = 26; else call(n > 1 && Math.random() < 0.6); S.gap = 1.3; }
+    const o = L.filter(e => e.c.mode !== 'leave' && !e.c.ai).sort((a, b) => a.c.d - b.c.d); for (let i = 0; i < o.length; i++) if (o[i].c.role !== i && (S.ro = (S.ro || 0) - dt) <= 0) { o[i].c.role = i; S.ro = 0.4; }
+    S.gap -= dt; S.blk -= dt; if (S.gap <= 0 && n < Math.min(Gfx.small ? 4 : MAX, CROWD[S.lv]) && P.y < 60 && inCity(P.x, P.z, 160)) { if (S.lv > 3 && S.blk <= 0 && S.seen && n < MAX - 1 && block()) S.blk = 26; else call(n > 1 && Math.random() < 0.6); S.gap = 1.3; }
     /* kıstırma */
-    const slow = P.form === 1 && P.speed < 4.5 && box > 0; S.bust = clamp(S.bust + (slow ? dt * [0, 0.2, 0.31, 0.4][Math.min(3, box)] : -dt * 0.8), 0, 1); if (S.bust >= 1) { S.bust = 0; if (S.cb) S.cb('bust', 0); else { Gfx.flash(P.x, P.y + 1, P.z, 90, 0.5, 0xff5030); P.damage(26, P.x, P.y, P.z); P.shake(1); Sfx.thud(1); Hud.banner('KISTIRILDIN', 'Durma, aralarından sıyrıl', 'warn'); } }
+    const big = HEAVY[P.form] && cops() && P.speed < 2.5 && ring > 2, slow = (P.form === 1 && P.speed < 4.5 && box > 0) || big; S.bust = clamp(S.bust + (slow ? dt * (big ? 0.12 : [0, 0.2, 0.31, 0.4][Math.min(3, box)]) : -dt * 0.8), 0, 1); if (S.bust >= 1) { S.bust = 0; if (S.cb) S.cb('bust', 0); else if (cops()) { Polis.caught(); return; } else { Gfx.flash(P.x, P.y + 1, P.z, 90, 0.5, 0xff5030); P.damage(26, P.x, P.y, P.z); P.shake(1); Sfx.thud(1); Hud.banner('KISTIRILDIN', 'Durma, aralarından sıyrıl', 'warn'); } }
   }
   function sound(dt, e, d) {
     if (Race.R.on) return; if (!e || d > 95) { if (S.snd) { S.snd = false; Sfx.rival(0); } } else { S.snd = true; const m = Gfx.camera.matrixWorldInverse, v = Math.abs(e.c.vf || 0), x = m.elements[0] * e.x + m.elements[4] * e.y + m.elements[8] * e.z + m.elements[12]; Sfx.rival(Math.pow(1 - d / 95, 2), clamp(0.3 + (v / 14 % 1) * 0.6 + Math.min(6, 1 + Math.floor(v / 14)) * 0.02, 0.25, 1), clamp(x / Math.max(8, d), -1, 1), 'car'); }
-    if (!S.on || !e) return; S.ping -= dt; if (S.ping <= 0 && d < 260) { S.ping = S.seen ? 0.62 : 1.35; Sfx.scan(Math.pow(clamp(1 - d / 260, 0, 1), 1.4), S.seen); }
+    if (!S.on || !e || cops()) return; S.ping -= dt; if (S.ping <= 0 && d < 260) { S.ping = S.seen ? 0.62 : 1.35; Sfx.scan(Math.pow(clamp(1 - d / 260, 0, 1), 1.4), S.seen); }
   }
 
   /* ---------------- çizim ---------------- */
@@ -217,14 +221,14 @@ const Chase = (() => {
   function draw(time) {
     if (!grp) { if (!S.on && !L.length) return; build(); } all(); grp.visible = L.length > 0; if (!L.length) return; const cam = Gfx.camera.position, night = Sky.st.night > 0.22; body.count = wheels.count = eyes.count = soft.count = 0; let nf = 0; const FP = fan.geometry.attributes.position.array, FA = fan.geometry.attributes.aF.array, nv = RAYS * 2;
     for (const e of L) {
-      const c = e.c, d2 = (e.x - cam.x) ** 2 + (e.z - cam.z) ** 2 + (e.y - cam.y) ** 2; if (d2 > 9e5 || body.count >= 12) continue; const hot = S.on && (S.seen || S.lost < 2.2) && c.mode !== 'leave', f = e.flash > 0 ? 3 : 1; _e.set(c.pit, e.yaw, c.rol); _q.setFromEuler(_e); _p.set(e.x, e.y, e.z); _s.set(1, 1, 1); _m.compose(_p, _q, _s);
+      const c = e.c, d2 = (e.x - cam.x) ** 2 + (e.z - cam.z) ** 2 + (e.y - cam.y) ** 2; if (d2 > 9e5 || body.count >= 12) continue; const hot = S.on && (S.seen || S.lost < 2.2) && c.mode !== 'leave', f = e.flash > 0 ? 3 : 1; if (e.kind === 'takip') { _e.set(c.pit, e.yaw, c.rol); _q.setFromEuler(_e); _p.set(e.x, e.y, e.z); _s.set(1, 1, 1); _m.compose(_p, _q, _s);
       const i = putM(body, _m), li = body.geometry.attributes.iLite.array; li[i * 4] = night ? 1.1 : 0.45; li[i * 4 + 1] = c.br ? 1 : night ? 0.32 : 0.04; li[i * 4 + 2] = li[i * 4 + 3] = 0; body.instanceColor.setXYZ(i, 0.03 * f, 0.034 * f, 0.032 * f);
       for (let k = 0; k < 4; k++) { _v.set(WX[k][0], 0.37, WX[k][1]).applyQuaternion(_q).add(_p); _e.set(k % 2 ? -c.wh : c.wh, (k < 2 ? c.st : 0) + (k % 2 ? 0 : Math.PI), 0); _q2.setFromEuler(_e).premultiply(_q); _n.compose(_v, _q2, _s); const j = putM(wheels, _n), wl = wheels.geometry.attributes.iLite.array; wl[j * 4] = wl[j * 4 + 1] = wl[j * 4 + 2] = wl[j * 4 + 3] = 0; }
       /* burundaki dört dikey yarık ortadan dışa doğru yanar; tavandaki ışık atar */
       const pl = 0.5 + 0.5 * Math.sin(time * (hot ? 14 : 4) + e.id); let j = 0; for (let k = 0; k < 4; k++) { const o = k < 2 ? 1 - k : k - 2, x = (k - 1.5) * 0.25, w = Math.pow(0.5 + 0.5 * Math.sin(time * (hot ? 11 : 3.4) - o * 1.7 + e.id), 2); _v.set(x, 0.79, -2.468).applyQuaternion(_q).add(_p); _s.set(0.05, 0.17, 0.03); _n.compose(_v, _q, _s); j = putM(eyes, _n); eyes.setColorAt(j, hot ? _c.setRGB(1 + 8 * w, 0.12 + 1.1 * w, 0.05 + 0.2 * w) : _c.setRGB(0.6 + 4 * w, 0.35 + 2.4 * w, 0.06 + 0.4 * w)); } _v.set(0, 1.535, 0.42).applyQuaternion(_q).add(_p); _s.set(0.42, 0.03, 0.42); _n.compose(_v, _q, _s); j = putM(eyes, _n); eyes.setColorAt(j, hot ? _c.setRGB(0.4 + 7 * pl, 0.05 + 0.3 * pl, 0.03) : _c.setRGB(0.4 + 3 * pl, 0.2 + 1.3 * pl, 0.05)); _s.set(1, 1, 1);
-      if (d2 < 40000) { _s.set(2.5, 1, 5.4); _p.y += 0.03; _n.compose(_p, _q, _s); putM(soft, _n); }
+      if (d2 < 40000) { _s.set(2.5, 1, 5.4); _p.y += 0.03; _n.compose(_p, _q, _s); putM(soft, _n); } }
       /* hüzme */
-      if (S.on && c.mode !== 'leave' && e.y < 1 && d2 < 90000 && nf < 12) { const a0 = e.yaw + c.eye, ox = e.x - Math.sin(e.yaw) * 2.2, oz = e.z - Math.cos(e.yaw) * 2.2, o = nf * nv; nf++; for (let k = 0; k < RAYS; k++) { const u = k / (RAYS - 1) * 2 - 1, a = a0 + u * FOV, dx = -Math.sin(a), dz = -Math.cos(a); if ((k + fN) % 3 === 0 || !c.fan[k]) c.fan[k] = City.segmentHit(ox, 1.2, oz, ox + dx * 80, 1.2, oz + dz * 80) ? Math.max(1, City.hit.t * 80) : 80; const r = c.fan[k]; for (let q = 0; q < 2; q++) { const w = (o + k * 2 + q), R0 = q ? r : 0.6; FP[w * 3] = ox + dx * R0; FP[w * 3 + 1] = e.y + 0.24; FP[w * 3 + 2] = oz + dz * R0; FA[w * 4] = R0; FA[w * 4 + 1] = u; FA[w * 4 + 2] = hot ? 1 : 0; FA[w * 4 + 3] = hot ? 0.3 : 1; } } }
+      if (S.on && c.mode !== 'leave' && !c.ai && !(hot && cops()) && e.y < 1 && d2 < 90000 && nf < 12) { const a0 = e.yaw + c.eye, ox = e.x - Math.sin(e.yaw) * 2.2, oz = e.z - Math.cos(e.yaw) * 2.2, o = nf * nv; nf++; for (let k = 0; k < RAYS; k++) { const u = k / (RAYS - 1) * 2 - 1, a = a0 + u * FOV, dx = -Math.sin(a), dz = -Math.cos(a); if ((k + fN) % 3 === 0 || !c.fan[k]) c.fan[k] = City.segmentHit(ox, 1.2, oz, ox + dx * 80, 1.2, oz + dz * 80) ? Math.max(1, City.hit.t * 80) : 80; const r = c.fan[k]; for (let q = 0; q < 2; q++) { const w = (o + k * 2 + q), R0 = q ? r : 0.6; FP[w * 3] = ox + dx * R0; FP[w * 3 + 1] = e.y + 0.24; FP[w * 3 + 2] = oz + dz * R0; FA[w * 4] = R0; FA[w * 4 + 1] = u; FA[w * 4 + 2] = hot ? 1 : 0; FA[w * 4 + 3] = hot ? 0.3 : 1; } } }
     }
     fN++; for (const m of [body, wheels, eyes, soft]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } body.geometry.attributes.iLite.needsUpdate = wheels.geometry.attributes.iLite.needsUpdate = true; fan.geometry.setDrawRange(0, nf * (RAYS - 1) * 6); fan.geometry.attributes.position.needsUpdate = fan.geometry.attributes.aF.needsUpdate = true; fan.visible = nf > 0; const u = fan.material.uniforms; u.uT.value = time; u.uK.value = night ? 0.3 : 0.75;
   }
@@ -234,13 +238,13 @@ const Chase = (() => {
   function hud(K, small) {
     if (!S.on || (S.ev && Events.E.phase !== 'run')) return; behind(K); const W = K.W, g = K.g, y = (S.ev ? 74 : small || Input.touch ? 52 : 66) + (W < 600 ? 42 : 0), hot = S.seen || S.lost < 0.6, t = K.time, on = hot ? (Math.sin(t * 9) > -0.2 ? K.COL.red : '#ffffff') : K.COL.sky; K.rect(W / 2 - 92, y - 15, 184, 46, 'rgba(8,10,12,.66)');
     for (let i = 0; i < 5; i++) { const x = W / 2 - 52 + i * 26, k = i < S.lv; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = k ? on : 'rgba(244,241,232,.2)'; g.fillRect(-5.4, -5.4, 10.8, 10.8); g.restore(); }
-    if (S.bust > 0.04) { K.txt('KISTIRILIYORSUN', W / 2, y + 19, K.COL.red, K.F_TXT); bar(g, W / 2 - 80, y + 26, 160, S.bust, K.COL.red); } else if (hot) K.txt('TAKİPTESİN', W / 2, y + 19, K.COL.line, K.F_TXT); else { K.txt('ARANIYORSUN ' + Math.max(1, Math.ceil(S.need - S.lost)), W / 2, y + 17, K.COL.sky, K.F_TXT); bar(g, W / 2 - 80, y + 26, 160, 1 - S.lost / S.need, K.COL.sky); }
+    if (S.bust > 0.04) { K.txt(cops() ? 'YAKALANIYORSUN' : 'KISTIRILIYORSUN', W / 2, y + 19, K.COL.red, K.F_TXT); bar(g, W / 2 - 80, y + 26, 160, S.bust, K.COL.red); } else if (hot) K.txt(cops() ? 'POLİS PEŞİNDE' : 'TAKİPTESİN', W / 2, y + 19, K.COL.line, K.F_TXT); else { K.txt('ARANIYORSUN ' + Math.max(1, Math.ceil(S.need - S.lost)), W / 2, y + 17, K.COL.sky, K.F_TXT); bar(g, W / 2 - 80, y + 26, 160, 1 - S.lost / S.need, K.COL.sky); }
   }
   /* Arkadaki takipçiler: ekranın altında, geldikleri yönde kırmızı oklar */
   function behind(K) {
-    const W = K.W, H = K.H, g = K.g, m = Gfx.camera.matrixWorldInverse.elements; for (const e of L) { if (!e.alive || e.c.mode === 'leave' || e.c.d > 75) continue; const x = m[0] * e.x + m[4] * (e.y + 0.8) + m[8] * e.z + m[12], z = m[2] * e.x + m[6] * (e.y + 0.8) + m[10] * e.z + m[14]; if (z < 1) continue; const a = Math.atan2(x, z), k = clamp(1.15 - e.c.d / 75, 0.15, 1), s = 7 + 9 * k, px = clamp(W / 2 + a / 1.45 * W * 0.4, 34, W - 34), py = H - (Input.touch ? 34 : 26);
+    const W = K.W, H = K.H, g = K.g, m = Gfx.camera.matrixWorldInverse.elements; for (const e of L) { if (!e.alive || e.c.mode === 'leave' || e.c.ai || e.c.d > 75) continue; const x = m[0] * e.x + m[4] * (e.y + 0.8) + m[8] * e.z + m[12], z = m[2] * e.x + m[6] * (e.y + 0.8) + m[10] * e.z + m[14]; if (z < 1) continue; const a = Math.atan2(x, z), k = clamp(1.15 - e.c.d / 75, 0.15, 1), s = 7 + 9 * k, px = clamp(W / 2 + a / 1.45 * W * 0.4, 34, W - 34), py = H - (Input.touch ? 34 : 26);
       const o = K.sprite('takipOk', 40, 32, (q) => { q.beginPath(); q.moveTo(0, -12); q.lineTo(16, 9); q.lineTo(0, 2.5); q.lineTo(-16, 9); q.closePath(); q.strokeStyle = 'rgba(0,0,0,.75)'; q.lineWidth = 3.5; q.stroke(); q.fillStyle = K.COL.red; q.fill(); }); g.globalAlpha = 0.35 + 0.65 * k; g.drawImage(o.c, px - o.w * s / 32, py - o.h * s / 32, o.w * s / 16, o.h * s / 16); g.globalAlpha = 1; }
   }
   const bar = (g, x, y, w, k, c) => { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x, y, w, 3); g.fillStyle = c; g.fillRect(x, y, w * clamp(k, 0, 1), 3); };
-  return { S, siren, crime, start, stop, escape, add, step, update, draw, bump, wreck, nav, look, hud, build, get list() { return all(); } };
+  return { S, spot, open, siren, crime, start, stop, escape, add, step, update, draw, bump, wreck, nav, look, hud, build, get list() { return all(); } };
 })();

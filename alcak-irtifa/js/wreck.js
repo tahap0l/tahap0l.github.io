@@ -102,7 +102,7 @@ const Wreck = (() => {
       for (const [m, vs] of mp) if (vs.length) g.add(meshOf(vs, m)); const cg = new GeoBuilder(true); for (const c of b.cols) { const cx0 = C.x0[c], cx1 = C.x1[c], cz0 = C.z0[c], cz1 = C.z1[c]; if (cx1 - cx0 < 4 || cz1 - cz0 < 4) continue; if (i < S.length - 1 && C.y0[c] < y1 - 1 && C.y1[c] > y1 - 0.5) cap(cg, cx0 + 0.1, cz0 + 0.1, cx1 - 0.1, cz1 - 0.1, y1, 1); if (i > 0 && C.y0[c] < y0 + 0.5 && C.y1[c] > y0 + 1) cap(cg, cx0 + 0.1, cz0 + 0.1, cx1 - 0.1, cz1 - 0.1, y0, -1); }
       if (cg.n) { const m = new THREE.Mesh(cg.build(false), City.mats.w); m.castShadow = m.receiveShadow = true; g.add(m); } g.matrixAutoUpdate = false; pose(o); grp.add(g); W.segs.push(o);
     });
-    for (const p of b.parts) { const pos = p.g.mesh.geometry.attributes.position; pos.array.fill(0, p.v0 * 3, (p.v0 + p.n) * 3); pos.addUpdateRange(p.v0 * 3, p.n * 3); pos.needsUpdate = true; }
+    for (const p of b.parts) { const pos = p.g.mesh.geometry.attributes.position; void p.g.base; pos.array.fill(0, p.v0 * 3, (p.v0 + p.n) * 3); pos.addUpdateRange(p.v0 * 3, p.n * 3); pos.needsUpdate = true; }
     list.push(W); ringDust(b.cx, 0, b.cz, Math.max(b.x1 - b.x0, b.z1 - b.z0) * 0.55, 26, 24, 26); if (b.push) b.push = null; return true;
   }
   /* Parçanın yerleşimi; ezilme, yere göre dikey bastırma olarak uygulanır */

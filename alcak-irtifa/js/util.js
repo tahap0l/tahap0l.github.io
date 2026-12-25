@@ -60,7 +60,9 @@ const _gbN = new THREE.Matrix3();
 const _gbF = new Float32Array(0), _gbI = new Uint32Array(0);
 /* Diziler tiplenmiş ve yer bittikçe ikiye katlanır: düz dizilerle şehir kurulurken iki gigabayt çöp çıkıyordu */
 class GeoBuilder {
-  constructor(withGlow) { this.lit = !!withGlow; this.mesh = null; this.clear(); }
+  constructor(withGlow) { this.lit = !!withGlow; this.mesh = null; this.orig = null; this.clear(); }
+  /* Köşelerin yıkımdan önceki yeri: ilk hasarda bir kez kopyalanır, dokunulmayan parçalar iki kat yer tutmaz */
+  get base() { return this.orig || (this.orig = this.mesh.geometry.attributes.position.array.slice()); }
   clear() { this.pos = this.nor = this.uv = this.col = _gbF; this.glow = this.lit ? _gbF : null; this.idx = _gbI; this.n = this.ni = this.cap = this.icap = 0; }
   /* v köşe ve i dizin daha sığsın */
   room(v, i) {
@@ -286,6 +288,8 @@ function canvasTexture(canvas, srgb, repeat, aniso) {
   t.needsUpdate = true;
   return t;
 }
+/* Bir daha çizilmeyecek doku: ekran kartına gidince tuvali boşalt (telefonda onlarca megabayt) */
+function lastUse(t) { if (Gfx.small) t.onUpdate = () => { const c = t.image; t.onUpdate = null; if (c && c.getContext) { t.image = { width: c.width, height: c.height }; c.width = c.height = 1; } }; return t; }
 
 /* Yumuşak dairesel doku (iz, is lekesi vb.) */
 function radialCanvas(size, stops) {

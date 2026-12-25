@@ -51,8 +51,9 @@ const Veh = (() => {
     const L = { uPaint: { value: new THREE.Color(1, 1, 1) }, uLite: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeat: { value: 0 }, uIn: { value: o.inside ? 1 : 0 } }, camo = !!o.camo;
     if (camo) { L.uCamA = { value: new THREE.Color(o.camo[0]) }; L.uCamB = { value: new THREE.Color(o.camo[1]) }; L.uDirt = { value: new THREE.Vector3(o.dirt === undefined ? 0.6 : o.dirt, o.dirtY || 1.3, o.camoK || 0.8) }; }
     if (o.neon) { L.uNeon = { value: new THREE.Vector4(1.5, 0, 0, 0) }; L.uPaint.value.setRGB(0.16, 0.09, 0.62); }      // parlaklık, saat, ayakların yüksekliği, yayın gerginliği
+    if (o.wrap) { Object.assign(L, Wrap.uniforms()); if (o.wrap !== true) Wrap.dress(L, o.wrap); }      // giydirme: doku sonradan da değişebilir
     if (o.cut) L.uCut = { value: 0 };                                          // iç kamerada kabini dolduran dış gövde parçaları çizilmez: [yarı en, y0, y1, z0, z1]
-    const mat = Gfx.std({ vertexColors: true, roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }, { env: true, city: !!o.inst, local: !!o.local, key: 'veh' + (camo || o.inside ? '' : 'v') + (o.inside ? 'i' : '') + (camo ? 'c' : '') + (o.inst ? 'n' : '') + (o.neon ? 'e' : '') + (o.cut ? 'k' + o.cut.join('_') : ''), hook(sh) {
+    const mat = Gfx.std({ vertexColors: true, roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }, { env: true, city: !!o.inst, local: !!o.local, key: 'veh' + (camo || o.inside ? '' : 'v') + (o.inside ? 'i' : '') + (camo ? 'c' : '') + (o.inst ? 'n' : '') + (o.neon ? 'e' : '') + (o.wrap ? 'w' : '') + (o.cut ? 'k' + o.cut.join('_') : ''), hook(sh) {
       Object.assign(sh.uniforms, L);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGl; varying vec2 vRM; varying float vPt;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = aGlow; vRM = uv;')
@@ -62,7 +63,7 @@ const Veh = (() => {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(0.045, vRM.x);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vRM.y;')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { float gk = vGl; vec3 gc = diffuseColor.rgb; if (gk > 49.5) { gk = (gk - 50.0) * uHeat; gc = vec3(1.0, 0.075 + 0.05 * uHeat, 0.008); } else if (gk > 39.5) gk = (gk - 40.0) * uLite.w; else if (gk > 29.5) gk = (gk - 30.0) * uLite.z; else if (gk > 19.5) gk = (gk - 20.0) * uLite.y; else if (gk > 9.5) gk = (gk - 10.0) * uLite.x; totalEmissiveRadiance += gc * gk; }`)
-        + '';
+        + ''; if (o.wrap) Wrap.hook(sh);
       if (!camo && !o.inside) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
           if (vPt > 0.9) {
             float cn = saturate(dot(geometryNormal, geometryViewDir)), cf = 0.045 + 0.72 * pow(max(1.0 - cn, 0.0), 5.0); vec3 cr = inverseTransformDirection(reflect(-geometryViewDir, geometryNormal), viewMatrix);

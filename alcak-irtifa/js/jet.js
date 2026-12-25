@@ -364,7 +364,7 @@ const Jet = (() => {
 
   /* ---------------- boya ---------------- */
   function paint() {
-    const S = J.S, K = J.K, cv = makeCanvas(S, S), g = cv.getContext('2d'), rng = new RNG(4107);
+    const S = J.S, K = J.K, Q = Gfx.small ? 0.5 : 1, cv = makeCanvas(S * Q, S * Q), g = cv.getContext('2d'), rng = new RNG(4107); if (Q < 1) { const st = g.setTransform; g.setTransform = (a, b, c, d, e, f) => st.call(g, a * Q, b * Q, c * Q, d * Q, e * Q, f * Q); g.setTransform(1, 0, 0, 1, 0, 0); }
     const P = { a: '#74818f', b: '#4b5764', c: '#8f9ba7', belly: '#aeb7bf', dome: '#3b424b', yel: '#ffc914', blk: '#14161a', wht: '#eceeed', red: '#c8352a' };
     const FNT = '"Big Shoulders Stencil", "Arial Narrow", Impact, sans-serif';
     g.fillStyle = P.a; g.fillRect(0, 0, S, S);
@@ -494,7 +494,7 @@ const Jet = (() => {
       text('07', 0, 0, 118, P.yel, 8);
       g.restore();
     }
-    return canvasTexture(cv, true, false, Gfx.maxAniso());
+    return lastUse(canvasTexture(cv, true, false, Gfx.maxAniso()));
   }
 
   /* ---------------- parçaları bir araya getir ---------------- */

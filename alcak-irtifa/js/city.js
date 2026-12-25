@@ -58,8 +58,11 @@ const City = (() => {
 
   /* Kurucular: fac = cephe, w = dünyaya oturan malzeme (gölge düşürür), gnd = zemin (gölge düşürmez), props = renkli küçük parçalar */
   const GLOWKEYS = { props: 1, det: 1, fac: 1, w: 1, wd: 1, gnd: 1 };
+  /* Telefon: çatı ayrıntıları kurulmaz. Şehrin rastgele dizisi aynı kalsın diye çağrılar boş bir kurucuya gider */
+  let thin = false; const none = () => {}, zero = () => 0, NUL = { n: 0, ni: 0, quad: none, box: none, top: none, sides: none, add: none, prism: none, tri: none, room: none, patch: zero, loft: zero, vert: zero };
   let fine = '';                                  // çatı donanımı gibi ayrıntılar 240 m'lik küçük parçalara ayrılır; uzakta çizilmez
   function gb(chunk, key) {
+    if (key === 'sign' || key === 'decal') chunk = 'x';                          // birkaç yüz üçgen: şehrin tamamı tek çizim
     const k = (fine && (key === 'props' || key === 'det' || key === 'wd') ? fine : chunk) + '|' + key;
     let b = builders.get(k);
     if (!b) { b = new GeoBuilder(!!GLOWKEYS[key]); b.key = key; b.fine = fine && k.startsWith(fine); builders.set(k, b); }
@@ -407,7 +410,7 @@ const City = (() => {
     const w = f < 2 ? x1 - x0 : z1 - z0, cw = Mats.STYLES[12].cw, n = Math.max(1, Math.round(w / cw)), m = (w - n * cw) / 2;
     mark(b, 'det', (pb) => {
       for (let i = 0; i < n; i++) if (rng.chance(0.42)) {
-        const c = rng.pick(PAL.awn), c2 = rng.chance(0.5) ? C.white : linMul(c, 0.75), a0 = m + i * cw + 0.45, a1 = m + (i + 1) * cw - 0.45, d = rng.range(1.2, 1.9), yt = y0 + 3.42, yb = yt - 0.62, ns = 8;
+        const c = rng.pick(PAL.awn), c2 = rng.chance(0.5) ? C.white : linMul(c, 0.75), a0 = m + i * cw + 0.45, a1 = m + (i + 1) * cw - 0.45, d = rng.range(1.2, 1.9), yt = y0 + 3.42, yb = yt - 0.62, ns = thin ? 4 : 8;
         for (let s = 0; s < ns; s++) { const u0 = lerp(a0, a1, s / ns), u1 = lerp(a0, a1, (s + 1) / ns), A = at(f, x0, z0, x1, z1, u0, 0.02), B = at(f, x0, z0, x1, z1, u1, 0.02), D = at(f, x0, z0, x1, z1, u0, d), Q = at(f, x0, z0, x1, z1, u1, d), k = s % 2 ? c : c2, nx = f === 2 ? 0.42 : f === 3 ? -0.42 : 0, nz = f === 0 ? 0.42 : f === 1 ? -0.42 : 0;
           pb.quad(D[0], yb, D[1], Q[0], yb, Q[1], B[0], yt, B[1], A[0], yt, A[1], nx, 0.9, nz, 0, 0, 0, 0, k[0], k[1], k[2], 0); pb.quad(Q[0], yb - 0.02, Q[1], D[0], yb - 0.02, D[1], A[0], yt - 0.03, A[1], B[0], yt - 0.03, B[1], -nx, -0.9, -nz, 0, 0, 0, 0, k[0] * 0.5, k[1] * 0.5, k[2] * 0.5, 0);
           pb.quad(D[0], yb - 0.24, D[1], Q[0], yb - 0.24, Q[1], Q[0], yb, Q[1], D[0], yb, D[1], nx * 2.38, 0, nz * 2.38, 0, 0, 0, 0, k[0], k[1], k[2], 0); }
@@ -421,7 +424,7 @@ const City = (() => {
   function roofProps(b, x0, z0, x1, z1, y, o) {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, big = w > 22 && d > 22;
     const used = []; const place = (sx, sz) => { for (let k = 0; k < 9; k++) { const px = rng.range(x0 + 1.2, Math.max(x0 + 1.3, x1 - 1.2 - sx)), pz = rng.range(z0 + 1.2, Math.max(z0 + 1.3, z1 - 1.2 - sz)); if (big && Math.hypot(px + sx / 2 - cx, pz + sz / 2 - cz) < 8) continue; if (used.some(u => px < u[2] + 0.4 && px + sx > u[0] - 0.4 && pz < u[3] + 0.4 && pz + sz > u[1] - 0.4)) continue; used.push([px, pz, px + sx, pz + sz]); return [px, pz]; } return null; };
-    mark(b, 'props', (pb) => mark(b, 'det', (db) => {
+    mark(b, 'props', (pb) => mark(b, 'det', (d0) => { const db = thin ? NUL : d0;
       if (w > 9 && d > 9) { const sx = rng.range(3.2, 5.5), sz = rng.range(3, 4.6), p = place(sx, sz); if (p) { const h = rng.range(2.5, 3.6); pb.box(p[0], y, p[1], p[0] + sx, y + h, p[1] + sz, C.bulk); pb.box(p[0] - 0.15, y + h, p[1] - 0.15, p[0] + sx + 0.15, y + h + 0.18, p[1] + sz + 0.15, C.concrete, 0, true); pb.box(p[0] + sx * 0.3, y, p[1] + sz, p[0] + sx * 0.3 + 0.95, y + 2.1, p[1] + sz + 0.04, C.dark); } }
       const nAc = clamp(Math.floor(w * d / 240), 0, 6);
       for (let k = 0; k < nAc; k++) { const sx = rng.range(1.8, 3.2), sz = rng.range(1.5, 2.4), p = place(sx, sz); if (!p) continue; const h = rng.range(1.3, 2.1); pb.box(p[0], y + 0.25, p[1], p[0] + sx, y + h, p[1] + sz, C.ac, 0, true); for (let q = 0; q < Math.round(sx / 1.2); q++) { cyl(db, p[0] + (q + 0.5) * sx / Math.round(sx / 1.2), y + h, p[1] + sz / 2, 0.46, 0.12, C.dark, 0, 0.46, 10); } for (let q = 0; q < 4; q++) db.box(p[0] - 0.02, y + 0.45 + q * (h - 0.6) / 4, p[1] + 0.1, p[0], y + 0.5 + q * (h - 0.6) / 4, p[1] + sz - 0.1, C.steel); }
@@ -571,12 +574,64 @@ const City = (() => {
     streetFurn(lx, lz, true);
   }
 
+  /* Karakol: üs köprüsüne en yakın parkın güneydoğu köşesi. Kendi rastgele dizisi vardır, şehrin geri kalanı değişmez */
+  let station = null;
+  function siteStation() {
+    station = null; let b = null, bd = 1e9; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (cellType[j * N + i] === T_PARK) { const x = -HALF + (i + 0.5) * PITCH, z = -HALF + (j + 0.5) * PITCH, d = Math.hypot(x - 600, (z - HALF) * 0.8); if (d < bd) { bd = d; b = { x, z }; } }
+    if (b) station = { px: b.x, pz: b.z, x: b.x + 26, z: b.z + 14, y: 16, dx: b.x + 18.5, dz: b.z + 36, rx: b.x + 23, rz: b.z + 60, cars: [] };
+  }
+  /* Yazı: kutulardan kabartma harfler. x sol kenar, y taban; döner: yazının sonu */
+  function letters(pb, str, x, y, z, h, d, c, glow) {
+    const w = h * 0.6, t = h * 0.19, bar = (x0, y0, x1, y1) => pb.box(x + x0, y + y0, z, x + x1, y + y1, z + d, c, glow, true);
+    for (const ch of str) {
+      if (ch === 'P') { bar(0, 0, t, h); bar(t, h - t, w, h); bar(t, h * 0.42, w, h * 0.42 + t); bar(w - t, h * 0.42 + t, w, h - t); }
+      else if (ch === 'O') { bar(0, 0, t, h); bar(w - t, 0, w, h); bar(t, 0, w - t, t); bar(t, h - t, w - t, h); }
+      else if (ch === 'L') { bar(0, 0, t, h); bar(t, 0, w * 0.94, t); }
+      else if (ch === 'İ') { bar(0, 0, t, h); bar(0, h * 1.13, t, h * 1.13 + t); x -= w - t; }
+      else if (ch === 'S') { bar(0, 0, w, t); bar(w - t, t, w, h * 0.5); bar(0, h * 0.5 - t / 2, w, h * 0.5 + t / 2); bar(0, h * 0.5, t, h - t); bar(0, h - t, w, h); }
+      x += w + h * 0.17;
+    }
+    return x;
+  }
+  function genStation() {
+    const s = station; if (!s) return; const keep = rng; rng = new RNG(sector.seed + 977); const lx = s.px, lz = s.pz, ci = Math.floor((lx + HALF) / PITCH), cj = Math.floor((lz + HALF) / PITCH), ch = Math.floor(ci / CH) + '_' + Math.floor(cj / CH), fk = fine; fine = 'f' + (ci >> 1) + '_' + (cj >> 1);
+    const NAVY = lin('#0d2350'), TEAL = lin('#17b3ad'), WH = lin('#eceff0'), PANEL = lin('#dfe5e8'), g = gb(ch, 'gnd'), y0 = CURB, y1 = CURB + 4.4, y2 = y1 + 2 * FLOOR;
+    /* bahçedeki ağaçlar ve giriş önündeki kaldırım boşalır */
+    const out = (q) => !((q.x > lx + 4.4 && q.x < lx + 44 && q.z > lz + 4.4 && q.z < lz + 44) || (q.x > lx + 11 && q.x < lx + 42 && q.z > lz + 44 && q.z < lz + 53)); treeList = treeList.filter(out); for (const k in furn) furn[k] = furn[k].filter(out); { const p = parkSpots.filter(out); parkSpots.length = 0; for (const q of p) parkSpots.push(q); }
+    /* bina: cam giriş katı, üstünde beyaz bantlı iki kat, lacivert merdiven kulesi */
+    const b = newB(ch, 'Karakol'), X0 = lx + 13.8, X1 = lx + 39.4, Z0 = lz + 7, Z1 = lz + 19.8;
+    vol(b, X0, Z0, X1, Z1 - 1.5, y0, y1, 8, PANEL, { top: 'none' }); vol(b, X0, Z0, X1, Z1, y1, y2, 3, WH, { ph: 0.7, pl: L.PANEL, pc: WH }); mark(b, 'w', (w) => w.quad(X0, y1, Z1 - 1.5, X1, y1, Z1 - 1.5, X1, y1, Z1, X0, y1, Z1, 0, -1, 0, 0, 0, 0, 0, 0.6, 0.6, 0.62, L.PLASTER));
+    vol(b, lx + 7.4, Z0 + 0.4, X0, Z1 + 0.5, y0, y2 + 3.6, 9, NAVY, { ph: 0.5, pl: L.PANEL, pc: NAVY });
+    mark(b, 'props', (pb) => {
+      for (const x of [X0 + 0.5, X0 + 8.6, X0 + 16.8, X1 - 0.5]) pb.box(x - 0.24, y0, Z1 - 0.62, x + 0.24, y1, Z1 - 0.14, WH);
+      pb.box(X0 - 0.06, y1 - 0.5, Z1 + 0.02, X1 + 0.1, y1 + 0.82, Z1 + 0.16, NAVY); pb.box(X1 + 0.02, y1 - 0.5, Z0, X1 + 0.12, y1 + 0.82, Z1 + 0.16, NAVY); pb.box(X0 - 0.06, y1 + 0.86, Z1 + 0.02, X1 + 0.1, y1 + 1.0, Z1 + 0.14, TEAL, 0.9); pb.box(X1 + 0.02, y1 + 0.86, Z0, X1 + 0.1, y1 + 1.0, Z1 + 0.14, TEAL, 0.9);
+      /* giriş saçağı ve üstündeki yazı */
+      const ex = X0 + 6.4; pb.box(ex - 0.3, y1 - 0.86, Z1 - 0.1, ex + 11.6, y1 - 0.62, Z1 + 3.4, NAVY, 0, true); pb.box(ex - 0.3, y1 - 0.62, Z1 + 3.24, ex + 11.6, y1 - 0.42, Z1 + 3.4, TEAL, 0.9); for (const x of [ex + 0.3, ex + 11]) pb.box(x - 0.11, y0, Z1 + 2.9, x + 0.11, y1 - 0.86, Z1 + 3.12, WH);
+      letters(pb, 'POLİS', ex + 0.75, y1 - 0.42, Z1 + 2.7, 2.1, 0.3, WH, 2.4); for (const x of [ex + 1.4, ex + 5.6, ex + 9.8]) pb.box(x - 0.05, y1 - 0.5, Z1 + 2.5, x + 0.05, y1 + 1.4, Z1 + 2.7, C.pole);
+      letters(pb, 'POLİS', lx + 8.25, y2 + 1.3, Z1 + 0.52, 1.12, 0.12, WH, 2.4);
+      /* çatı: helikopter pisti, klima, anten */
+      const hx = lx + 28, hz = lz + 13.4, r = 5.6; cyl(pb, hx, y2, hz, r - 0.4, 1.0, C.dark, 0, r, 28); cyl(pb, hx, y2 + 1.0, hz, r, 0.14, WH, 0, r, 28); cyl(pb, hx, y2 + 1.14, hz, r - 0.4, 0.05, C.deck, 0, r - 0.4, 28);
+      const hy = y2 + 1.19; pb.box(hx - 2.0, hy, hz - 2.4, hx - 1.3, hy + 0.05, hz + 2.4, WH, 0.5); pb.box(hx + 1.3, hy, hz - 2.4, hx + 2.0, hy + 0.05, hz + 2.4, WH, 0.5); pb.box(hx - 1.3, hy, hz - 0.35, hx + 1.3, hy + 0.05, hz + 0.35, WH, 0.5);
+      pb.box(lx + 16, y2, lz + 9, lx + 19, y2 + 1.5, lz + 11.4, C.ac); pb.box(lx + 16, y2, lz + 13.4, lx + 19, y2 + 1.5, lz + 15.8, C.ac); pb.box(lx + 36, y2, lz + 8.6, lx + 38.2, y2 + 1.1, lz + 11, C.ac);
+      const ax = lx + 10.6, az = lz + 10.4, at = y2 + 3.6; for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [0, 0.9]]) beam(pb, ax + dx, at, az + dz, ax + dx * 0.25, at + 13, az + dz * 0.25, 0.11, C.white); for (let k = 1; k < 7; k++) cyl(pb, ax, at + k * 1.9, az, 0.62 - k * 0.07, 0.07, k % 2 ? C.mastRed : C.white, 0, 0.62 - k * 0.07, 8); cyl(pb, ax, at + 12.8, az, 0.07, 5, C.white, 0, 0.03, 6); cyl(pb, ax + 0.7, at + 8.4, az, 0.1, 0.9, C.white, 0, 0.75, 14);
+      /* giriş lambaları ve kalkık bariyerler */
+      for (const x of [ex - 1.3, ex + 12.6]) { cyl(pb, x, y0, Z1 + 3.0, 0.07, 2.9, C.pole, 0, 0.06, 8); cyl(pb, x, y0 + 2.9, Z1 + 3.0, 0.24, 0.52, lin('#2a6cff'), 3.2, 0.24, 14); cyl(pb, x, y0 + 3.42, Z1 + 3.0, 0.27, 0.07, C.pole, 0, 0.2, 14); }
+      for (const [x, d] of [[lx + 13.6, 1], [lx + 30.4, 1]]) { pb.box(x - 0.3, y0, lz + 42.2, x + 0.3, y0 + 1.1, lz + 42.8, C.yellow); for (let k = 0; k < 6; k++) beam(pb, x + d * k * 0.16, y0 + 1.0 + k * 0.92, lz + 42.5, x + d * (k + 1) * 0.16, y0 + 1.0 + (k + 1) * 0.92, lz + 42.5, 0.13, k % 2 ? C.mastRed : C.white); }
+    });
+    addCollider(b, lx + 22.4, y2, lz + 7.8, lx + 33.6, y2 + 1.24, lz + 19); addCollider(b, lx + 16, y2, lz + 9, lx + 19, y2 + 1.5, lz + 15.8); addCollider(b, lx + 10, y2 + 3.6, lz + 9.8, lx + 11.2, y2 + 17, lz + 11); ext(b, lx + 7.4, Z0, X1, Z1, y2 + 6, 420); finish(b); b.maxHp = b.hp = Math.round(b.maxHp * 2.2); b.pts = 120;
+    addDot(b, lx + 10.6, y2 + 21.6, lz + 10.4, D_RED, 6, 1.7, 0.3); for (let k = 0; k < 8; k++) { const a = k / 8 * TAU; addDot(b, lx + 28 + Math.cos(a) * 5.5, y2 + 1.3, lz + 13.4 + Math.sin(a) * 5.5, [0.3, 1.5, 3.2], 2.4, 0, 0); } for (const x of [X0 + 5.1, X0 + 19]) addDot(b, x, y0 + 3.2, Z1 + 3, [0.25, 0.8, 4], 7, 0, 0);
+    /* avlu: çizgili park yerleri, iki giriş */
+    for (let k = 0; k < 6; k++) { const x = lx + 24.2 + k * 3.3; if (x < lx + 42) rect(g, x - 0.06, lz + 24, x + 0.06, lz + 29.6, CURB + 0.03, C.white, L.CONCRETE); } for (const x of [lx + 14.6, lx + 31.4]) rect(g, x, lz + 43, x + 8, lz + 49.6, CURB + 0.02, [0.62, 0.62, 0.64], L.CONCRETE);
+    for (let k = 0; k < 5; k++) s.cars.push({ x: lx + 25.85 + k * 3.3, z: lz + 26.8, y: CURB, yaw: Math.PI, n: k % 3 === 1 ? 'polisS' : 'polis' }); lampList.push({ x: lx + 12, z: lz + 34, yaw: Math.PI / 2, sm: 1 }, { x: lx + 42.2, z: lz + 34, yaw: -Math.PI / 2, sm: 1 });
+    rng = keep; fine = fk;
+  }
+
   function genPark(lx, lz, chunk) {
-    lot(chunk, lx, lz, 43); const g = gb(chunk, 'gnd'), one = C.one, p = 2.6, r = 11, I = 43;
+    lot(chunk, lx, lz, 43); const yard = station && station.px === lx && station.pz === lz; const g = gb(chunk, 'gnd'), one = C.one, p = 2.6, r = 11, I = 43;
     parks.push({ x: lx, z: lz });
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {                      // dört çim adası, aralarında çakıl yollar ve ortada meydan
       const ax = lx + sx * p, bx = lx + sx * I, az = lz + sz * p, bz = lz + sz * I, rx = lx + sx * r, rz = lz + sz * r;
-      rect(g, Math.min(rx, bx), Math.min(az, bz), Math.max(rx, bx), Math.max(az, bz), CURB, one, L.GRASS); rect(g, Math.min(ax, rx), Math.min(rz, bz), Math.max(ax, rx), Math.max(rz, bz), CURB, one, L.GRASS);
+      rect(g, Math.min(rx, bx), Math.min(az, bz), Math.max(rx, bx), Math.max(az, bz), CURB, one, yard && sx > 0 && sz > 0 ? L.ASPHALT : L.GRASS); rect(g, Math.min(ax, rx), Math.min(rz, bz), Math.max(ax, rx), Math.max(rz, bz), CURB, one, L.GRASS);
       rect(g, Math.min(ax, rx), Math.min(az, rz), Math.max(ax, rx), Math.max(az, rz), CURB, one, L.GRANITE);
     }
     rect(g, lx - I, lz - p, lx + I, lz + p, CURB, one, L.DIRT); rect(g, lx - p, lz - I, lx + p, lz - p, CURB, one, L.DIRT); rect(g, lx - p, lz + p, lx + p, lz + I, CURB, one, L.DIRT);
@@ -791,9 +846,9 @@ const City = (() => {
       const geo = b.build(false), key = b.key, mesh = new THREE.Mesh(geo, key === 'gnd' || key === 'wd' ? mats.w : (mats[key] || mats.props));
       mesh.castShadow = !flatKeys[key]; mesh.receiveShadow = key !== 'sign'; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
       mesh.userData.key = key; if (key === 'decal') mesh.renderOrder = 1;
-      b.mesh = mesh; b.base = geo.attributes.position.array.slice(); group.add(mesh);
-      if (key === 'fac') { const z = new THREE.Mesh(geo, Gfx.depthMat); z.renderOrder = -10; z.matrixAutoUpdate = z.matrixWorldAutoUpdate = false; z.castShadow = false; z.userData.keep = true; group.add(z); }      // önce yalnızca derinlik: pahalı yüzey kodu görünmeyen piksellerde çalışmaz
-      if (b.fine) { const s = geo.boundingSphere; lods.push({ mesh, x: s.center.x, z: s.center.z, far: (key === 'det' ? 520 : key === 'wd' ? 620 : 2000) + s.radius, fixed: key === 'props' }); Gfx.nearOnly.add(mesh); mesh.userData.det = key !== 'props'; }
+      if (thin && (key === 'det' || key === 'wd')) mesh.castShadow = false; b.mesh = mesh; group.add(mesh);
+      if (key === 'fac' && !thin) { const z = new THREE.Mesh(geo, Gfx.depthMat); z.renderOrder = -10; z.matrixAutoUpdate = z.matrixWorldAutoUpdate = false; z.castShadow = false; z.userData.keep = true; group.add(z); }      // önce yalnızca derinlik: pahalı yüzey kodu görünmeyen piksellerde çalışmaz
+      if (b.fine) { const s = geo.boundingSphere; lods.push({ mesh, x: s.center.x, z: s.center.z, far: (key === 'det' ? 520 : key === 'wd' ? 620 : thin ? 900 : 2000) + s.radius, fixed: key === 'props' }); Gfx.nearOnly.add(mesh); mesh.userData.det = key !== 'props'; }
       b.pos = b.nor = b.uv = b.col = b.idx = null; if (b.glow) b.glow = [];
     }
     Sea.build([{ x0: -E, z0: -E, x1: rw0, z1: E }, { x0: rw1, z0: -E, x1: E, z1: E }].concat(piers), preset.water); Deep.sector([{ x0: -E, z0: -E, x1: rw0, z1: E }, { x0: rw1, z0: -E, x1: E, z1: E }].concat(piers));
@@ -802,7 +857,7 @@ const City = (() => {
   const _ic = new THREE.Color();
   /* Küçük nesneler: her tür bir serpme alanıdır (scatter.js). far: görünme uzaklığı (kaliteyle ölçeklenir) */
   /* lo: uzakta ve gölgede kullanılan sade kopya, at: ona geçilen uzaklık */
-  function addInstanced(geo, mat, items, far, cast, setup, cell, h, lo, at) { if (!items.length) return; const f = new Scatter.Field(items, setup, { cell: cell || 80, r: 6, h: h || 5 }); if (lo) f.view(geo, mat, 0, at).view(lo, mat, at, far); else f.view(geo, mat, 0, far); if (cast) f.shadow(lo || geo, mat); }
+  function addInstanced(geo, mat, items, far, cast, setup, cell, h, lo, at) { if (!items.length) return; const f = new Scatter.Field(items, setup, { cell: cell || 80, r: 6, h: h || 5 }); if (lo) f.view(geo, mat, 0, at).view(lo, mat, at, far); else f.view(geo, mat, 0, far); if (cast && (!thin || cast === 2)) f.shadow(lo || geo, mat); }
   const put4 = (mesh, i, it, s) => mesh.setMatrixAt(i, mat4(it.x, it.y || 0, it.z, 0, it.yaw || 0, 0, s, s, s));
 
   /* Ağaç geometrisi: gövde + dallar + yaprak kartları (k: 0-1 yapraklı, 2 çam, 3 çalı) */
@@ -843,7 +898,7 @@ const City = (() => {
     for (let k = 0; k < 4; k++) {
       const list = treeList.filter(t => (t.k || 0) === k); if (!list.length) continue; let n = 0;
       const set = (mesh, i, t) => { n++; const s = t.s; mesh.setMatrixAt(i, mat4(t.x, t.y === undefined ? CURB * (BASE_IN(t.x, t.z) ? 0 : 1) : t.y, t.z, 0, (n * 2.399) % TAU, 0, s, s * (0.92 + (n % 5) * 0.05), s)); mesh.setColorAt(i, _ic.setRGB(t.c[0], t.c[1], t.c[2])); };
-      const a = treeGeo(k, 44), b = treeGeo(k, 11), c = treeGeo(k, 5); new Scatter.Field(list, set, { cell: 60, r: 4, h: 9 }).view(a, mats.leaf, 0, 210).view(b, mats.leaf, 210, 760).view(c, mats.leaf, 760, 2800, true).shadow(a, mats.leaf, c);
+      const a = treeGeo(k, 44), b = treeGeo(k, 11), c = treeGeo(k, 5); new Scatter.Field(list, set, { cell: 60, r: 4, h: 9 }).view(a, mats.leaf, 0, 210).view(b, mats.leaf, 210, 760).view(c, mats.leaf, 760, thin ? 1500 : 2800, !thin).shadow(thin ? b : a, mats.leaf, c);
     }
     for (const t of treeList) if (t.k !== 3) smash.push({ x: t.x, z: t.z, r: 0.3 * t.s, hard: true, hold: t.s > 1.15 ? 24 : 13, loss: 0.24, it: t, kind: 'tree', h: 7 * t.s });
     /* sokak lambaları */
@@ -853,7 +908,7 @@ const City = (() => {
       addInstanced(mk(false), mats.small, lampList.filter(l => !l.sm), 620, true, (m, i, l) => put4(m, i, l, 1), 80, 9); const sm = lampList.filter(l => l.sm); if (sm.length) addInstanced(mk(true), mats.small, sm, 380, true, (m, i, l) => put4(m, i, l, 1));
     }
     /* konteynerler, balkonlar, klimalar */
-    if (contList.length) addInstanced(new THREE.BoxGeometry(12.2, 2.59, 2.44), mats.cont, contList, 3000, true, (m, i, c) => { m.setMatrixAt(i, mat4(c.x, c.y, c.z, 0, c.rot, 0)); m.setColorAt(i, _ic.setRGB(c.c[0], c.c[1], c.c[2])); }, 120, 3);
+    if (contList.length) addInstanced(new THREE.BoxGeometry(12.2, 2.59, 2.44), mats.cont, contList, 3000, 2, (m, i, c) => { m.setMatrixAt(i, mat4(c.x, c.y, c.z, 0, c.rot, 0)); m.setColorAt(i, _ic.setRGB(c.c[0], c.c[1], c.c[2])); }, 120, 3);
     for (let k = 0; k < 3; k++) {
       const g = new GeoBuilder(true), w = 1.38, d = 1.25, W1 = [1, 1, 1], D = C.dark; g.box(-w, -0.16, -d, w, 0, 0, W1, 0, true);
       if (k === 0) { g.box(-w, 0, -d, w, 0.95, -d + 0.1, W1, 0, true); g.box(-w, 0, -d + 0.1, -w + 0.1, 0.95, 0, W1); g.box(w - 0.1, 0, -d + 0.1, w, 0.95, 0, W1); }
@@ -892,7 +947,7 @@ const City = (() => {
   const BASE_IN = (x, z) => z > E;
   /* Kalite kademesi: küçük nesnelerin görünme uzaklığı ve yüzey ayrıntısı oyun sürerken de değişebilir */
   let hiK = 1;
-  function quality() { const q = Gfx.quality; hiK = q === 'ultra' ? 1.5 : q === 'high' ? 1 : q === 'medium' ? 0.7 : 0.55; Scatter.hi = hiK; Mats.shops(); if (preset) Mats.sync(preset, q === 'low' || q === 'medium' ? 0 : 1); }
+  function quality() { const q = Gfx.quality; hiK = (q === 'ultra' ? 1.5 : q === 'high' ? 1 : q === 'medium' ? 0.7 : 0.55) * (Gfx.small ? 0.85 : 1) * [1, 0.85, 0.7, 0.55][Gfx.eco || 0]; Scatter.hi = hiK; Mats.shops(); if (preset) Mats.sync(preset, q === 'low' || q === 'medium' ? 0 : 1); }
 
   /* Trafik ışıkları: K-G ve D-B kolları dönüşümlü yanar */
   const PHASE = 11;
@@ -908,11 +963,16 @@ const City = (() => {
     cyl(g, 0, 6.1, 0, 0.06, 2.6, P, 0, 0.05, 8); beam(g, 0, 8.6, 0, -0.8, 9.05, 0, 0.065, P); beam(g, -0.8, 9.05, 0, -1.75, 9.12, 0, 0.065, P); g.box(-2.35, 9.04, -0.14, -1.6, 9.16, 0.14, P, 0, true); g.box(-2.3, 9.0, -0.11, -1.68, 9.04, 0.11, C.lamp, 5, true);
     for (const q of [[-5.3, 5.2], [-0.02, 2.4]]) { g.box(q[0] - 0.19, q[1], -0.06, q[0] + 0.19, q[1] + 1.12, 0.2, C.dark, 0, true); g.box(q[0] - 0.3, q[1] - 0.1, -0.09, q[0] + 0.3, q[1] + 1.22, -0.06, C.dark, 0, true); for (let k = 0; k < 3; k++) g.box(q[0] - 0.15, q[1] + 0.3 + k * 0.36, 0.2, q[0] + 0.15, q[1] + 0.33 + k * 0.36, 0.4, C.dark, 0, true); }
     addInstanced(g.build(false), mats.small, pole, 420, true, (m, i, p) => { p.y = CURB; put4(m, i, p, 1); heads[p.a].push(p); addDot(null, p.x - Math.cos(p.yaw) * 2, 9.2, p.z + Math.sin(p.yaw) * 2, D_WARM, 2.4, 0, 0); }, 80, 6);
-    signals = []; const L3 = [[3.6, 0.10, 0.06], [3.2, 1.5, 0.10], [0.15, 3.0, 0.9]];
-    for (let a = 0; a < 2; a++) for (let c = 0; c < 3; c++) {
+    signals = []; sigHeads = heads; sigX = 1e9; const L3 = [[3.6, 0.10, 0.06], [3.2, 1.5, 0.10], [0.15, 3.0, 0.9]];
+    for (let a = 0; a < 2; a++) { const im = new THREE.InstancedBufferAttribute(new Float32Array(heads[a].length * 16), 16); im.setUsage(THREE.DynamicDrawUsage); heads[a].forEach((p) => { p.m = mat4(p.x, p.y, p.z, 0, p.yaw, 0).elements.slice(); }); for (let c = 0; c < 3; c++) {
       const lg = new GeoBuilder(false); for (const q of [[-5.3, 5.2], [-0.02, 2.4]]) lg.add(new THREE.CircleGeometry(0.13, 12), mat4(q[0], q[1] + 0.92 - c * 0.36, 0.212), [1, 1, 1]);
-      const mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(L3[c][0], L3[c][1], L3[c][2]), toneMapped: false }), mesh = new THREE.InstancedMesh(lg.build(false), mm, heads[a].length); heads[a].forEach((p, i) => put4(mesh, i, p, 1)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; mesh.userData.mat = mm; group.add(mesh); signals.push({ mesh, a, c });
-    }
+      const mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(L3[c][0], L3[c][1], L3[c][2]), toneMapped: false }), mesh = new THREE.InstancedMesh(lg.build(false), mm, 1); mesh.instanceMatrix = im; mesh.count = 0; mesh.frustumCulled = false; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; mesh.userData.mat = mm; group.add(mesh); signals.push({ mesh, a, c });
+    } }
+  }
+  /* Yalnız yakındaki kavşakların lambaları çizilir; kamera yer değiştirdikçe liste yenilenir */
+  let sigHeads = null, sigX = 1e9, sigZ = 0;
+  function nearSignals(x, z) {
+    if (Math.abs(x - sigX) + Math.abs(z - sigZ) < 45) return; sigX = x; sigZ = z; for (let a = 0; a < 2; a++) { const im = signals[a * 3].mesh.instanceMatrix, M = im.array; let n = 0; for (const p of sigHeads[a]) { const dx = p.x - x, dz = p.z - z; if (dx * dx + dz * dz < 270000) M.set(p.m, n++ * 16); } for (let c = 0; c < 3; c++) signals[a * 3 + c].mesh.count = n; if (n) { im.clearUpdateRanges(); im.addUpdateRange(0, n * 16); im.needsUpdate = true; } }
   }
 
   function dispose() {
@@ -925,10 +985,19 @@ const City = (() => {
     group = null; dotsObj = dayObj = null; mats = null; builders = null;
   }
 
+  /* İlk açılışta derleme en uzun bekleyiştir: her malzemenin birer üçgenlik örneği şimdiden ekran kartına verilir, işlemci şehri kurarken derleme arka planda sürer */
+  function preheat() {
+    Gfx.early = Gfx.renderer.info.programs.slice(); const t = new THREE.BufferGeometry(), g = new THREE.Group(); for (const [n, k] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['aGlow', 1], ['aRd', 1]]) t.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k));
+    const add = (o, s) => { o.castShadow = s; o.receiveShadow = true; o.frustumCulled = false; g.add(o); }, one = (m, s) => add(new THREE.Mesh(t, m), s), many = (m, s, c) => { const o = new THREE.InstancedMesh(t, m, 1); if (c) o.setColorAt(0, _ic); add(o, s); };
+    for (const k of ['fac', 'w', 'props', 'sign', 'decal', 'runway', 'grass', 'apron']) one(mats[k], k === 'fac' || k === 'w' || k === 'props');
+    many(mats.small, true, false); many(mats.small, true, true); many(mats.leaf, false, true); many(mats.leaf, true, false); many(mats.cont, true, true); if (typeof Terrain !== 'undefined') for (const m of Terrain.mats()) one(m, false);
+    Gfx.scene.add(g); Gfx.render(0); Gfx.scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); t.dispose();
+  }
+
   function build(idx) { for (const k of stages(idx)) void k; }
   /* Kurulum adımları; her birinde geçen payı (0..1) verir */
   function* stages(idx) {
-    dispose();
+    dispose(); thin = !!Gfx.small;
     sectorIdx = idx; sector = SECTORS[idx]; preset = Gfx.preset; rng = new RNG(sector.seed);
     const T = Tex.build(); Mats.build();
     if (!geoCyl) { geoCyl = new THREE.CylinderGeometry(1, 1, 1, 10, 1); geoBox = new THREE.BoxGeometry(1, 1, 1); }
@@ -937,11 +1006,11 @@ const City = (() => {
     dotList = []; dayDots = []; treeList = []; lampList = []; contList = []; balList = []; acList = []; furn = {}; lods = []; Gfx.nearOnly.clear(); Scatter.reset(group);
     cells = []; for (let i = 0; i < GW * GH; i++) cells.push([]);
     cX0 = []; cX1 = []; cY0 = []; cY1 = []; cZ0 = []; cZ1 = []; cB = []; cDead = [];
-    mats = makeMaterials(T); Wreck.reset(group); yield 0.1;
-    layout(); genCells(); fine = ''; yield 0.35; genRiver(); genHarbor(); genBase();
+    mats = makeMaterials(T); Wreck.reset(group); if (Gfx.dry) preheat(); yield 0.1;
+    layout(); siteStation(); genCells(); fine = ''; yield 0.35; genRiver(); genHarbor(); genBase();
     yield 0.45; if (typeof Terrain !== 'undefined') extraLand = Terrain.build({ group, trees: treeList, lamps: lampList, addCollider, tints: PAL.tree, sector, gb, put, C, L, flat, rect, vwall, beam, cyl, addDot });
     Ramps.build({ piers, addCollider, clear(x0, z0, x1, z1) { const out = (q) => !(q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1); treeList = treeList.filter(out); lampList = lampList.filter(out); for (const k in furn) furn[k] = furn[k].filter(out); } });
-    yield 0.65; buildInstances(); buildMeshes(); yield 0.85;
+    genStation(); yield 0.65; buildInstances(); buildMeshes(); yield 0.85;
     /* pist ışıkları gündüz de soluk yanar; şehrin ışıkları yalnızca hava kararınca */
     dotsObj = Gfx.makeDots(dotList, 1); group.add(dotsObj); dayObj = Gfx.makeDots(dayDots, 1); group.add(dayObj); syncSky();
     for (const it of Base.instances()) { it.mesh.updateMatrixWorld(true); it.mesh.matrixAutoUpdate = it.mesh.matrixWorldAutoUpdate = false; group.add(it.mesh); lods.push({ mesh: it.mesh, x: it.x, z: it.z, far: Math.max(it.far, 1800) }); }
@@ -1000,7 +1069,7 @@ const City = (() => {
   function vanish(ids) {
     let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1; const ds = dotsObj && dotsObj.geometry.attributes.aSize; for (const k of ids) {
       const b = buildings[k]; if (!b || !b.alive) continue; b.alive = false; b.hp = 0; dirty = true; for (const c of b.cols) cDead[c] = 1; for (let i = 0; i < b.inst.length; i += 2) { b.inst[i].setMatrixAt(b.inst[i + 1], _zero); b.inst[i].instanceMatrix.needsUpdate = true; }
-      for (const p of b.parts) { const a = p.g.mesh.geometry.attributes.position; a.array.fill(0, p.v0 * 3, (p.v0 + p.n) * 3); a.addUpdateRange(p.v0 * 3, p.n * 3); a.needsUpdate = true; } if (ds) for (const d of b.dots) ds.array[d] = 0; Fx.rubble(b.cx, b.cz, b.x1 - b.x0, b.z1 - b.z0, b.tint);
+      for (const p of b.parts) { const a = p.g.mesh.geometry.attributes.position; void p.g.base; a.array.fill(0, p.v0 * 3, (p.v0 + p.n) * 3); a.addUpdateRange(p.v0 * 3, p.n * 3); a.needsUpdate = true; } if (ds) for (const d of b.dots) ds.array[d] = 0; Fx.rubble(b.cx, b.cz, b.x1 - b.x0, b.z1 - b.z0, b.tint);
       i0 = Math.min(i0, cellI(b.x0)); i1 = Math.max(i1, cellI(b.x1)); j0 = Math.min(j0, cellJ(b.z0)); j1 = Math.max(j1, cellJ(b.z1));
     } if (i1 >= 0) { computeHeights(i0, i1, j0, j1); if (ds) ds.needsUpdate = true; }
   }
@@ -1019,8 +1088,7 @@ const City = (() => {
   let sigT = 0, lodT = 0;
   function update(dt) {
     Sea.update(dt); if (extraLand) Terrain.update(dt); sigT += dt; if (fallers.length || jets.length) updBreak(dt);
-    if (signals) for (const s of signals) s.mesh.visible = lightState(s.a, sigT) === s.c;
-    const cam = Gfx.camera.position; lodT++;
+    const cam = Gfx.camera.position; lodT++; if (signals) { nearSignals(cam.x, cam.z); for (const s of signals) s.mesh.visible = s.mesh.count > 0 && lightState(s.a, sigT) === s.c; }
     if (dt === 0 || lodT % 3 === 0) for (let i = 0; i < lods.length; i++) { const l = lods[i], dx = l.x - cam.x, dz = l.z - cam.z, d2 = dx * dx + dz * dz + (cam.y > 80 ? (cam.y - 80) * (cam.y - 80) : 0); const f = l.far * (l.fixed ? Math.min(1.2, 0.45 + hiK * 0.55) : hiK); l.mesh.visible = d2 < f * f; }
     for (const f of fountains) { const dx = f.x - cam.x, dz = f.z - cam.z; if (dt > 0 && dx * dx + dz * dz < 40000 && Math.random() < 0.9) for (let k = 0; k < 2; k++) { const a = Math.random() * TAU, s = 1.6 + Math.random() * 0.8; Gfx.smoke.emit(f.x, 2.4, f.z, Math.cos(a) * s, 5.6, Math.sin(a) * s, 1.05, 0.10, 0.34, 0.85, 0.92, 0.98, 0.42, 0.1, -10.5); } }
     Wreck.update(dt);
@@ -1062,6 +1130,7 @@ const City = (() => {
     build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, vanish, roofAt, maxRoofAround, isLand, groundY, floorAt, hit, smashNear, breakIt, lightState,
     buildings, roofSites, parks, tankSites, openSites, piers, landmarks, parkSpots, fountains,
     get riverI() { return riverI; }, get riverX0() { return rw0; }, get riverX1() { return rw1; }, get group() { return group; }, get mats() { return mats; }, get sigT() { return sigT; },
+    get station() { return station; },
     get cols() { return { x0: cX0, x1: cX1, y0: cY0, y1: cY1, z0: cZ0, z1: cZ1, b: cB, dead: cDead, cells, GW, GH, cellI, cellJ }; },
     syncSky, recapture, develop, get sectorIdx() { return sectorIdx; }, get dirty() { return dirty; }, get collapsingCount() { return collapsing.length + Wreck.busy; },
     N, PITCH, HALF, E, CURB, RH, PAL

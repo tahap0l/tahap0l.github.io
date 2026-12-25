@@ -2,7 +2,7 @@
 /* Arayüz: hangar (sektör seçimi, yükseltmeler), üs bakımı, duraklatma, sorti raporu, kontroller ve ayarlar */
 
 const UI = (() => {
-  let evOnly = null, noteTimer = 0, resetTimer = 0, fsTimer = 0, lastFocus = null, openPanel = null, svcT = 0;
+  let evOnly = null, noteTimer = 0, resetTimer = 0, lastFocus = null, openPanel = null, svcT = 0;
   const NAMES = {
     drone: 'Dron', fighter: 'Avcı uçağı', balloon: 'Gözetleme balonu', turret: 'Taret', radar: 'Radar kulesi', antenna: 'Verici kule',
     tank: 'Yakıt tankı', truck: 'İkmal aracı', pod: 'Zeplin tareti', boss: 'Zeplin', armor: 'Zırhlı araç', gunboat: 'Hücumbot', colossus: 'Çelik Dev', hq: 'İşgal üssü', building: 'Bina'
@@ -165,18 +165,24 @@ const UI = (() => {
 
   function syncSettings() {
     const o = Save.opt;
-    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optBlur').checked = o.blur !== false; $('optDrift').checked = !!o.drift; $('optBrake').value = String(Math.round(o.brakeK * 100)); $('optAbs').checked = o.abs !== false; brakeText();
+    $('optQuality').value = o.quality; $('optInvert').checked = o.invertY; $('optMouse').checked = o.mouse; $('optExpert').checked = o.expert; $('optHud3').checked = o.hud3 !== false; $('optBlur').checked = o.blur !== false; $('optDrift').checked = !!o.drift; toggles(); $('optBrake').value = String(Math.round(o.brakeK * 100)); $('optAbs').checked = o.abs !== false; brakeText();
     $('optVol').value = String(Math.round(o.vol * 100)); $('optMute').checked = o.mute; $('optMusic').value = String(Math.round(o.music * 100)); $('optRadio').value = o.radio;
   }
   /* Fren gücünün karşılığı: kuru yolda 100 km/sa'ten durma mesafesi (ölçülmüş değerler) */
   const STOP = [[0.5, 39.6], [0.7, 28.4], [1, 26.7], [1.3, 25.3], [1.5, 23.7]];
   function brakeText() { const o = Save.opt, k = o.brakeK; let m = STOP[0][1]; for (let i = 1; i < STOP.length; i++) { const a = STOP[i - 1], b = STOP[i]; if (k >= a[0]) m = lerp(a[1], b[1], clamp((k - a[0]) / (b[0] - a[0]), 0, 1)); } $('optBrakeT').textContent = '%' + Math.round(k * 100) + ' · 100 km/sa’ten yaklaşık ' + Math.round(m) + ' metrede durur'; for (const id of ['optSens', 'optSens2']) $(id).value = String(Math.round(o.brakeSens * 100)); }
-  function modes() { const f = !!Save.opt.free; for (const [id, v] of [['modeSortie', !f], ['modeFree', f]]) { $(id).classList.toggle('sel', v); $(id).setAttribute('aria-pressed', v); } }
+  function modes() { const o = Save.opt, f = !!o.free, p = f && o.role === 'polis'; for (const [id, v] of [['modeSortie', !f], ['modeFree', f && !p], ['modeCop', p]]) { $(id).classList.toggle('sel', v); $(id).setAttribute('aria-pressed', v); } toggles(); }
+  /* Serbest dolaşmanın iki anahtarı: polis takibi ve hasar. Hangarda, duraklatma kartında ve ayarlarda aynı değer */
+  function toggles() {
+    const o = Save.opt, set = (id, v) => { $(id).classList.toggle('on', v); $(id).setAttribute('aria-checked', v); }; for (const id of ['tgCop', 'pzCop']) set(id, !!o.cop); for (const id of ['tgHurt', 'pzHurt']) set(id, !!o.hurt); $('optCop').checked = !!o.cop; $('optHurt').checked = !!o.hurt;
+    $('tgs').hidden = !o.free; $('tgCop').hidden = $('pzCop').hidden = o.role === 'polis';
+  }
+  function flip(k) { Save.opt[k] = !Save.opt[k]; Save.saveOpt(); toggles(); }
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
 
   function showPause() {
-    const S = World.S, ev = Events.on; const on = Online.on; $('btnEvAgain').hidden = !ev || on; $('btnEvQuit').hidden = !ev; $('btnEvQuit').textContent = on ? 'Yarıştan çık' : 'Etkinliği bırak'; $('btnQuit').hidden = ev && !on; $('btnPauseEvents').hidden = ev || on; $('btnQuit').textContent = on ? 'Odadan ayrıl' : World.free ? 'Hangara dön' : 'Sortiyi bitir'; $('btnPauseFree').hidden = ev || on; $('btnPauseFree').textContent = World.free ? 'Sortiye dön' : 'Serbest dolaşmaya geç'; $('btnPauseOnline').hidden = ev && !on; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
-    $('pauseInfo').textContent = on && ev ? 'Yarış ötekiler için sürüyor. Çıkarsan şehre, düelloya dönersin.' : on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : World.free ? 'Serbest dolaşma: düşman ve hasar yok, cephane ve nitro bitmez. Drift ve uçuş puanları kasana yazılır, yıkım puan kazandırmaz.' : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
+    const S = World.S, ev = Events.on; const on = Online.on; $('btnEvAgain').hidden = !ev || on; $('btnEvQuit').hidden = !ev; $('btnEvQuit').textContent = on ? 'Yarıştan çık' : 'Etkinliği bırak'; $('btnQuit').hidden = ev && !on; $('btnPauseEvents').hidden = ev || on; $('btnQuit').textContent = on ? 'Odadan ayrıl' : World.free ? 'Hangara dön' : 'Sortiyi bitir'; $('btnPauseFree').hidden = ev || on; $('btnPauseFree').textContent = World.free ? 'Sortiye dön' : 'Serbest dolaşmaya geç'; $('btnPauseRole').hidden = ev || on; $('btnPauseRole').textContent = World.free && Save.opt.role ? 'Polisliği bırak' : 'Polis ol'; $('pzTgs').hidden = ev || on || !World.free; toggles(); $('btnPauseOnline').hidden = ev && !on; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
+    $('pauseInfo').textContent = on && ev ? 'Yarış ötekiler için sürüyor. Çıkarsan şehre, düelloya dönersin.' : on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : World.free ? Save.opt.role ? 'Polis: ihbar gelince kaçağı bul, motorunu durdur, yanına gidip teslim al. Yakalanan araç: ' + fmtNum((Save.data.cop || {}).n || 0) + ', en uzun seri: ' + ((Save.data.cop || {}).b || 0) + '.' : 'Serbest dolaşma: düşman yok, cephane ve nitro bitmez. Drift ve uçuş puanları kasana yazılır, yıkım puan kazandırmaz.' : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
     $('btnPauseBook').textContent = Defter.label(); $('pause').hidden = false;
     focusOn('btnResume');
   }
@@ -199,7 +205,7 @@ const UI = (() => {
   }
 
   function hideAll() {
-    for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents', 'panelOnline', 'panelDefter']) $(id).hidden = true;
+    for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents', 'panelOnline', 'panelDefter', 'panelFull']) $(id).hidden = true;
     openPanel = null;
   }
 
@@ -219,6 +225,8 @@ const UI = (() => {
     $('btnServiceSettings').addEventListener('click', () => { Sfx.ui(); panel('panelSettings'); });
     $('btnTakeoff').addEventListener('click', () => Game.takeoff());
     for (const [id, v] of [['modeSortie', false], ['modeFree', true]]) $(id).addEventListener('click', () => { Sfx.init(); Sfx.ui(); Game.free(v); modes(); }); $('btnPauseFree').addEventListener('click', () => { Sfx.ui(); Game.free(!World.free); });
+    $('modeCop').addEventListener('click', () => { Sfx.init(); Sfx.ui(); Game.duty(); modes(); }); $('btnPauseRole').addEventListener('click', () => { Sfx.ui(); if (World.free && Save.opt.role) Game.free(true); else Game.duty(); modes(); });
+    for (const [id, k] of [['tgCop', 'cop'], ['tgHurt', 'hurt'], ['pzCop', 'cop'], ['pzHurt', 'hurt']]) $(id).addEventListener('click', () => { Sfx.init(); Sfx.ui(); flip(k); }); $('optCop').addEventListener('change', () => flip('cop')); $('optHurt').addEventListener('change', () => flip('hurt'));
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
     $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel); $('btnFfOpen').addEventListener('click', () => { Sfx.ui(); panel('panelPads'); });
@@ -249,22 +257,6 @@ const UI = (() => {
     $('optBlur').addEventListener('change', (e) => { Save.opt.blur = e.target.checked; Save.saveOpt(); });
     $('optHud3').addEventListener('change', (e) => { Save.opt.hud3 = e.target.checked; Save.saveOpt(); document.body.classList.toggle('h3', Hud3D.on); if (!e.target.checked) Hud3D.off(); });
     $('optMute').addEventListener('change', (e) => { Save.opt.mute = e.target.checked; Save.saveOpt(); Sfx.init(); Sfx.applyVolume(); });
-    $('btnFullscreen').addEventListener('click', () => {
-      /* Sayfa bir çerçevenin içindeyse tarayıcı tam ekranı reddedebilir: düğmenin üstünde söyle (hangar notu panelin arkasında kalır) */
-      const b = $('btnFullscreen');
-      const refused = () => {
-        b.textContent = 'Tam ekran burada kullanılamıyor';
-        clearTimeout(fsTimer);
-        fsTimer = setTimeout(() => { b.textContent = 'Tam ekran'; }, 3200);
-      };
-      try {
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        else {
-          const p = document.documentElement.requestFullscreen();
-          if (p && typeof p.catch === 'function') p.catch(refused);
-        }
-      } catch (e) { refused(); }
-    });
     $('btnReset').addEventListener('click', () => {
       const b = $('btnReset');
       if (!b.classList.contains('armed')) {

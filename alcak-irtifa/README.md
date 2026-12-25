@@ -30,7 +30,20 @@ Mor-mavi zırhında ışık çizgileri akan, 16 metrelik okçu robot. Sırtında
 
 ## Serbest dolaşma
 
-Hangarda **Serbest dolaşma**'yı seç: düşman, görev ve takip yok, makinen hasar almaz, cephane ve nitro bitmez. Şehri, köprüyü, adayı ve denizi istediğin makineyle gezersin. Etkinliklere yine girebilirsin; bitince kaldığın yerden sürer. Oyun içinde duraklatma penceresinden de açılıp kapanır, çevrimiçi odalar da serbest dolaşma olarak kurulabilir.
+Hangarda **Serbest dolaşma**'yı seç: düşman ve görev yok, cephane ve nitro bitmez. Şehri, köprüyü, adayı ve denizi istediğin makineyle gezersin. Etkinliklere yine girebilirsin; bitince kaldığın yerden sürer.
+
+İki anahtarı istediğin an açıp kapatırsın (hangarda, duraklatma kartında ya da Ayarlar'da):
+
+- **Polis takibi:** şehirde devriye gezer. Gözlerinin önünde bir yeri yıkarsan, arabalara çarparsan ya da 130 km/sa'in üstünde geçersen peşine düşerler. Seviye arttıkça ekip çoğalır, barikat kurulur, helikopter gelir. Gözden kaybolursan kurtulursun; durup çevrilirsen karakola gidersin. Hangi makineyi kullandığın fark etmez.
+- **Hasar:** kapalıyken makinen hiç zarar görmez.
+
+### Polis ol
+
+Hangarda **POLİS**'i seç: karakolun avlusunda polis arabasında başlarsın. İhbar gelince kaçan şoförsüz aracı bul, vurarak ya da çarparak motorunu durdur, yanına gidip teslim al. Üst üste yakaladıkça seviye, ödül ve destek ekibi artar. **H** (telefonda SİREN düğmesi) sireni açar, trafik yol verir. Helikopter, robot ve ejder dahil bütün makinelerle görev yapabilirsin.
+
+| | |
+|---|---|
+| ![Karakol](gorseller/karakol.jpg) | ![Polis takibi](gorseller/takip2.jpg) |
 
 ![Gün batımında köprüde serbest dolaşma](gorseller/serbest.jpg)
 
@@ -196,6 +209,14 @@ Fren kademelidir: pedala, oyun kolu tetiğine ya da ekrandaki pedala ne kadar ba
 - Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer.
 - Oyun kolu desteklenir, titreşim dahil.
 - Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner. Arabada **FREN** pedalının altına doğru bastıkça fren sertleşir.
+
+### Telefonda tam ekran
+
+Oyuna girerken tarayıcının çubukları kaybolur, telefon yan döner ve ekran kararmaz. Oyun sırasında köşeli düğme tam ekranı açıp kapatır; otomatik açılmasını Ayarlar'dan kapatabilirsin.
+
+iPhone'da Safari sayfalara tam ekran izni vermez. Paylaş menüsünden **Ana Ekrana Ekle**'yi seç, oyunu oradaki simgeden aç: çubuklar olmadan açılır. Android'de Ayarlar'daki **Uygulama olarak kur** düğmesi aynı işi yapar.
+
+Telefonda **DEĞİŞ** düğmesi makine seçme ekranını açar. Görüntü kalitesi telefonun hızına göre kendiliğinden ayarlanır.
 
 ### Telefonda titreşim
 

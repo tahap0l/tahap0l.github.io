@@ -12,7 +12,13 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Alçak İrtifa, tarayıcıda oynanan üç boyutlu bir uçuş, sürüş ve çatışma oyunu. Oyuncu jetle havalanır; oyun sürerken araba, tank, hücumbot, denizaltı, dev robot, okçu meka, ejder, UFO ya da helikopter olur. Dronların işgal ettiği gerçekçi şehirde hedef vurup puan toplar ya da düşmansız serbest dolaşıp keşif defterini doldurur. Yarışlar, tekne kupası, halka parkuru ve savaş sınavlarıyla on altı etkinlik vardır. Direksiyon seti, oyun kolu, fare, klavye ve dokunmatik ekranla oynanır; arcade uçuş simülatörü ve araba yarışı oyunu olarak da bilinir.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alçak İrtifa">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="simge/180.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2315171a'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23ffc914' stroke-width='2'/%3E%3Cpath d='M16 7l3 9h6l-9 3-9-3h6z' fill='%23ffc914'/%3E%3Crect x='14.5' y='19' width='3' height='6' fill='%23ffc914'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,6 +28,7 @@
   /* Düzen fikri: pist işaret levhaları. Siyah zemin + sarı yazı = bulunduğun yer/bilgi, sarı zemin + siyah yazı = gidilecek yön/eylem,
      kırmızı zemin + beyaz yazı = kilitli/tehlike. 3B sahne her ekranın arkasında görünür kalır. Tek (koyu) tema bilinçli bir seçimdir. */
   --asfalt: #15171a;
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);      /* çentik ve yuvarlak köşe payı */
   --asfalt-2: #22262b;
   --asfalt-3: #2e3339;
   --levha: #0c0d0f;
@@ -246,7 +253,8 @@ body.h3:not(.touch) .hud-dr { transform-origin: 100% 100%; transform: rotateY(ca
 #tDrift.on { background: #111; color: var(--tabela); border-color: var(--tabela); }
 body.touch.ev-calm[data-m="car"] #tDrift { right: 204px; bottom: 18px; width: 60px; height: 60px; }
 
-#touchUi { position: absolute; inset: 0; display: none; pointer-events: none; }
+#touchUi { position: absolute; inset: var(--st) var(--sr) var(--sb) var(--sl); display: none; pointer-events: none; }
+body.touch #flightUi { inset: var(--st) var(--sr) var(--sb) var(--sl); } body.touch #hudVignette, body.touch #popups { inset: calc(var(--st) * -1) calc(var(--sr) * -1) calc(var(--sb) * -1) calc(var(--sl) * -1); }
 body.touch.playing #touchUi { display: block; }
 body.touch #formBar, body.touch .hud-br, body.touch #hudHint, body.touch .meter kbd { display: none; }
 body.touch .hud-bl { left: 50%; bottom: 12px; transform: translateX(-50%); width: min(220px, 40vw); }
@@ -283,11 +291,16 @@ body.touch.ev-calm[data-m="car"] #tBrake { right: 14px; bottom: 14px; width: 88p
 body.in-event #tForm, body.in-event #tBase, body.ev-calm #tFire, body.ev-calm #tRocket, body.ev-calm #tMissile, body.ev-calm #tBomb { display: none; }
 body.touch.ev-calm[data-m="car"] #tUp { right: 118px; bottom: 102px; width: 66px; height: 66px; } body.touch.ev-calm[data-m="car"] #tBoost { left: auto; right: 114px; bottom: 14px; width: 76px; height: 76px; }
 body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18px; width: 86px; height: 86px; }
-#tPause, #tCam, #tBase, #tForm { top: 96px; width: 42px; height: 42px; border-radius: var(--r); background: rgba(12,13,15,.7); color: var(--cizgi); border: 1.5px solid rgba(244,241,232,.5); }
-#tPause { left: 16px; } #tCam { left: 66px; } #tBase { left: 116px; color: var(--gok); border-color: var(--gok); } #tForm { left: 166px; width: 62px; color: var(--tabela); border-color: var(--tabela); font-size: 12px; }
+#tPause, #tCam, #tBase, #tForm, #tFull { top: 96px; width: 42px; height: 42px; border-radius: var(--r); background: rgba(12,13,15,.7); color: var(--cizgi); border: 1.5px solid rgba(244,241,232,.5); }
+#tPause { left: 16px; } #tCam { left: 66px; } #tBase { left: 116px; color: var(--gok); border-color: var(--gok); } #tForm { left: 166px; width: 62px; color: var(--tabela); border-color: var(--tabela); font-size: 12px; } #tFull { left: 236px; } body.in-event #tFull { left: 116px; }
+#tFull svg, .fs-b svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2.6; flex: none; }
+/* makine seçme ızgarası (telefon): oyun ağır çekimde beklerken bir dokunuşla geçilir */
+#picker { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: max(10px, var(--st)) max(14px, var(--sr)) max(10px, var(--sb)) max(14px, var(--sl)); background: rgba(12,13,15,.62); overflow-y: auto; touch-action: manipulation; }
+.pk-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: min(100%, 790px); } .pk-g .mk-3d { height: clamp(44px, 15vh, 74px); } .pk-g .mk b { font-size: 15px; } .pk-g .mk { box-shadow: 0 5px 14px rgba(0,0,0,.45); }
+@media (orientation: portrait) { .pk-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pk-g .mk-3d { height: 56px; } }
 
 /* ---------- hangar ---------- */
-.overlay { position: absolute; inset: 0; }
+.overlay { position: absolute; inset: 0; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 #hangar, #service { display: grid; grid-template-columns: minmax(330px, 410px) minmax(0, 1fr) minmax(370px, 480px); overflow: hidden; }
 .hg-left, .hg-right { padding: var(--pad); display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .hg-left { background: linear-gradient(90deg, rgba(21,23,26,.95) 0%, rgba(21,23,26,.9) 78%, rgba(21,23,26,0) 100%); padding-right: calc(var(--pad) + 26px); }
@@ -310,6 +323,8 @@ body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18p
 .brand, .hg-foot, .hg-head { flex: none; }
 .hg-foot { display: grid; gap: 10px; }
 .brand-kicker { font: 700 13px/1 var(--f-display); letter-spacing: .2em; color: var(--tabela); }
+.fs-b { display: inline-flex; align-items: center; gap: 8px; } #fsHangar { position: absolute; right: 0; top: 0; background: var(--levha); border: 1.5px solid var(--gok); color: var(--gok); border-radius: var(--r); padding: 7px 11px; font-weight: 700; font-size: 13px; letter-spacing: .03em; } #hangar .brand { position: relative; }
+.up-hd { display: none; }
 .brand h1 { font: 900 clamp(44px, 9.6vh, 96px)/.86 var(--f-display); letter-spacing: .01em; margin: 8px 0 10px; color: var(--cizgi); }
 .brand .keys { height: clamp(12px, 2.6vh, 24px); }
 .brand-tag { margin-top: 9px; font-size: 16.5px; font-weight: 500; color: var(--cizgi); }
@@ -344,10 +359,16 @@ body.touch.ev-calm[data-m="boat"] #tBoost { left: auto; right: 16px; bottom: 18p
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 /* oyun türü: sorti ya da serbest dolaşma */
 .mode { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); border: 2px solid rgba(244,241,232,.55); border-radius: var(--r); overflow: hidden; }
+.mode.m3 { grid-template-columns: minmax(0, .74fr) minmax(0, 1.52fr) minmax(0, .74fr); } .mode.m3 .mode-b { padding-left: 10px; padding-right: 6px; } .mode.m3 .mode-b b { font-size: 16.5px; letter-spacing: .04em; } .mode.m3 .mode-b span { font-size: 12.5px; white-space: nowrap; }
+.tgs { display: flex; flex-wrap: wrap; gap: 6px; } .tgs[hidden], .tg[hidden] { display: none; }
+.tg { flex: 1 1 118px; display: flex; align-items: center; gap: 9px; padding: 7px 10px 6px; background: rgba(12,13,15,.86); border: 1.5px solid rgba(244,241,232,.4); border-radius: 3px; color: var(--cizgi); font: 700 15px/1.1 var(--f-display); letter-spacing: .04em; cursor: pointer; } .tg:hover { border-color: var(--tabela); }
+.tg i { position: relative; margin-left: auto; width: 34px; height: 16px; flex: none; border-radius: 9px; background: rgba(244,241,232,.24); } .tg i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--cizgi); transition: transform .14s; }
+.tg.on { background: var(--tabela); border-color: var(--tabela); color: #111; } .tg.on i { background: #111; } .tg.on i::after { transform: translateX(18px); background: var(--tabela); }
+#tSiren { display: none; left: 178px; bottom: 88px; width: 60px; height: 60px; color: #fff; background: linear-gradient(100deg, rgba(214,40,28,.92) 50%, rgba(28,84,224,.92) 50%); text-shadow: 0 1px 2px rgba(0,0,0,.7); } body.polis #tSiren { display: flex; } body.siren #tSiren { animation: siren .5s steps(2) infinite; } @keyframes siren { 50% { filter: brightness(1.7) saturate(1.3); } }
 .mode-b { display: grid; gap: 2px; text-align: left; padding: 8px 12px 6px; background: var(--levha); border: 0; border-radius: 0; color: var(--cizgi); }
 .mode-b b { font: 700 18px/1 var(--f-display); letter-spacing: .06em; white-space: nowrap; } .mode-b span { font-size: 13px; line-height: 1.15; opacity: .8; }
 .mode-b:hover { background: var(--asfalt-3); } .mode-b.sel { background: var(--cizgi); color: #111; } .mode-b:disabled { opacity: 1; cursor: default; } .mode-b:disabled:not(.sel) { opacity: .45; }
-body.gezi #hudThreat, body.gezi .hud-tr > .lbl, body.gezi #hudScore, body.gezi .hud-bl, body.gezi .map-key:has(.k-en), body.gezi .svc-n { display: none; } #hudMissionText:empty { display: none; }
+body.gezi #hudThreat, body.gezi .hud-tr > .lbl, body.gezi #hudScore, body.gezi:not(.hasar) .hud-bl, body.gezi #hudFuel, body.gezi .map-key:has(.k-en), body.gezi .svc-n { display: none; } #hudMissionText:empty { display: none; }
 claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --claude-radius: 3px; --claude-height: 38px; --claude-font-family: "Barlow Semi Condensed", sans-serif; }
 .uplist { display: grid; gap: 6px; }
 /* makine seçimi */
@@ -497,13 +518,13 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 #phFocus { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border: 2px solid var(--tabela); opacity: 0; pointer-events: none; } #phFocus.go { animation: odak .9s ease-out; }
 @keyframes odak { 0% { opacity: 1; transform: scale(1.5); } 25% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; } }
 #phFlash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; } #phFlash.go { animation: flas .34s ease-out; } @keyframes flas { 0% { opacity: .85; } 100% { opacity: 0; } }
-@media (max-height: 520px), (max-width: 900px) { .ph-help, .ph-title { display: none; } .ph-bar { bottom: 8px; padding: 6px 8px; gap: 5px; width: auto; right: 8px; left: 8px; transform: none; max-width: none; } .ph-bar .btn { padding: 6px 9px; font-size: 12.5px; } .ph-bar .btn-dir { padding: 7px 16px; } .ph-s input { width: 78px; } .map-key { display: none; } .map-card { bottom: 10px; padding: 7px 10px; font-size: 13.5px; } }
+@media (max-height: 520px), (max-width: 900px) { .ph-help, .ph-title { display: none; } .ph-bar { bottom: calc(8px + var(--sb)); padding: 6px 8px; gap: 5px; width: auto; right: calc(8px + var(--sr)); left: calc(8px + var(--sl)); transform: none; max-width: none; } .ph-bar .btn { padding: 6px 9px; font-size: 12.5px; } .ph-bar .btn-dir { padding: 7px 16px; } .ph-s input { width: 78px; } .map-key { display: none; } .map-card { bottom: calc(10px + var(--sb)); padding: 7px 10px; font-size: 13.5px; } }
 #photo.bare .ph-bar, #photo.bare .ph-help, #photo.bare #phNote { display: none; }
 #mapCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.map-top { position: absolute; left: 16px; top: 14px; display: flex; align-items: center; gap: 14px; padding: 8px 12px; background: var(--levha); border: 2px solid var(--tabela); border-radius: var(--r); } .map-top b { font: 900 24px/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); } .map-top .btn { padding: 5px 12px; }
+.map-top { position: absolute; left: calc(16px + var(--sl)); top: calc(14px + var(--st)); display: flex; align-items: center; gap: 14px; padding: 8px 12px; background: var(--levha); border: 2px solid var(--tabela); border-radius: var(--r); } .map-top b { font: 900 24px/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); } .map-top .btn { padding: 5px 12px; }
 .map-key { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; } .map-key i { width: 10px; height: 10px; display: inline-block; } .k-ev { background: var(--tabela); transform: rotate(45deg); } .k-en { background: #ff5a3c; border-radius: 50%; } .k-me { background: #fff; clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0 100%); }
 .map-card { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100% - 24px); padding: 10px 14px; background: var(--levha); border: 1.5px solid rgba(244,241,232,.35); border-radius: var(--r); } .map-card b { color: var(--tabela); font-weight: 700; margin-right: 4px; } .map-card .btn-dir { white-space: nowrap; }
-.scrim { background: rgba(12,13,15,.72); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.scrim { background: rgba(12,13,15,.72); display: grid; place-items: center; padding: max(16px, var(--st)) max(16px, var(--sr)) max(16px, var(--sb)) max(16px, var(--sl)); overflow-y: auto; }
 .card { width: min(560px, 100%); background: var(--asfalt); border: 2px solid var(--tabela); border-radius: var(--r); padding: 22px 24px 20px; display: grid; gap: 14px; max-height: 100%; overflow-y: auto; }
 .card h2 { font: 900 clamp(30px, 5vh, 44px)/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); }
 .card .row { justify-content: flex-start; }
@@ -517,6 +538,7 @@ body.in-event #hudThreat, body.in-event .hud-tr, body.in-event #formBar, body.ev
 .keylist dt { display: flex; gap: 4px; flex-wrap: wrap; margin: 0; }
 .keylist dd { margin: 0; }
 .tips { margin: 0; padding: 10px 12px; background: var(--asfalt-2); border-left: 3px solid var(--tabela); font-size: 14px; display: grid; gap: 4px; list-style: none; }
+.fs-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; } .fs-steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: center; } .fs-steps svg { width: 28px; height: 28px; fill: none; stroke: var(--gok); stroke-width: 2; }
 .opt { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--asfalt-3); }
 #panelSettings .row.end { flex-wrap: wrap; } #btnSettingsClose { margin-left: auto; }
 .opt span small { display: block; color: var(--soluk); font-size: 12.5px; }
@@ -557,8 +579,8 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .brand h1 br { display: none; }
 }
 /* dar ve yatık ekran (telefon yatay): iki sıkışık sütun, KALKIŞ hep görünür */
-@media (max-width: 900px) and (orientation: landscape) {
-  #hangar, #service { grid-template-columns: minmax(270px, 44%) 1fr; background: rgba(21,23,26,.86); }
+@media (max-width: 900px) and (orientation: landscape), (max-height: 520px) and (orientation: landscape) {
+  #hangar, #service { grid-template-columns: minmax(270px, 42%) 1fr; background: rgba(21,23,26,.86); }
   .hg-left, .hg-right { background: none; padding: 12px 14px; gap: 8px; }
   .hg-mid, .brand-kicker, .brand .keys, .brand-tag, #sectorDesc, .hg-left .hd { display: none; }
   .brand h1, #service .brand h1 { font-size: 30px; margin: 0; line-height: 1; }
@@ -574,6 +596,9 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .btn-go { font-size: 26px; padding: 8px 14px 6px; }
   .hg-foot { gap: 7px; }
   .btn { padding: 7px 12px; }
+  /* makineler sağ sütunun başında, yükseltmeler altında; rütbe ve kasa tek satır */
+  #hangar .hg-head h2, #hangar .note:empty { display: none; } .up-hd { display: flex; margin: 6px 0 0; } #hangar .garage { background: none; padding: 0; gap: 7px; }
+  #hangar .pilot { display: flex; align-items: center; justify-content: space-between; gap: 12px; } #hangar .pilot .lbl, #hangar .pilot .bar, #hangar #pilotNext { display: none; } #hangar .pilot-bank { border: 0; padding: 0; }
 }
 @media (max-width: 900px) {
   .keys2, .binds { grid-template-columns: 1fr; }
@@ -617,10 +642,10 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .keys2 { gap: 10px 18px; }
   .opt { padding: 4px 0; }
   #hangar .hg-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #hangar .hg-foot > * { grid-column: 1 / -1; } #hangar .hg-foot > .btn-ev { grid-column: auto; padding: 8px 10px 6px; font-size: clamp(13.5px, 2.02vw, 17px); letter-spacing: .03em; gap: 6px; white-space: nowrap; } #btnOnline .ev-n, #btnEvents .md { display: none; } #onInfo { font-size: 12.5px; }
-  .mode-b { padding: 7px 11px 5px; } .mode-b b { font-size: 15px; } .mode-b span { display: none; }
+  .mode-b { padding: 7px 11px 5px; } .mode-b b, .mode.m3 .mode-b b { font-size: 15px; } .mode-b span, .mode.m3 .mode-b span { display: none; } .tg { padding: 5px 9px 4px; font-size: 13.5px; }
 }
-@media (max-height: 520px) and (max-width: 900px) { .mk-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .mk b { font-size: 11.5px; letter-spacing: .01em; } .mk.has3d b { padding: 0 6px; } }
-@media (max-height: 520px) and (max-width: 760px) { .mk-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } #hangar .hg-foot .btn { padding: 6px 7px; font-size: 12px; letter-spacing: .02em; } }
+@media (max-height: 520px) { .mk-list { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 5px; } .mk-list .mk-3d, .mk-list .mk svg { height: clamp(38px, 11.5vh, 54px); } .mk-list .mk b { font-size: 12.5px; letter-spacing: .01em; } .mk.has3d b { padding: 0 6px; } }
+@media (max-height: 520px) and (max-width: 760px) { #hangar .hg-foot .btn { padding: 6px 7px; font-size: 12px; letter-spacing: .02em; } }
 @media (max-height: 520px) and (max-width: 800px) { #hangar .hg-foot > .btn-ev { padding: 8px 8px 6px; font-size: 13px; letter-spacing: .02em; gap: 4px; } #btnEvents .ev-n { font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) {
   #hudBanner, .btn-go .arrow { transition: none; }
@@ -684,17 +709,20 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     <button id="tDown" class="tbtn" type="button">ALÇAL</button>
     <div id="tBrake" role="button" aria-label="Fren pedalı"><i></i><b>FREN</b><em>ABS</em></div>
     <button id="tDrift" class="tbtn" type="button">DRİFT</button>
+    <button id="tSiren" class="tbtn" type="button" aria-label="Siren">SİREN</button>
     <button id="tEvent" type="button" hidden></button>
     <button id="tPause" class="tbtn" type="button" aria-label="Duraklat">II</button>
     <button id="tForm" class="tbtn" type="button" aria-label="Makine değiştir">DEĞİŞ</button>
     <button id="tCam" class="tbtn" type="button" aria-label="Kamera">KAM</button>
     <button id="tBase" class="tbtn" type="button" aria-label="Üsse dön">ÜS</button>
+    <button id="tFull" class="tbtn" type="button" aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
   </div>
 
   <div id="hangar" class="overlay" hidden>
     <section class="hg-left">
       <header class="brand">
         <p class="brand-kicker">KARADA, DENİZDE, HAVADA</p>
+        <button id="fsHangar" class="fs-b" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><span class="fs-t">Tam ekran</span></button>
         <h1>ALÇAK <br>İRTİFA</h1>
         <div class="keys" aria-hidden="true"></div>
         <p class="brand-tag">Tek makine, on bir biçim: istediğin an dönüştür.</p>
@@ -711,7 +739,8 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <p id="sectorDesc" class="dim"></p>
       </div>
       <div class="hg-foot">
-        <div class="mode" role="group" aria-label="Oyun türü"><button id="modeSortie" class="mode-b" type="button"><b>SORTİ</b><span>Düşman, görev, puan</span></button><button id="modeFree" class="mode-b" type="button"><b>SERBEST DOLAŞMA</b><span>Düşman yok, hasar yok</span></button></div>
+        <div class="mode m3" role="group" aria-label="Oyun türü"><button id="modeSortie" class="mode-b" type="button"><b>SORTİ</b><span>Savaş</span></button><button id="modeFree" class="mode-b" type="button"><b>SERBEST DOLAŞMA</b><span>Düşman yok, istediğini yap</span></button><button id="modeCop" class="mode-b" type="button"><b>POLİS</b><span>Kaçak yakala</span></button></div>
+        <div id="tgs" class="tgs" hidden><button id="tgCop" class="tg" type="button" role="switch" aria-checked="true"><span>Polis takibi</span><i></i></button><button id="tgHurt" class="tg" type="button" role="switch" aria-checked="false"><span>Hasar</span><i></i></button></div>
         <button id="btnTakeoff" class="btn-go" type="button"><span id="goText">KALKIŞ</span><span class="arrow" aria-hidden="true">→</span></button>
         <button id="btnFfHint" class="btn-ff" type="button" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14"/><path d="M17 17 4 15M17 17l13-2M17 17v14"/><circle cx="17" cy="17" r="3.5"/></svg><span><b>GERİ TEPMEYİ AÇ</b><small>Direksiyonu listeden seç, sonra Bağlan’a bas</small></span></button>
         <button id="btnOnline" class="btn-ev" type="button"><span>ÇEVRİMİÇİ OYNA</span><span class="ev-n"><svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="5" r="4"/><path d="M1 19c0-5 3-8 8-8s8 3 8 8z"/><circle cx="25" cy="5" r="4"/><path d="M19 19c0-3-.6-5-1.8-6.4C18.700 11.500 21.600 11 25 11c5 0 8 3 8 8z"/></g></svg></span></button>
@@ -737,7 +766,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     </div>
     <section class="hg-right">
       <div class="hg-head"><h2 class="hd">HANGAR · YÜKSELTMELER</h2><p id="hangarNote" class="note" role="status"></p></div>
-      <div class="hg-scroll"><div id="upgradeList" class="uplist"></div></div>
+      <div class="hg-scroll" id="hangarRight"><h2 class="hd up-hd">YÜKSELTMELER</h2><div id="upgradeList" class="uplist"></div></div>
     </section>
   </div>
 
@@ -817,7 +846,9 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <button id="btnPauseControls" class="btn" type="button">Kontroller</button>
         <button id="btnPausePads" class="btn" type="button">Direksiyon</button>
         <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
+        <button id="btnPauseFull" class="btn" type="button" hidden>Tam ekran</button>
         <button id="btnPauseFree" class="btn" type="button">Serbest dolaşmaya geç</button>
+        <button id="btnPauseRole" class="btn" type="button">Polis ol</button>
         <button id="btnPauseEvents" class="btn" type="button">Etkinlikler</button>
         <button id="btnPauseBook" class="btn" type="button">Keşif defteri</button>
         <button id="btnPauseOnline" class="btn" type="button">Çevrimiçi</button>
@@ -825,6 +856,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <button id="btnEvQuit" class="btn" type="button" hidden>Etkinliği bırak</button>
         <button id="btnQuit" class="btn" type="button">Sortiyi bitir</button>
       </div>
+      <div id="pzTgs" class="tgs" hidden><button id="pzCop" class="tg" type="button" role="switch" aria-checked="true"><span>Polis takibi</span><i></i></button><button id="pzHurt" class="tg" type="button" role="switch" aria-checked="false"><span>Hasar</span><i></i></button></div>
     </div>
   </div>
 
@@ -972,6 +1004,20 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     </div>
   </div>
 
+  <div id="panelFull" class="overlay scrim" hidden>
+    <div class="card">
+      <h2>TAM EKRAN</h2>
+      <p id="fsWhy"></p>
+      <ol id="fsSteps" class="fs-steps">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9H5v12h14V9h-3M12 15V2M7.500 6.500 12 2l4.500 4.500"/></svg><span>Safari’de <b>Paylaş</b> düğmesine dokun.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM12 7.500v9M7.500 12h9"/></svg><span>Listeden <b>Ana Ekrana Ekle</b>’yi seç.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.200 7H21l-5.500 3.600 2 7.400L12 16.500 6.500 21l2-7.400L3 10h6.800z"/></svg><span>Oyunu ana ekrandaki simgesinden aç. Telefon ilerlemeni oraya taşımayabilir; o zaman baştan başlarsın.</span></li>
+      </ol>
+      <p id="fsOther">Menüden <b>Tarayıcıda aç</b>’ı seçip oyunu Chrome’da ya da telefonun kendi tarayıcısında aç; orada tam ekran çalışır.</p>
+      <div class="row end"><button id="btnFullClose" class="btn-dir" type="button">Tamam</button></div>
+    </div>
+  </div>
+
   <div id="panelSettings" class="overlay scrim" hidden>
     <div class="card long" style="max-width:560px">
       <h2>AYARLAR</h2>
@@ -979,9 +1025,12 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <label class="opt" for="optQuality"><span>Grafik kalitesi<small>Otomatik: kare hızı düşerse kendiliğinden kısılır</small></span>
           <select id="optQuality"><option value="auto">Otomatik</option><option value="ultra">Ultra (güçlü ekran kartı)</option>
 <option value="high">Yüksek</option><option value="medium">Orta</option><option value="low">Düşük</option></select></label>
+        <label class="opt" for="optFs" id="optFsRow" hidden><span>Tam ekran başlat<small>Oyuna girince tarayıcının çubukları kaybolur, telefon yan döner</small></span><input id="optFs" type="checkbox"></label>
         <label class="opt" for="optInvert"><span>Dikey ekseni çevir<small>Klavye ve dokunmatik çubuk için: açıkken W / ↑ burnu kaldırır</small></span><input id="optInvert" type="checkbox"></label>
         <label class="opt" for="optMouse"><span>Fareyle uçuş<small>Uçak imlecin gösterdiği yere döner. Kapalıyken W A S D ile uçulur</small></span><input id="optMouse" type="checkbox"></label>
         <label class="opt" for="optExpert"><span>Serbest yatış (uzman)<small>Kendiliğinden düzelme kapanır; tam tono ve ters uçuş yapılabilir</small></span><input id="optExpert" type="checkbox"></label>
+        <label class="opt" for="optCop"><span>Serbest dolaşmada polis<small>Devriye gezer; suç işlersen kovalar. Kapatınca hiç polis çıkmaz</small></span><input id="optCop" type="checkbox"></label>
+        <label class="opt" for="optHurt"><span>Serbest dolaşmada hasar<small>Kapalıyken makinen hiç zarar görmez</small></span><input id="optHurt" type="checkbox"></label>
         <label class="opt" for="optDrift"><span>Arabada drift modu<small>Arka lastikler serbest kalır, gazla kayarsın. Kapalıyken araba yola tutunur. Sürerken X tuşu</small></span><input id="optDrift" type="checkbox"></label>
         <label class="opt" for="optBrake"><span>Fren gücü<small id="optBrakeT"></small></span><input id="optBrake" type="range" min="50" max="150" step="5" value="100"></label>
         <label class="opt" for="optSens"><span>Fren pedalı hassasiyeti<small>Direksiyon pedalı ve oyun kolu tetiği. Artırınca pedala daha az basman yeter</small></span><input id="optSens" type="range" min="50" max="200" step="5" value="120"></label>
@@ -994,7 +1043,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <label class="opt" for="optRadio"><span>Müzik<small>Oyunda Y tuşu sıradakine geçer</small></span><select id="optRadio"></select></label>
         <label class="opt" for="optMute"><span>Sesi kapat</span><input id="optMute" type="checkbox"></label>
       </div>
-      <div class="row end"><button id="btnFullscreen" class="btn" type="button">Tam ekran</button><button id="btnReset" class="btn danger" type="button">İlerlemeyi sıfırla</button><button id="btnSettingsClose" class="btn-dir" type="button">Tamam</button></div>
+      <div class="row end"><button id="btnFullscreen" class="btn" type="button" hidden>Tam ekran</button><button id="btnInstall" class="btn" type="button" hidden>Uygulama olarak kur</button><button id="btnReset" class="btn danger" type="button">İlerlemeyi sıfırla</button><button id="btnSettingsClose" class="btn-dir" type="button">Tamam</button></div>
     </div>
   </div>
 
@@ -1019,71 +1068,74 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12260001"></script>
-<script src="js/config.js?v=12260001"></script>
-<script src="js/save.js?v=12260001"></script>
-<script src="js/audio.js?v=12260001"></script>
-<script src="js/sky.js?v=12260001"></script>
-<script src="js/gfx.js?v=12260001"></script>
-<script src="js/clouds.js?v=12260001"></script>
-<script src="js/mats.js?v=12260001"></script>
-<script src="js/textures.js?v=12260001"></script>
-<script src="js/effects.js?v=12260001"></script>
-<script src="js/sea.js?v=12260001"></script>
-<script src="js/deep.js?v=12260001"></script>
-<script src="js/scatter.js?v=12260001"></script>
-<script src="js/wreck.js?v=12260001"></script>
-<script src="js/ramps.js?v=12260001"></script>
-<script src="js/city.js?v=12260001"></script>
-<script src="js/terrain.js?v=12260001"></script>
-<script src="js/trackside.js?v=12260001"></script>
-<script src="js/models.js?v=12260001"></script>
-<script src="js/jet.js?v=12260001"></script>
-<script src="js/base.js?v=12260001"></script>
-<script src="js/world.js?v=12260001"></script>
-<script src="js/input.js?v=12260001"></script>
-<script src="js/titre.js?v=12260001"></script>
-<script src="js/ffb.js?v=12260001"></script>
-<script src="js/pads.js?v=12260001"></script>
-<script src="js/veh.js?v=12260001"></script>
-<script src="js/dash.js?v=12260001"></script>
-<script src="js/trim.js?v=12260001"></script>
-<script src="js/forms.js?v=12260001"></script>
-<script src="js/cockpit.js?v=12260001"></script>
-<script src="js/car.js?v=12260001"></script>
-<script src="js/tank.js?v=12260001"></script>
-<script src="js/boat.js?v=12260001"></script>
-<script src="js/mech.js?v=12260001"></script>
-<script src="js/archer.js?v=12260001"></script>
-<script src="js/dragon.js?v=12260001"></script>
-<script src="js/ufo.js?v=12260001"></script>
-<script src="js/heli.js?v=12260001"></script>
-<script src="js/weather.js?v=12260001"></script>
-<script src="js/traffic.js?v=12260001"></script>
-<script src="js/chase.js?v=12260001"></script>
-<script src="js/twister.js?v=12260001"></script>
-<script src="js/colossus.js?v=12260001"></script>
-<script src="js/race.js?v=12260001"></script>
-<script src="js/relay.js?v=12260001"></script>
-<script src="js/events.js?v=12260001"></script>
-<script src="js/music.js?v=12260001"></script>
-<script src="js/photo.js?v=12260001"></script>
-<script src="js/map.js?v=12260001"></script>
-<script src="js/player.js?v=12260001"></script>
-<script src="js/vitrin.js?v=12260001"></script>
-<script src="js/net.js?v=12260001"></script>
-<script src="js/twin.js?v=12260001"></script>
-<script src="js/online.js?v=12260001"></script>
-<script src="js/sprint.js?v=12260001"></script>
-<script src="js/lobby.js?v=12260001"></script>
-<script src="js/hud3d.js?v=12260001"></script>
-<script src="js/garage.js?v=12260001"></script>
-<script src="js/panels.js?v=12260001"></script>
-<script src="js/defter.js?v=12260001"></script>
-<script src="js/cizim.js?v=12260001"></script>
-<script src="js/hud.js?v=12260001"></script>
-<script src="js/ui.js?v=12260001"></script>
-<script src="js/prova.js?v=12260001"></script>
-<script src="js/main.js?v=12260001"></script>
+<script src="js/util.js?v=12260203"></script>
+<script src="js/config.js?v=12260203"></script>
+<script src="js/save.js?v=12260203"></script>
+<script src="js/audio.js?v=12260203"></script>
+<script src="js/sky.js?v=12260203"></script>
+<script src="js/gfx.js?v=12260203"></script>
+<script src="js/clouds.js?v=12260203"></script>
+<script src="js/mats.js?v=12260203"></script>
+<script src="js/textures.js?v=12260203"></script>
+<script src="js/effects.js?v=12260203"></script>
+<script src="js/sea.js?v=12260203"></script>
+<script src="js/deep.js?v=12260203"></script>
+<script src="js/scatter.js?v=12260203"></script>
+<script src="js/wreck.js?v=12260203"></script>
+<script src="js/ramps.js?v=12260203"></script>
+<script src="js/city.js?v=12260203"></script>
+<script src="js/terrain.js?v=12260203"></script>
+<script src="js/trackside.js?v=12260203"></script>
+<script src="js/models.js?v=12260203"></script>
+<script src="js/jet.js?v=12260203"></script>
+<script src="js/base.js?v=12260203"></script>
+<script src="js/world.js?v=12260203"></script>
+<script src="js/input.js?v=12260203"></script>
+<script src="js/titre.js?v=12260203"></script>
+<script src="js/ffb.js?v=12260203"></script>
+<script src="js/pads.js?v=12260203"></script>
+<script src="js/kaplama.js?v=12260203"></script>
+<script src="js/veh.js?v=12260203"></script>
+<script src="js/dash.js?v=12260203"></script>
+<script src="js/trim.js?v=12260203"></script>
+<script src="js/forms.js?v=12260203"></script>
+<script src="js/cockpit.js?v=12260203"></script>
+<script src="js/car.js?v=12260203"></script>
+<script src="js/tank.js?v=12260203"></script>
+<script src="js/boat.js?v=12260203"></script>
+<script src="js/mech.js?v=12260203"></script>
+<script src="js/archer.js?v=12260203"></script>
+<script src="js/dragon.js?v=12260203"></script>
+<script src="js/ufo.js?v=12260203"></script>
+<script src="js/heli.js?v=12260203"></script>
+<script src="js/weather.js?v=12260203"></script>
+<script src="js/traffic.js?v=12260203"></script>
+<script src="js/chase.js?v=12260203"></script>
+<script src="js/polis.js?v=12260203"></script>
+<script src="js/twister.js?v=12260203"></script>
+<script src="js/colossus.js?v=12260203"></script>
+<script src="js/race.js?v=12260203"></script>
+<script src="js/relay.js?v=12260203"></script>
+<script src="js/events.js?v=12260203"></script>
+<script src="js/music.js?v=12260203"></script>
+<script src="js/photo.js?v=12260203"></script>
+<script src="js/map.js?v=12260203"></script>
+<script src="js/player.js?v=12260203"></script>
+<script src="js/vitrin.js?v=12260203"></script>
+<script src="js/net.js?v=12260203"></script>
+<script src="js/twin.js?v=12260203"></script>
+<script src="js/online.js?v=12260203"></script>
+<script src="js/sprint.js?v=12260203"></script>
+<script src="js/lobby.js?v=12260203"></script>
+<script src="js/hud3d.js?v=12260203"></script>
+<script src="js/garage.js?v=12260203"></script>
+<script src="js/ekran.js?v=12260203"></script>
+<script src="js/panels.js?v=12260203"></script>
+<script src="js/defter.js?v=12260203"></script>
+<script src="js/cizim.js?v=12260203"></script>
+<script src="js/hud.js?v=12260203"></script>
+<script src="js/ui.js?v=12260203"></script>
+<script src="js/prova.js?v=12260203"></script>
+<script src="js/main.js?v=12260203"></script>
 </body>
 </html>

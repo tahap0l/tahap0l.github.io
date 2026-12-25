@@ -32,7 +32,7 @@ const Weather = (() => {
     return [name, o, FOG[name + ':' + kind]];
   }
   /* Şehir kurulurken: gökyüzü bir kerede pişer */
-  function bake(i) { const r = resolve(i); Gfx.applySky(r[0], r[1]); want = null; k = Gfx.preset.rain || 0; }
+  function bake(i) { const r = resolve(i); Gfx.applySky(r[0], r[1], false, r[2]); want = null; k = Gfx.preset.rain || 0; }
   /* Oyun sürerken: gök parça parça pişer ve yumuşakça geçer; meşgulse sıraya girer */
   function change() { want = resolve(City.sectorIdx); }
   function flush() { if (!want) return; const r = want; if (!Gfx.applySky(r[0], r[1], City.syncSky, r[2])) return; want = null; envLate = 1; }

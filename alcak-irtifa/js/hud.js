@@ -301,17 +301,18 @@ const Hud = (() => {
 
     const m = S.mission;
     if (Events.on) { set('hudMissionTag', Events.E.def.name); set('hudMissionText', Events.text()); set('hudMissionCount', Events.count()); }
-    else if (m) {
+    else if (m && !World.calm) {
       set('hudMissionTag', 'GÖREV ' + S.missionIdx);
       set('hudMissionText', m.def.text(m.need));
       set('hudMissionCount', m.need > 1 ? m.got + '/' + m.need : '');
-    } else if (World.calm) { set('hudMissionTag', 'SERBEST DOLAŞMA'); const n = Defter.count, more = S.time >= 14 && n < Defter.TOTAL; set('hudMissionText', S.time < 14 ? 'Düşman yok, hasar yok' : more ? (Input.touch ? 'Keşif defteri' : 'Keşif defteri\u00a0·\u00a0J') : ''); set('hudMissionCount', more ? n + '/' + Defter.TOTAL : ''); }
+    } else if (Polis.role()) { const q = Polis.text(); set('hudMissionTag', q[0]); set('hudMissionText', q[1]); set('hudMissionCount', Polis.S.n ? Polis.S.n + ' araç' : ''); }
+    else if (World.calm) { set('hudMissionTag', 'SERBEST DOLAŞMA'); const n = Defter.count, more = S.time >= 14 && n < Defter.TOTAL; set('hudMissionText', S.time < 14 ? (Polis.armed() ? 'Polis devriyede' : 'Düşman yok') + (World.gentle ? ', hasar yok' : ', hasar açık') : more ? (Input.touch ? 'Keşif defteri' : 'Keşif defteri\u00a0·\u00a0J') : ''); set('hudMissionCount', more ? n + '/' + Defter.TOTAL : ''); }
     else {
       set('hudMissionTag', 'SORTİ');
       set('hudMissionText', S.missionsDone ? 'Yeni görev geliyor…' : 'Hedefleri vur, puan topla');
       set('hudMissionCount', '');
     }
-    cls('hudMission', 'flash', !!(m && m.flash > 0)); if (last.gezi !== World.calm) { last.gezi = World.calm; document.body.classList.toggle('gezi', last.gezi); }
+    cls('hudMission', 'flash', !!(m && m.flash > 0)); if (last.gezi !== World.calm) { last.gezi = World.calm; document.body.classList.toggle('gezi', last.gezi); } { const h = World.calm && !World.gentle; if (last.hasar !== h) { last.hasar = h; document.body.classList.toggle('hasar', h); } }
     sty('hudThreatPips', '--n', String(S.threat));
     const pipEls = el.hudThreatPips.children;
     if (last.threatN !== S.threat) { last.threatN = S.threat; for (let i = 0; i < pipEls.length; i++) pipEls[i].className = i < S.threat ? 'on' : ''; }
@@ -560,9 +561,9 @@ const Hud = (() => {
       }
     }
 
-    if (h3) { const tc = Input.touch || small, R = tc ? 50 : H < 640 ? 68 : 90, rc = !!(Events.race && !Race.R.plain); if (tc) Hud3D.radar(W - R * 1.26 - 8, 92 + R, R, rc); else Hud3D.radar(R * 1.26 + 18, H - 90 - R * 0.92, R, rc); if (!Events.on && !World.calm) Hud3D.score(shownScore); }
-    else if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2, 96 + s / 2, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
-    Events.hud(HK, small); Chase.hud(HK, small); Online.hud(HK, small);
+    if (h3) { const tc = Input.touch || small, R = tc ? 50 : H < 640 ? 68 : 90, rc = !!(Events.race && !Race.R.plain); if (tc) Hud3D.radar(W - R * 1.26 - 8 - Ekran.safe.r, 92 + R + Ekran.safe.t, R, rc); else Hud3D.radar(R * 1.26 + 18, H - 90 - R * 0.92, R, rc); if (!Events.on && !World.calm) Hud3D.score(shownScore); }
+    else if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2 - Ekran.safe.r, 96 + s / 2 + Ekran.safe.t, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
+    Events.hud(HK, small); Chase.hud(HK, small); Polis.hud(HK, small); Online.hud(HK, small);
     if (h3) Hud3D.end(dt); tx3 = false;
     flushText();
   }
@@ -595,7 +596,7 @@ const Hud = (() => {
     const P = Player, S = World.S;
     const R = small || H < 420 ? 46 : 62, range = 1500, s = R / range;
     const tr = Input.touch || small;            // dar ekranda radar sağ üste, puanın altına geçer
-    const cx = tr ? W - R - 14 : R + 18, cy = tr ? R + 78 : H - R - 96;
+    const cx = tr ? W - R - 14 - Ekran.safe.r : R + 18, cy = tr ? R + 78 + Ekran.safe.t : H - R - 96;
     const fl = Math.hypot(P.fx, P.fz) || 1, fx = P.fx / fl, fz = P.fz / fl;
     stamp(radarSprite(R), cx, cy);
     const put = (x, z, clampEdge) => {
@@ -617,7 +618,7 @@ const Hud = (() => {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
       if (!e.alive || e.K.air || e.kind === 'pod') continue;
-      if (e.kind === 'oyuncu') continue; if (put(e.x, e.z, e.kind === 'takip')) { if (e.kind === 'takip') { ctx.fillStyle = COL.red; ctx.fillRect(SX - 2.4, SY - 2.4, 4.8, 4.8); ctx.fillStyle = COL.orange; } else ctx.fillRect(SX - 1.6, SY - 1.6, 3.2, 3.2); }
+      if (e.kind === 'oyuncu') continue; if (put(e.x, e.z, !!e.K.chase)) { if (e.K.chase) { ctx.fillStyle = [COL.red, COL.yellow, COL.sky][Polis.side(e)]; ctx.fillRect(SX - 2.4, SY - 2.4, 4.8, 4.8); ctx.fillStyle = COL.orange; } else ctx.fillRect(SX - 1.6, SY - 1.6, 3.2, 3.2); }
     }
     ctx.fillStyle = COL.red;
     for (const b of World.hqs) if (b.alive && put(b.cx, b.cz, false)) frameRects(SX, SY, 3.5, 1.4, 0);
@@ -653,7 +654,7 @@ const Hud = (() => {
     dial(sp, unit, k, tag, red) {
       if (Hud3D.on && !Input.touch) { Hud3D.dial(sp, unit, k, tag, red); return; }
       /* dokunmatikte kadran, soldaki küçük düğmelerin altına; dik ekranda sağ alttaki düğmelerin üstüne geçer */
-      const touch = Input.touch, tall = touch && W < 700 && H > W, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 : W - 26 - n * w * s, y = touch ? (tall ? H - (Player.form === 1 && !Input.safety ? 335 : 206) : 148 + 66 * s) : H - 126;
+      const touch = Input.touch, tall = touch && W < 700 && H > W, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 + Ekran.safe.l : W - 26 - n * w * s - (touch ? Ekran.safe.r : 0), y = touch ? (tall ? H - (Player.form === 1 && !Input.safety ? 335 : 206) - Ekran.safe.b : 148 + 66 * s + Ekran.safe.t) : H - 126;
       HK.rect(x0 - (touch && !tall ? 2 : 10), y - 66 * s, n * w * s + (touch ? 26 : 20), 78 * s + 8, 'rgba(8,10,12,.5)');
       for (let i = 0; i < n; i++) { const u = i / n, on = u < k, h = (5 + 9 * u) * s; ctx.fillStyle = on ? (u > (red || 0.86) ? COL.red : u > 0.68 ? COL.yellow : COL.line) : 'rgba(244,241,232,.2)'; ctx.fillRect(x0 + i * w * s, y + 9 - h, (w - 2) * s, h); }
       txt(String(sp), x0 + n * w * s * 0.42, y - 32 * s, COL.line, s < 1 ? F_SPD2 : F_SPD); txt(unit, x0 + n * w * s * 0.42, y - 9 * s, COL.sky, F_TXT); if (tag !== undefined) txt(tag, x0 + n * w * s * 0.86, y - 30 * s, COL.yellow, F_SPD2);

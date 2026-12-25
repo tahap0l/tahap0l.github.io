@@ -14,7 +14,7 @@ const Save = (() => {
     return {
       v: 1, gen: 0, bank: 0, lifetime: 0, up,
       sectors: SECTORS.map((s, i) => i === 0), sector: 0,
-      best: SECTORS.map(() => 0), sorties: 0, kills: 0, ev: {}, yer: {}
+      best: SECTORS.map(() => 0), sorties: 0, kills: 0, ev: {}, yer: {}, cop: { n: 0, b: 0 }
     };
   }
 
@@ -35,6 +35,8 @@ const Save = (() => {
     f.kills = num(o.kills, 0, 0, 1e9);
     /* etkinlikler: m madalya (0-3), b en iyi derece, n katılım */
     if (o.ev && typeof o.ev === 'object') for (const k of Object.keys(o.ev).slice(0, 60)) { const e = o.ev[k]; if (/^[a-z]{2,12}$/.test(k) && e && typeof e === 'object') f.ev[k] = { m: num(e.m, 0, 0, 3), b: clamp(Math.round((Number(e.b) || 0) * 100) / 100, 0, 1e9), n: num(e.n, 0, 0, 1e9) }; }
+    /* polis görevi: n yakalanan, b en uzun seri */
+    if (o.cop && typeof o.cop === 'object') f.cop = { n: num(o.cop.n, 0, 0, 1e9), b: num(o.cop.b, 0, 0, 1e9) };
     /* keşif defteri: yer → bulunduğu gün (yyyyaagg) */
     if (o.yer && typeof o.yer === 'object') for (const k of Object.keys(o.yer).slice(0, 60)) { const g = num(o.yer[k], 0, 0, 21001231); if (/^[a-z]{2,12}$/.test(k) && g > 20200000) f.yer[k] = g; }
     return f;
@@ -54,7 +56,7 @@ const Save = (() => {
   }
 
   let data = fresh(), net = null, lend = false;                       // net: çevrimiçi sortide herkes için aynı yükseltmeler
-  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, blur: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false, net: null, brakeK: 1, brakeSens: 1.2, abs: true, free: false, tel: null };
+  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, blur: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false, net: null, brakeK: 1, brakeSens: 1.2, abs: true, free: false, cop: true, hurt: false, role: '', fs: true, tel: null };
 
   function load() {
     for (const k of [OLD_KEY, KEY]) { const o = stored(k); if (o && !beats(data, o)) data = o; }      // hangisi daha ilerideyse o
@@ -69,11 +71,11 @@ const Save = (() => {
           if (o.v >= 2) { opt.mouse = !!o.mouse; opt.seenHelp = !!o.seenHelp; }
           if (isFinite(o.vol)) opt.vol = clamp(Number(o.vol), 0, 1);
           const nr = (k, lo, hi) => { if (typeof o[k] === 'number' && isFinite(o[k])) opt[k] = clamp(o[k], lo, hi); };
-          nr('music', 0, 1); nr('wheelGain', 1, 5); nr('paint', 0, 7); nr('brakeK', 0.5, 1.5); nr('brakeSens', 0.5, 2); opt.abs = o.abs !== false; opt.free = o.free === true; opt.paint = Math.floor(opt.paint); if (['gecis', 'gece', 'ada', 'dev', 'safak', 'off'].includes(o.radio)) opt.radio = o.radio;
+          nr('music', 0, 1); nr('wheelGain', 1, 5); nr('paint', 0, 7); nr('brakeK', 0.5, 1.5); nr('brakeSens', 0.5, 2); opt.abs = o.abs !== false; opt.free = o.free === true; opt.cop = o.cop !== false; opt.hurt = o.hurt === true; opt.role = o.role === 'polis' ? 'polis' : ''; opt.fs = o.fs !== false; opt.paint = Math.floor(opt.paint); if (['gecis', 'gece', 'ada', 'dev', 'safak', 'off'].includes(o.radio)) opt.radio = o.radio;
           if (typeof SKY[o.time] === 'object') opt.time = o.time; if (['clear', 'cloud', 'rain', 'storm', 'fog'].includes(o.weather)) opt.weather = o.weather; nr('start', 0, 10); opt.start = Math.floor(opt.start);
           opt.rumble = o.rumble !== false; opt.hud3 = o.hud3 !== false; opt.blur = o.blur !== false; opt.drift = o.drift === true; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
           opt.tel = Titre.clean(o.tel); opt.ff = Ffb.clean(o.ff || (typeof o.ffbGain === 'number' ? { gain: o.ffbGain * 75 } : null));      // eski tek kaydırıcılı güç ayarı yeni düzene taşınır
-          { const p = o.perf; if (p && typeof p === 'object' && p.v === 3 && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { v: 3, g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
+          { const p = o.perf; if (p && typeof p === 'object' && (p.v === 3 || p.v === 4) && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { v: p.v, g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1), e: clamp(Math.round(Number(p.e) || 0), 0, 3) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
           { const c = o.crash; if (c && typeof c === 'object' && c.l >= 0) opt.crash = { g: String(c.g).slice(0, 200), l: clamp(Math.floor(c.l), 0, 3) }; }      // açılışta ekran kartını çökerten kademe: bir altından başlanır
           { const n = o.net; if (n && typeof n === 'object' && Array.isArray(n.n) && n.n.length === 3 && n.n.every(v => v >= 0 && v < 100)) opt.net = { c: clamp(Math.floor(n.c) || 0, 0, 7), n: n.n.map(v => Math.floor(v)) }; }      // çevrimiçi ad ve renk
           if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;

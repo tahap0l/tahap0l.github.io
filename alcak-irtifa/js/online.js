@@ -4,7 +4,7 @@
    Odada tek başınayken şehirdeki düşmanlarla normal sorti sürer; ikinci oyuncu gelince düşmanlar çekilir, oyuncular birbiriyle savaşır. Yükseltmeler herkeste eşittir */
 
 const Online = (() => {
-  const T = () => performance.now(), VER = 2, WIN = 15, STEP = 0.05, LEVELS = { gun: 3, rocket: 2, missile: 2, bomb: 1, armor: 3, engine: 3, agility: 3, bonus: 0 };
+  const T = () => performance.now(), VER = 3, WIN = 15, STEP = 0.05, LEVELS = { gun: 3, rocket: 2, missile: 2, bomb: 1, armor: 3, engine: 3, agility: 3, bonus: 0 };
   /* Oyuncular birbirine ad yazamaz: ad iki listeden seçilir */
   const A1 = 'Çelik Kızıl Hızlı Sessiz Altın Demir Mavi Kara Cesur Bakır Çılgın Uçan Yorgun Parlak Usta Şanslı İnatçı Çevik Gümüş Neşeli'.split(' '), A2 = 'Şahin Kurt Martı Kaplan Atmaca Panter Doğan Kartal Boğa Tilki Baykuş Akrep Yunus Aslan Vaşak Kobra Ayı Turna Keçi Kirpi'.split(' ');
   const nameOf = (p) => A1[p.n[0] % A1.length] + ' ' + A2[p.n[1] % A2.length];

@@ -182,8 +182,9 @@ const Terrain = (() => {
 
   /* ---------------- kurulum ---------------- */
   function ready() { if (G) return; main = makePath(LOOP, true); link = makePath(LINK, false); uGrid.value.set(0, main.len); makeHeights(); makeGeo(); const T = new Uint16Array(256 * 256); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) T[j * 256 + i] = THREE.DataUtils.toHalfFloat(clamp(gridH(G, X0 + (i + 0.5) / 256 * (X1 - X0), Z0 + (j + 0.5) / 256 * (Z1 - Z0)) - SEA, -60, 60)); hTex = new THREE.DataTexture(T, 256, 256, THREE.RedFormat, THREE.HalfFloatType); hTex.minFilter = hTex.magFilter = THREE.LinearFilter; hTex.needsUpdate = true; }
+  function mats() { if (!mat) { mat = material(); railM = Gfx.std({ vertexColors: true, roughness: 0.42, metalness: 0.75, side: THREE.DoubleSide }, { env: true }); } return [mat, railM]; }
   function build(K) {
-    ready(); group = K.group; if (!mat) { mat = material(); railM = Gfx.std({ vertexColors: true, roughness: 0.42, metalness: 0.75, side: THREE.DoubleSide }, { env: true }); }
+    ready(); group = K.group; mats();
     chunks = geo.chunks.map(c => { const m = new THREE.Mesh(c.g, mat); m.receiveShadow = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.userData.keep = true; K.group.add(m); return { m, g: c.g, gc: c.gc, x: c.x, z: c.z }; });
     roadMesh = geo.road.map(g => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.userData.keep = true; K.group.add(m); return m; });
     for (const g of geo.rail) { const m = new THREE.Mesh(g, railM); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.userData.keep = true; Gfx.nearOnly.add(m); K.group.add(m); roadMesh.push(m); }
@@ -299,5 +300,5 @@ const Terrain = (() => {
   function top(x, z, r) { if (x < 1452) return 0; let m = 0; const s = Math.max(1, Math.ceil(r / 60)); for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) { const h = ground(x + i / s * r, z + j / s * r); if (h > m) m = h; } if (x < DECK.x1 && Math.abs(z) < 30 + r) m = Math.max(m, DECK.top); return m; }
   function nearRoad(x, z) { if (!main || x < 1500) return null; const q = nearQ(x, z), i = q.i; return { x: main.x[i] - main.tz[i] * 2.4, z: main.z[i] + main.tx[i] * 2.4, y: main.y[i], yaw: Math.atan2(-main.tx[i], -main.tz[i]), s: q.s }; }
   const nearQ = (x, z) => { let q = near(main, x, z, Q); if (q) return q; let b = 0, bd = 1e12; for (let i = 0; i < main.n; i += 3) { const d = (main.x[i] - x) ** 2 + (main.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } return near(main, main.x[b], main.z[b], Q); };
-  return { build, dispose, update, height, slope, push, map, near, nearRoad, nearQ, surface, top, makePath, ground, ready, inDeck, deckY, W, RAIL, X0, X1, Z0, Z1, SEA, DECK, get main() { return main; }, get link() { return link; }, get tex() { ready(); return hTex; }, get peak() { return props; }, get G() { return G; }, get D() { return D; } };
+  return { build, mats, dispose, update, height, slope, push, map, near, nearRoad, nearQ, surface, top, makePath, ground, ready, inDeck, deckY, W, RAIL, X0, X1, Z0, Z1, SEA, DECK, get main() { return main; }, get link() { return link; }, get tex() { ready(); return hTex; }, get peak() { return props; }, get G() { return G; }, get D() { return D; } };
 })();

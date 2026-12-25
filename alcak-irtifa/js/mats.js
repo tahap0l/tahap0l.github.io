@@ -99,25 +99,25 @@ const Mats = (() => {
   function build() {
     const want = Gfx.quality === 'low' || (Gfx.quality === 'medium' && Gfx.small) ? 512 : 1024;
     if (A && res >= want) return;
-    if (A) { A.dispose(); N.dispose(); }
+    if (A) { A.dispose(); if (N) N.dispose(); }
     res = want;
     const mk = () => { const t = new THREE.WebGLArrayRenderTarget(res, res, 16); t.depthBuffer = false; Object.assign(t.texture, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false, anisotropy: Gfx.maxAniso() }); return t; };
-    A = mk(); N = mk(); paint();
-    U.uMatA.value = A.texture; U.uMatN.value = N.texture;
-    if (!signT) { signT = shopSigns(); leafT = leaves(); U.uShop.value = signT; }
+    A = mk(); N = Gfx.small ? null : mk(); paint();                          // telefondaki kısa yüzey kodu ikinci diziyi hiç okumaz
+    U.uMatA.value = A.texture; U.uMatN.value = N && N.texture;
+    if (!signT) { signT = lastUse(shopSigns()); leafT = lastUse(leaves()); U.uShop.value = signT; }
   }
   function paint() {
     const g = Gfx.fsMat(GEN, { uL: { value: 0 } }), n = Gfx.fsMat(NRM, { uA: { value: null }, uLf: { value: 0 }, uK: { value: 1 }, uR: { value: 0.8 }, uPx: { value: 1 / res } });
     for (let i = 0; i < 16; i++) { g.uniforms.uL.value = i; Gfx.pass(g, A, i); }
     Gfx.renderer.setRenderTarget(null); mips(A);
     n.uniforms.uA.value = A.texture;
-    for (let i = 0; i < 16; i++) { n.uniforms.uLf.value = i; n.uniforms.uK.value = PROP[i][0] * res / 512 * 1.2; n.uniforms.uR.value = PROP[i][1]; Gfx.pass(n, N, i); }
-    Gfx.renderer.setRenderTarget(null); mips(N); Gfx.drop(g); Gfx.drop(n); shops(true);
+    if (N) for (let i = 0; i < 16; i++) { n.uniforms.uLf.value = i; n.uniforms.uK.value = PROP[i][0] * res / 512 * 1.2; n.uniforms.uR.value = PROP[i][1]; Gfx.pass(n, N, i); }
+    Gfx.renderer.setRenderTarget(null); if (N) mips(N); Gfx.drop(g); Gfx.drop(n); shops(true);
   }
   /* Dükkân içleri açılışta bir kez resme çizilir (6,4 × 3,2 m'lik levhalar): cephe gölgelendiricisi yalnızca doku okur, kısa ve hızlı kalır.
      shA: arka duvar, 7 tür × 4 düzen (rgb = renk, a = ışıma) · shB: camın arkasındaki sergi, 8 tür × 2 düzen (a: 0..½ kaplama, ½..1 ışıma) */
   function shops(force) {
-    if (!Gfx.shops) return; const S = Gfx.quality === 'medium' ? 512 : 1024; if (shS >= S && !force) return;
+    if (!Gfx.shops) return; const S = Gfx.small ? 256 : Gfx.quality === 'medium' ? 512 : 1024; if (shS >= S && !force) return;
     if (!shA || shS < S) {
       if (shA) { shA.dispose(); shB.dispose(); } shS = S; const mk = (w, n) => { const t = new THREE.WebGLArrayRenderTarget(w, w / 2, n); t.depthBuffer = false; Object.assign(t.texture, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false, anisotropy: 2 }); return t; };
       shA = mk(S / 2, 28); shB = mk(S, 16); U.uSrA.value = shA.texture; U.uSrB.value = shB.texture;
@@ -136,7 +136,7 @@ const Mats = (() => {
   const STYPE = '2003122062655547222200314344302422253133303400023333303022011505';
   const BOARD = [['#7a1512', '#f7ead0'], ['#12402c', '#efe6c8'], ['#14284a', '#ffffff'], ['#f0ead9', '#26211c'], ['#1a1a1c', '#ffc53a'], ['#b8860f', '#1a140a'], ['#0f4c56', '#f2f2ea'], ['#5a2340', '#ffe3ef'], ['#e9e9e6', '#a3161d'], ['#2c2c2e', '#f5f5f2'], ['#c4501a', '#fff4e2'], ['#3b5b23', '#f6f3dd']];
   function shopSigns() {
-    const W = 2048, H = 2048, c = makeCanvas(W, H), g = c.getContext('2d'), rng = new RNG(4711);
+    const Q = Gfx.small ? 0.5 : 1, c = makeCanvas(2048 * Q, 2048 * Q), g = c.getContext('2d'), rng = new RNG(4711); g.scale(Q, Q);
     for (let i = 0; i < 64; i++) {
       const x = (i % 4) * 512, y = (i >> 2) * 128, p = BOARD[(i * 5 + (i >> 4)) % BOARD.length], name = SHOPS[i];
       g.fillStyle = p[0]; g.fillRect(x, y, 512, 128);

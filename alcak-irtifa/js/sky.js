@@ -227,6 +227,7 @@ const Sky = (() => {
     strips = big ? 16 : 8;
     mAtmo = mat(ATMO_F, { uSun: { value: new V() }, uISun: { value: SUN_TOP }, uHaze: { value: 1 }, uNight: { value: 0 }, uGlow: { value: new THREE.Color() }, uMoon: { value: new V() } });
     mCloud = mat(CLOUD_F, { uN3: { value: noise3.texture }, uAtmo: { value: atmoRT.texture }, uSun: { value: new V() }, uSunC: { value: new THREE.Color() }, uAmbT: { value: new THREE.Color() }, uAmbB: { value: new THREE.Color() }, uCover: { value: 0.5 }, uStorm: { value: 0 }, uSeed: { value: 0 }, uSteps: { value: big ? 84 : 56 } });
+    if (Gfx.dry) { pass(mAtmo, atmoRT); pass(mCloud, panoB); }                                   // en uzun derlenen ikisi hemen başlasın
     const du = () => ({ uPano: { value: panoA.texture }, uPano2: { value: panoB.texture }, uFade: { value: 1 }, uTime: { value: 0 }, uRot: { value: 0 }, uStars: { value: 0 }, uDisc: { value: 60 }, uFlashL: { value: 0 }, uSun: { value: sunDir }, uSunC: { value: st.sun }, uGround: { value: new THREE.Color() } });
     const dm = (env) => new THREE.ShaderMaterial({ uniforms: du(), vertexShader: DOME_V, fragmentShader: DOME_F, defines: env ? { ENV: 1 } : {}, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
     mDome = dm(false); mEnv = dm(true); mDome.uniforms.uEnvF = { value: null }; mDome.uniforms.uFg = { value: new THREE.Vector2(1e-4, 0.0021) };
@@ -325,14 +326,14 @@ const Sky = (() => {
   }
   /* Hepsini bir kerede pişirir (yükleme ekranı açıkken) */
   let stepsFull = 0;
-  function bake(o) {
+  function bake(o, fog) {
     stage = 0; const p = aim(o);
     pass(mAtmo, atmoRT); if (!sized && !Gfx.dry) fit(); if (!stepsFull) stepsFull = mCloud.uniforms.uSteps.value; mCloud.uniforms.uSteps.value = stepsFull;
     const mid = strips >> 1; for (let i = 0; i < strips; i++) if (i !== mid) strip(i);
-    if (!rate && !Gfx.dry) { gpuWait(); const t = performance.now(); strip(mid); gpuWait(); rate = panoB.width * panoB.height / strips * stepsFull / Math.max(1, performance.now() - t); } else strip(mid);
+    if (!rate && !Gfx.dry && !Gfx.small) { gpuWait(); const t = performance.now(); strip(mid); gpuWait(); rate = panoB.width * panoB.height / strips * stepsFull / Math.max(1, performance.now() - t); } else strip(mid);
     shown = panoB; show(panoB, 1); was = null; now = p; live(p); was = null;
     derive();
-    fogFromSky();
+    if (Gfx.small && fog) { fogC.setRGB(fog[0], fog[1], fog[2]); mDome.uniforms.uGround.value.copy(fogC); } else fogFromSky();      // telefonda ufuk rengi tablodan: ekran kartı beklenmez
   }
   /* Oyun sürerken saat ya da hava değişince. Bir öncekinin ön göğü sürüyorsa false: çağıran bekler */
   function rebake(o, fog) {

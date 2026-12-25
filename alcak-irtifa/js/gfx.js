@@ -34,6 +34,9 @@ const Gfx = (() => {
     low:    { pr: 0.85, px: 1.3, msaa: 0, fxaa: true,  shadow: 1024, near: 1024, every: 9, levels: 4, ao: 0,  refl: 0,   taps: 0,  pcss: 0, rays: 0,  local: false, blur: false, aniso: 2, f11: true }
   };
 
+  /* Telefon: ekran küçük, işlemci zayıf. Görüntü keskin tutulur, gölge haritaları ve parlama kademeleri kısılır */
+  const SMALL = { medium: { pr: 1.5, px: 1.1, shadow: 1024, near: 1024, every: 10, levels: 4 }, low: { pr: 1.15, px: 0.8, shadow: 1024, near: 768, every: 14, levels: 4 } };
+
   /* Bütün malzemelerin paylaştığı değerler */
   const v4 = () => new THREE.Vector4(0, 0, 0, 1);
   const shared = {
@@ -786,7 +789,8 @@ const Gfx = (() => {
   let dry = false, canDry = false, soft = false, missed = 0; const DRY = {}, later = [], DONE = 0x91B1;             // DONE: COMPLETION_STATUS_KHR
   function dryInit() {
     const gl = renderer.getContext(), draw0 = renderer.renderBufferDirect, log = gl.getProgramInfoLog; if (typeof draw0 !== 'function') return; const draw = (a, b, c, d, e, f) => draw0(a, b, c, e.isInstancedMesh ? twin(d, e) : d, e, f); renderer.renderBufferDirect = draw; if (!gl.getExtension('KHR_parallel_shader_compile')) return;
-    renderer.renderBufferDirect = (a, b, c, d, e, f) => { if (!dry && !soft) { draw(a, b, c, d, e, f); return; } try { draw(a, b, c, d, e, f); } catch (x) { if (x !== DRY) throw x; missed++; } };
+    renderer.renderBufferDirect = (a, b, c, d, e, f) => { if (!dry && e.isInstancedMesh && e.count === 0) return;      // hiç örneği yokken hazırlığı da boşuna
+      if (!dry && !soft) { draw(a, b, c, d, e, f); return; } try { draw(a, b, c, d, e, f); } catch (x) { if (x !== DRY) throw x; missed++; } };
     gl.getProgramInfoLog = (p) => { if (dry || (soft && !gl.getProgramParameter(p, DONE))) throw DRY; return log.call(gl, p); };                                     // three ilk kullanımda önce buraya bakar: beklemeden çık
     dry = canDry = true;
   }
@@ -823,7 +827,7 @@ const Gfx = (() => {
 
   /* ---------------- Kurulum ---------------- */
   function init(canvas) {
-    patchChunks();
+    patchChunks(); if (Gfx.small) for (const k in SMALL) Object.assign(QUALITY[k], SMALL[k]);
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
     if (!renderer.capabilities.isWebGL2) throw new Error('WebGL2 yok');
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -857,7 +861,7 @@ const Gfx = (() => {
     fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), null);
     fsQuad.frustumCulled = false; fsScene.add(fsQuad);
 
-    const big = renderer.capabilities.maxTextureSize >= 8192 && Save.opt.quality !== 'low';
+    const big = renderer.capabilities.maxTextureSize >= 8192 && Save.opt.quality !== 'low' && !Gfx.small;
     Sky.init(renderer, pass, scene, big);
     shared.uSkyEnv.value = Sky.env; shared.uCityEnv.value = Sky.env; shared.uIrr.value = Sky.irr;
     lumA = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }); lumB = lumA.clone();
@@ -905,7 +909,7 @@ const Gfx = (() => {
   function setAniso(n) {
     const gl = renderer.getContext(), ex = renderer.extensions.get('EXT_texture_filter_anisotropic'); if (!ex) return; const seen = new Set();
     const one = (t) => { if (!t || seen.has(t) || !(t.anisotropy > 1 || t.userData.an)) return; seen.add(t); t.userData.an = 1; t.anisotropy = n; const p = renderer.properties.get(t).__webglTexture; if (!p) return; const k = t.isDataArrayTexture || (t.image && t.image.depth > 1) ? gl.TEXTURE_2D_ARRAY : gl.TEXTURE_2D; renderer.state.bindTexture(k, p); gl.texParameterf(k, ex.TEXTURE_MAX_ANISOTROPY_EXT, n); };
-    for (const m of allMats) { one(m.map); one(m.emissiveMap); } if (typeof Mats !== 'undefined' && Mats.U.uMatA.value) { one(Mats.U.uMatA.value); one(Mats.U.uMatN.value); one(Mats.signs); } if (typeof Tex !== 'undefined' && Tex.t) for (const k in Tex.t) if (Tex.t[k] && Tex.t[k].isTexture) one(Tex.t[k]);
+    for (const m of allMats) { one(m.map); one(m.emissiveMap); } if (typeof Mats !== 'undefined' && Mats.U.uMatA.value) { one(Mats.U.uMatA.value); if (Mats.U.uMatN.value) one(Mats.U.uMatN.value); one(Mats.signs); } if (typeof Tex !== 'undefined' && Tex.t) for (const k in Tex.t) if (Tex.t[k] && Tex.t[k].isTexture) one(Tex.t[k]);
   }
   function setScale(s) { scale = clamp(s, 0.4, 1); resize(true); }
   function tune(o) { Object.assign(QUALITY[qName], o); setQuality(qName); }
@@ -928,7 +932,7 @@ const Gfx = (() => {
     const base = SKY[name] || SKY.day;
     const p = Object.assign({}, base, o || {});
     if (live) { if (!Sky.rebake(p, fog)) return false; nextSky = { p, done: typeof live === 'function' ? live : null }; return true; }      // ışıklar, yeni göğün ilk hâli pişince değişir (render)
-    nextSky = null; Sky.bake(p); preset = p; syncSky(); shadowTick = 0;
+    nextSky = null; Sky.bake(p, fog); preset = p; syncSky(); shadowTick = 0;
     return true;
   }
   function syncSky() {
@@ -988,7 +992,7 @@ const Gfx = (() => {
   /* Şehrin içinden bir kez çekilen küp: cam cephelerde karşı binalar görünür */
   function captureCity(x, y, z) {
     cap = null;
-    if (!cityRT) cityRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    if (!cityRT) cityRT = new THREE.WebGLCubeRenderTarget(Gfx.small ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const c = new THREE.CubeCamera(1, 6000, cityRT), keep = shared.uCityEnv.value;
     shared.uCityEnv.value = Sky.env; if (!q.local) for (const u of locals) u.value = Sky.env;      // yazılan küp aynı anda okunmasın
     const rf = shared.uReflOn.value; shared.uReflOn.value = 0; fire.points.visible = smoke.points.visible = false;
@@ -1001,7 +1005,7 @@ const Gfx = (() => {
   let cap = null, cityRT2 = null;
   function recaptureCity(x, y, z) {
     if (!cityReady) { captureCity(x, y, z); return; }
-    if (!cityRT2) cityRT2 = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    if (!cityRT2) cityRT2 = new THREE.WebGLCubeRenderTarget(Gfx.small ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const c = new THREE.CubeCamera(1, 6000, cityRT2); c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); c.position.set(x, y, z); c.updateMatrixWorld(true); cap = { c, n: 0 };
   }
   function capStep() {
@@ -1131,6 +1135,7 @@ const Gfx = (() => {
 
     const P = post, rt = P.rtScene;
     renderer.setRenderTarget(rt); renderer.render(scene, camera); scene.matrixWorldAutoUpdate = true;
+    if (Gfx.small && !rt.depthTexture && !rt.samples) { const gl = renderer.getContext(); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); }      // telefon kartı derinliği boşuna belleğe taşımasın
     const nf = camera.near, ff = camera.far, tn = Math.tan(camera.fov * DEG / 2);
     if (P.mAO) {
       const u = P.mAO.uniforms; u.uNF.value.set(nf, ff, 0, 0); u.uTan.value.set(tn * camera.aspect, tn); u.uR.value = fx.aoR || 2.1; pass(P.mAO, P.aoA);
@@ -1185,12 +1190,12 @@ const Gfx = (() => {
 
   /* Bir karenin gerçekte kaç ms sürdüğü (açılışta kalite seçmek için). Oyundaki gibi art arda n kare akıtılır, sonra GPU'nun bitirmesi beklenir;
      işlemci ile ekran kartı aynı anda çalıştığından tek tek beklemek süreyi olduğundan uzun gösterir */
-  function bench(n) {
+  function bench(n, quick) {
     const gl = renderer.getContext(), px = new Uint8Array(4), one = () => { updateSun(focusX, focusZ); render(0); }, sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), w = performance.now();
     const df = fx.dof; fx.dof = 0;                                             // hangar bulanıklığı oyunda yok, ölçümü yanıltır
-    do { one(); sync(); } while (performance.now() - w < 260);                 // ekran kartı uykudan uyansın
+    do { one(); sync(); } while (performance.now() - w < (quick ? 110 : 260));                 // ekran kartı uykudan uyansın
     let best = Infinity;
-    for (let k = 0; k < 2 && (k === 0 || best < 30); k++) { const t = performance.now(); for (let i = 0; i < n; i++) one(); sync(); best = Math.min(best, (performance.now() - t) / n); }
+    for (let k = 0; k < (quick ? 1 : 2) && (k === 0 || best < 30); k++) { const t = performance.now(); for (let i = 0; i < n; i++) one(); sync(); best = Math.min(best, (performance.now() - t) / n); }
     fx.dof = df; return best;
   }
 
