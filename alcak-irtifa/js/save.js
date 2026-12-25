@@ -51,8 +51,8 @@ const Save = (() => {
     return spent(a) > spent(b);
   }
 
-  let data = fresh();
-  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false };
+  let data = fresh(), net = null;                       // net: çevrimiçi sortide herkes için aynı yükseltmeler
+  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false, net: null };
 
   function load() {
     for (const k of [OLD_KEY, KEY]) { const o = stored(k); if (o && !beats(data, o)) data = o; }      // hangisi daha ilerideyse o
@@ -73,6 +73,7 @@ const Save = (() => {
           opt.ff = Ffb.clean(o.ff || (typeof o.ffbGain === 'number' ? { gain: o.ffbGain * 75 } : null));      // eski tek kaydırıcılı güç ayarı yeni düzene taşınır
           { const p = o.perf; if (p && typeof p === 'object' && p.v === 3 && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { v: 3, g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
           { const c = o.crash; if (c && typeof c === 'object' && c.l >= 0) opt.crash = { g: String(c.g).slice(0, 200), l: clamp(Math.floor(c.l), 0, 3) }; }      // açılışta ekran kartını çökerten kademe: bir altından başlanır
+          { const n = o.net; if (n && typeof n === 'object' && Array.isArray(n.n) && n.n.length === 3 && n.n.every(v => v >= 0 && v < 100)) opt.net = { c: clamp(Math.floor(n.c) || 0, 0, 7), n: n.n.map(v => Math.floor(v)) }; }      // çevrimiçi ad ve renk
           if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;
         }
       }
@@ -173,7 +174,7 @@ const Save = (() => {
     opt, load, commit, adopt, reset, saveOpt, initCloud,
     snapshot() { return JSON.parse(JSON.stringify(data)); },
     onChange(f) { listeners.push(f); },
-    level(id) { return data.up[id] || 0; },
-    stat(id) { const u = UPGRADES.find(x => x.id === id); return u.lv[data.up[id] || 0]; }
+    level(id) { return (net ? net[id] : data.up[id]) || 0; }, set net(v) { net = v; }, get net() { return net; },
+    stat(id) { const u = UPGRADES.find(x => x.id === id); return u.lv[(net ? net[id] : data.up[id]) || 0]; }
   };
 })();

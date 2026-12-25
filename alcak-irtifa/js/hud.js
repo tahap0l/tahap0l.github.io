@@ -247,7 +247,7 @@ const Hud = (() => {
 
   /* Üsse dönmeye değer mi? */
   function needBase() {
-    const P = Player, d = Save.data; if (Events.on) return '';
+    const P = Player, d = Save.data; if (Events.on || Online.on) return '';
     if ((P.phase !== 'fly' && P.phase !== 'drive') || P.auto || P.approach || !P.alive) return '';
     if (P.hp < P.maxHp * 0.4) return 'hasar';
     for (const u of UPGRADES) { const lv = d.up[u.id] || 0; if (lv < u.max && d.bank >= u.costs[lv]) return 'yeni'; }
@@ -413,14 +413,14 @@ const Hud = (() => {
       const ey = World.aimY(e);
       if (!view(e.x, ey, e.z)) continue;
       const d = -VZ, air = e.K.air;
-      if (d > (air ? 1700 : 1000)) continue;
+      const pl = e.kind === 'oyuncu'; if (d > (pl ? 2600 : air ? 1700 : 1000)) continue;
       if (SX < -40 || SX > W + 40 || SY < -40 || SY > H + 40) continue;
       const o = boxes[nb] || (boxes[nb] = { x: 0, y: 0, r: 0, a: 0, c: '', w: 0, d: 0 });
       nb++;
       o.x = Math.round(SX * dpr) / dpr; o.y = Math.round(SY * dpr) / dpr; o.d = d;
       o.r = clamp(Math.max(e.r, e.K.h * 0.5) * 1.25 * focal / d, 8, e.kind === 'boss' ? 150 : 64);
       if (e === aim) { o.a = 1; o.c = COL.yellow; o.w = 2; hot = o; }
-      else { o.a = clamp(1.25 - d / (air ? 1700 : 1000), 0.25, 0.9); o.c = air ? COL.red : COL.orange; o.w = 1.4; }
+      else { o.a = clamp(1.25 - d / (air ? 1700 : 1000), 0.25, 0.9); o.c = pl ? e.col : air ? COL.red : COL.orange; if (pl) o.a = 0.95; o.w = pl ? 1.8 : 1.4; }
       if (h3) Hud3D.box(e.x, ey, e.z, o.r * d / focal, e === aim ? time * 0.9 : e.yaw || 0, o.c, o.a, o.w * 0.7 * d / focal);
     }
     /* önce bütün koyu kenarlar, sonra renkli çizgiler: hepsi dikdörtgen, tek seferde çizilir */
@@ -560,7 +560,7 @@ const Hud = (() => {
 
     if (h3) { const tc = Input.touch || small, R = tc ? 50 : H < 640 ? 68 : 90, rc = !!(Events.race && !Race.R.plain); if (tc) Hud3D.radar(W - R * 1.26 - 8, 92 + R, R, rc); else Hud3D.radar(R * 1.26 + 18, H - 90 - R * 0.92, R, rc); if (!Events.on) Hud3D.score(shownScore); }
     else if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2, 96 + s / 2, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
-    Events.hud(HK, small); Chase.hud(HK, small);
+    Events.hud(HK, small); Chase.hud(HK, small); Online.hud(HK, small);
     if (h3) Hud3D.end(dt); tx3 = false;
     flushText();
   }
@@ -615,7 +615,7 @@ const Hud = (() => {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
       if (!e.alive || e.K.air || e.kind === 'pod') continue;
-      if (put(e.x, e.z, e.kind === 'takip')) { if (e.kind === 'takip') { ctx.fillStyle = COL.red; ctx.fillRect(SX - 2.4, SY - 2.4, 4.8, 4.8); ctx.fillStyle = COL.orange; } else ctx.fillRect(SX - 1.6, SY - 1.6, 3.2, 3.2); }
+      if (e.kind === 'oyuncu') continue; if (put(e.x, e.z, e.kind === 'takip')) { if (e.kind === 'takip') { ctx.fillStyle = COL.red; ctx.fillRect(SX - 2.4, SY - 2.4, 4.8, 4.8); ctx.fillStyle = COL.orange; } else ctx.fillRect(SX - 1.6, SY - 1.6, 3.2, 3.2); }
     }
     ctx.fillStyle = COL.red;
     for (const b of World.hqs) if (b.alive && put(b.cx, b.cz, false)) frameRects(SX, SY, 3.5, 1.4, 0);
@@ -623,12 +623,12 @@ const Hud = (() => {
     turn(cx, cy, Math.PI / 4);
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
-      if (!e.alive || !e.K.air || e.kind === 'pod') continue;
+      if (!e.alive || !e.K.air || e.kind === 'pod' || e.kind === 'oyuncu') continue;
       if (!put(e.x, e.z, e.kind === 'boss')) continue;
       const u = SX - cx, v = SY - cy, h = e.kind === 'boss' ? 4.4 : (e.kind === 'balloon' ? 1.6 : 2.3);
       ctx.fillRect((u + v) * Math.SQRT1_2 - h, (v - u) * Math.SQRT1_2 - h, 2 * h, 2 * h);
     }
-    base();
+    base(); if (Online.duel) for (const e of ents) if (e.alive && e.kind === 'oyuncu' && put(e.x, e.z, true)) { ctx.fillStyle = '#0c0d0f'; ctx.fillRect(SX - 4.4, SY - 4.4, 8.8, 8.8); ctx.fillStyle = e.col; ctx.fillRect(SX - 3.2, SY - 3.2, 6.4, 6.4); }
     const m = S && S.mission;
     if (m && m.marks) for (const t of m.marks) if (t.alive && put(t.x, t.z, true)) gem(SX, SY, 5);
     ctx.fillStyle = '#c9f06a'; for (const q of Events.dots()) if (put(q.x, q.z, false)) { ctx.fillRect(SX - 3, SY - 0.9, 6, 1.8); ctx.fillRect(SX - 0.9, SY - 3, 1.8, 6); }

@@ -176,7 +176,7 @@ const Hud3D = (() => {
     cubes.count = dias.count = stalks.count = 0;
     if (race) { for (const c of Race.R.cars) { _c.set(c.hex); _c.setRGB(Math.pow(_c.r, 0.4545), Math.pow(_c.g, 0.4545), Math.pow(_c.b, 0.4545)); pin(c.x, 0, c.z, 0.085, _c, 0, true); } }
     else {
-      const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else if (e.kind === 'takip') pin(e.x, 0, e.z, 0.075, RED, 0, true, true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
+      const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.kind === 'oyuncu') pin(e.x, Math.max(0, e.y), e.z, 0.1, _c.set(e.col).convertLinearToSRGB(), e.K.air ? 1 : 0, true, true); else if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else if (e.kind === 'takip') pin(e.x, 0, e.z, 0.075, RED, 0, true, true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
       if (!loc(BASE.x, 2230, false) && loc(BASE.x, (BASE.z0 + BASE.z1) / 2, true)) put(cubes, LX, 0.05, LZ, 0.08, 0.08, 0.08, SKY); const m = World.S && World.S.mission; if (m && m.marks) for (const t of m.marks) if (t.alive) pin(t.x, t.y + (t.K ? t.K.h * 0.5 : 0), t.z, 0.085, YEL, 1, true, true); for (const q of Events.dots()) pin(q.x, 0, q.z, 0.05, GRN, 1, false);
     }
     if (race) { loc(P.x, P.z, true); me.position.set(LX, 0.09 + alt(P.y), LZ); me.rotation.set(0, Math.atan2(-P.fx, -P.fz) - Math.atan2(-FX, -FZ), 0); me.scale.setScalar(0.12); cone.visible = false; }

@@ -78,6 +78,26 @@ body.playing #hud { cursor: none; }
   font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 14px;
 }
 .btn-dir:hover { background: #ffd84a; }
+/* ---------- çevrimiçi ---------- */
+.oda-l { display: flex; flex-direction: column; gap: 2px; width: min(236px, 40vw); text-shadow: none; }
+.oda-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 9px 4px; background: var(--tabela); color: #111; font: 700 14px/1 var(--f-display); letter-spacing: .07em; border-radius: 2px 2px 0 0; }
+.oda-h i { font-style: normal; opacity: .72; font-size: 12px; } .oda-h b { letter-spacing: .12em; user-select: text; }
+.oda-r { display: flex; align-items: center; gap: 7px; padding: 4px 9px 3px; background: rgba(12,13,15,.72); font-weight: 600; font-size: 13.5px; line-height: 1.15; }
+.oda-r u { width: 9px; height: 9px; border-radius: 50%; flex: none; } .oda-r span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .oda-r em { font-style: normal; font-size: 11px; opacity: .7; margin-left: 6px; }
+.oda-r s { text-decoration: none; color: var(--tabela); font-size: 11px; letter-spacing: -1px; } .oda-r b { font-variant-numeric: tabular-nums; min-width: 18px; text-align: right; }
+.oda-r.ben { background: rgba(38,42,46,.86); box-shadow: inset 3px 0 0 var(--tabela); }
+#odaFeedBox { position: absolute; right: 16px; top: 96px; } body.touch #odaFeedBox { top: 64px; } #odaFeed { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; margin-top: 8px; } #odaFeed div { background: rgba(12,13,15,.66); padding: 3px 9px 2px; border-radius: 2px; font-size: 13px; font-weight: 600; white-space: nowrap; } #odaFeed b { font-weight: 700; } #odaFeed i { font-style: normal; opacity: .65; font-size: 12px; }
+body.oda #hudThreat { display: none; } body.oda.duello #hudMission { display: none; }
+body.touch .oda-l { width: 158px; } body.touch .oda-r { font-size: 12px; padding: 3px 7px 2px; } body.touch .oda-r:nth-child(n+6) { display: none; } body.touch #odaFeed div:nth-last-child(n+3) { display: none; }
+.on-me { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; background: var(--asfalt-2); border-radius: var(--r); } .on-me > b { font: 700 24px/1 var(--f-display); letter-spacing: .05em; min-width: 190px; } .on-cols { display: flex; gap: 5px; margin-left: auto; }
+.on-cols button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; background: var(--c); padding: 0; } .on-cols button.sel { border-color: #fff; box-shadow: 0 0 0 2px #111 inset; }
+.on-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } .on-way { display: flex; flex-direction: column; gap: 7px; padding: 14px 14px 12px; text-align: left; background: var(--asfalt-2); border: 2px solid transparent; border-radius: var(--r); }
+button.on-way:hover, button.on-way:focus-visible { border-color: var(--tabela); background: var(--levha); } .on-way b { font: 700 25px/1 var(--f-display); letter-spacing: .05em; color: var(--tabela); } .on-way span { font-size: 14px; line-height: 1.3; color: var(--cizgi); opacity: .85; }
+.on-way .row { flex-wrap: nowrap; margin-top: auto; } #onCode { width: 100%; min-width: 0; background: var(--levha); border: 1.5px solid rgba(244,241,232,.5); border-radius: var(--r); padding: 8px 10px; font: 700 18px/1 var(--f-num); letter-spacing: .16em; text-transform: uppercase; } #onCode::placeholder { color: rgba(244,241,232,.35); }
+#onNote { min-height: 21px; font-weight: 600; } #onNote.bad { color: #ff8a7c; } #onNote.busy::after { content: ''; display: inline-block; width: 11px; height: 11px; margin-left: 9px; border: 2px solid var(--tabela); border-right-color: transparent; border-radius: 50%; animation: don .8s linear infinite; vertical-align: -1px; } @keyframes don { to { transform: rotate(360deg); } }
+.on-room { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; } .on-code { font: 700 clamp(34px, 6vh, 52px)/1 var(--f-num); letter-spacing: .12em; color: var(--tabela); user-select: text; -webkit-user-select: text; } .on-room .oda-l { width: 100%; }
+.on-room .row { margin-top: 10px; }
+@media (max-width: 760px) { .on-ways, .on-room { grid-template-columns: minmax(0, 1fr); } .on-cols { margin-left: 0; } }
 .keys { height: 26px; width: 100%; background: repeating-linear-gradient(90deg, var(--cizgi) 0 9px, transparent 9px 18px); opacity: .92; }
 
 /* ---------- uçuş göstergeleri ---------- */
@@ -560,6 +580,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .keylist { gap: 4px 12px; font-size: 13.5px; }
   .keys2 { gap: 10px 18px; }
   .opt { padding: 4px 0; }
+  #hangar .hg-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #hangar .hg-foot > * { grid-column: 1 / -1; } #hangar .hg-foot > .btn-ev { grid-column: auto; padding: 8px 10px 6px; font-size: 17px; } #btnOnline .ev-n { display: none; } #onInfo { font-size: 12.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #hudBanner, .btn-go .arrow { transition: none; }
@@ -577,12 +598,14 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     <div class="hud-tl">
       <div id="hudMission" class="plate"><span id="hudMissionTag" class="plate-tag">SERBEST AV</span><span id="hudMissionText"></span><span id="hudMissionCount" class="num"></span></div>
       <div id="hudThreat"><span class="lbl">Tehdit</span><span id="hudThreatPips"></span></div>
+      <div id="odaList" class="oda-l" hidden></div>
     </div>
     <div class="hud-tr">
       <div class="lbl">Puan</div>
       <div id="hudScore" class="num">0</div>
       <div class="chips"><span id="chipCombo" class="chip"><span id="chipComboTxt">KOMBO</span></span><span id="chipLow" class="chip">ALÇAK UÇUŞ ×1,5</span><span id="chipCloud" class="chip">BULUTTA GİZLİ</span><span id="chipBase" class="chip"></span></div>
     </div>
+    <div id="odaFeedBox"><div id="odaFeed" hidden></div></div>
     <div id="hudBanner"><div id="hudBannerTitle"></div><div id="hudBannerSub"></div></div>
     <div id="hudBoss" hidden><span class="lbl" id="hudBossT">Zeplin</span><div class="bar"><i id="hudBossFill"></i></div></div>
     <div id="hudFocus" hidden><span id="hudFocusName" class="lbl"></span><div class="bar"><i id="hudFocusFill"></i></div></div>
@@ -649,6 +672,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
       <div class="hg-foot">
         <button id="btnTakeoff" class="btn-go" type="button"><span id="goText">KALKIŞ</span><span class="arrow" aria-hidden="true">→</span></button>
         <button id="btnFfHint" class="btn-ff" type="button" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14"/><path d="M17 17 4 15M17 17l13-2M17 17v14"/><circle cx="17" cy="17" r="3.5"/></svg><span><b>GERİ TEPMEYİ AÇ</b><small>Direksiyonu listeden seç, sonra Bağlan’a bas</small></span></button>
+        <button id="btnOnline" class="btn-ev" type="button"><span>ÇEVRİMİÇİ OYNA</span><span class="ev-n"><svg viewBox="0 0 34 20" width="34" height="20" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="5" r="4"/><path d="M1 19c0-5 3-8 8-8s8 3 8 8z"/><circle cx="25" cy="5" r="4"/><path d="M19 19c0-3-.6-5-1.8-6.4C18.700 11.500 21.600 11 25 11c5 0 8 3 8 8z"/></g></svg></span></button>
         <button id="btnEvents" class="btn-ev" type="button"><span>ETKİNLİKLER</span><span class="ev-n"><i class="md m3" aria-hidden="true"></i><span id="evCount" class="num"></span></span></button>
         <div class="row">
           <button id="btnControls" class="btn" type="button">Kontroller</button>
@@ -752,6 +776,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <button id="btnPausePads" class="btn" type="button">Direksiyon</button>
         <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
         <button id="btnPauseEvents" class="btn" type="button">Etkinlikler</button>
+        <button id="btnPauseOnline" class="btn" type="button">Çevrimiçi</button>
         <button id="btnEvAgain" class="btn" type="button" hidden>Yeniden başlat</button>
         <button id="btnEvQuit" class="btn" type="button" hidden>Etkinliği bırak</button>
         <button id="btnQuit" class="btn" type="button">Sortiyi bitir</button>
@@ -795,6 +820,27 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
       <p class="dim">Haritada sarı ışık sütunlarına girip Enter tuşuyla da başlatabilirsin. Etkinliğe uygun makine kendiliğinden gelir.</p>
       <div id="evList"></div>
       <div class="row end"><button id="evAll" class="btn" type="button" hidden>Bütün etkinlikler</button><button id="btnEventsClose" class="btn-dir" type="button">Kapat</button></div>
+    </div>
+  </div>
+
+  <div id="panelOnline" class="overlay scrim" hidden>
+    <div class="card long wide">
+      <div class="ev-head"><h2>ÇEVRİMİÇİ</h2><span id="onHead" class="num"></span></div>
+      <div id="onStart">
+        <div class="on-me"><b id="onName"></b><button id="onRoll" class="btn" type="button">Başka ad</button><div id="onCols" class="on-cols" role="group" aria-label="Rengin"></div></div>
+        <div class="on-ways" style="margin-top:9px">
+          <button id="onQuick" class="on-way" type="button"><b>HEMEN KATIL</b><span>Herkese açık bir odaya girersin. Açık oda yoksa senin için yenisi kurulur.</span></button>
+          <button id="onMake" class="on-way" type="button"><b>ODA KUR</b><span>Yalnızca kodu verdiğin arkadaşların girer. Sekiz kişiye kadar.</span></button>
+          <div class="on-way"><b>KODLA KATIL</b><span>Arkadaşının verdiği altı harfli kodu yaz.</span><div class="row"><input id="onCode" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KOD" aria-label="Oda kodu"><button id="onJoin" class="btn-dir" type="button">Gir</button></div></div>
+        </div>
+      </div>
+      <div id="onRoom" class="on-room" hidden>
+        <div><div class="lbl" id="onRoomT">Oda kodu</div><div id="onRoomCode" class="on-code"></div><div class="row"><button id="onCopy" class="btn-dir" type="button">Bağlantıyı kopyala</button><button id="onShare" class="btn" type="button" hidden>Paylaş</button><button id="onLeave" class="btn" type="button">Odadan ayrıl</button></div></div>
+        <div id="onList" class="oda-l"></div>
+      </div>
+      <p id="onNote" role="status"></p>
+      <p class="dim" id="onInfo">Yükseltmeler herkeste eşittir, makineni oyun sırasında 1’den 0’a kadar olan tuşlarla değiştirirsin. İlk 15 vuruşa ulaşan turu kazanır; yıkılan bina herkes için yıkılır. Oyun, tarayıcılar arasında doğrudan bağlantı kurar: odadakiler teknik olarak birbirinin IP adresini görebilir. Adın listeden seçilir, başka bilgi gönderilmez.</p>
+      <div class="row end"><button id="onCancel" class="btn" type="button" hidden>Vazgeç</button><button id="btnOnlineClose" class="btn-dir" type="button">Kapat</button></div>
     </div>
   </div>
 
@@ -899,62 +945,66 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12251054"></script>
-<script src="js/config.js?v=12251054"></script>
-<script src="js/save.js?v=12251054"></script>
-<script src="js/audio.js?v=12251054"></script>
-<script src="js/sky.js?v=12251054"></script>
-<script src="js/gfx.js?v=12251054"></script>
-<script src="js/clouds.js?v=12251054"></script>
-<script src="js/mats.js?v=12251054"></script>
-<script src="js/textures.js?v=12251054"></script>
-<script src="js/effects.js?v=12251054"></script>
-<script src="js/sea.js?v=12251054"></script>
-<script src="js/deep.js?v=12251054"></script>
-<script src="js/scatter.js?v=12251054"></script>
-<script src="js/wreck.js?v=12251054"></script>
-<script src="js/ramps.js?v=12251054"></script>
-<script src="js/city.js?v=12251054"></script>
-<script src="js/terrain.js?v=12251054"></script>
-<script src="js/trackside.js?v=12251054"></script>
-<script src="js/models.js?v=12251054"></script>
-<script src="js/jet.js?v=12251054"></script>
-<script src="js/base.js?v=12251054"></script>
-<script src="js/world.js?v=12251054"></script>
-<script src="js/input.js?v=12251054"></script>
-<script src="js/ffb.js?v=12251054"></script>
-<script src="js/pads.js?v=12251054"></script>
-<script src="js/veh.js?v=12251054"></script>
-<script src="js/dash.js?v=12251054"></script>
-<script src="js/trim.js?v=12251054"></script>
-<script src="js/forms.js?v=12251054"></script>
-<script src="js/cockpit.js?v=12251054"></script>
-<script src="js/car.js?v=12251054"></script>
-<script src="js/tank.js?v=12251054"></script>
-<script src="js/boat.js?v=12251054"></script>
-<script src="js/mech.js?v=12251054"></script>
-<script src="js/dragon.js?v=12251054"></script>
-<script src="js/ufo.js?v=12251054"></script>
-<script src="js/heli.js?v=12251054"></script>
-<script src="js/weather.js?v=12251054"></script>
-<script src="js/traffic.js?v=12251054"></script>
-<script src="js/chase.js?v=12251054"></script>
-<script src="js/colossus.js?v=12251054"></script>
-<script src="js/race.js?v=12251054"></script>
-<script src="js/relay.js?v=12251054"></script>
-<script src="js/events.js?v=12251054"></script>
-<script src="js/music.js?v=12251054"></script>
-<script src="js/photo.js?v=12251054"></script>
-<script src="js/map.js?v=12251054"></script>
-<script src="js/player.js?v=12251054"></script>
-<script src="js/vitrin.js?v=12251054"></script>
-<script src="js/hud3d.js?v=12251054"></script>
-<script src="js/garage.js?v=12251054"></script>
-<script src="js/panels.js?v=12251054"></script>
-<script src="js/cizim.js?v=12251054"></script>
-<script src="js/hud.js?v=12251054"></script>
-<script src="js/ui.js?v=12251054"></script>
-<script src="js/prova.js?v=12251054"></script>
-<script src="js/main.js?v=12251054"></script>
+<script src="js/util.js?v=12251219"></script>
+<script src="js/config.js?v=12251219"></script>
+<script src="js/save.js?v=12251219"></script>
+<script src="js/audio.js?v=12251219"></script>
+<script src="js/sky.js?v=12251219"></script>
+<script src="js/gfx.js?v=12251219"></script>
+<script src="js/clouds.js?v=12251219"></script>
+<script src="js/mats.js?v=12251219"></script>
+<script src="js/textures.js?v=12251219"></script>
+<script src="js/effects.js?v=12251219"></script>
+<script src="js/sea.js?v=12251219"></script>
+<script src="js/deep.js?v=12251219"></script>
+<script src="js/scatter.js?v=12251219"></script>
+<script src="js/wreck.js?v=12251219"></script>
+<script src="js/ramps.js?v=12251219"></script>
+<script src="js/city.js?v=12251219"></script>
+<script src="js/terrain.js?v=12251219"></script>
+<script src="js/trackside.js?v=12251219"></script>
+<script src="js/models.js?v=12251219"></script>
+<script src="js/jet.js?v=12251219"></script>
+<script src="js/base.js?v=12251219"></script>
+<script src="js/world.js?v=12251219"></script>
+<script src="js/input.js?v=12251219"></script>
+<script src="js/ffb.js?v=12251219"></script>
+<script src="js/pads.js?v=12251219"></script>
+<script src="js/veh.js?v=12251219"></script>
+<script src="js/dash.js?v=12251219"></script>
+<script src="js/trim.js?v=12251219"></script>
+<script src="js/forms.js?v=12251219"></script>
+<script src="js/cockpit.js?v=12251219"></script>
+<script src="js/car.js?v=12251219"></script>
+<script src="js/tank.js?v=12251219"></script>
+<script src="js/boat.js?v=12251219"></script>
+<script src="js/mech.js?v=12251219"></script>
+<script src="js/dragon.js?v=12251219"></script>
+<script src="js/ufo.js?v=12251219"></script>
+<script src="js/heli.js?v=12251219"></script>
+<script src="js/weather.js?v=12251219"></script>
+<script src="js/traffic.js?v=12251219"></script>
+<script src="js/chase.js?v=12251219"></script>
+<script src="js/colossus.js?v=12251219"></script>
+<script src="js/race.js?v=12251219"></script>
+<script src="js/relay.js?v=12251219"></script>
+<script src="js/events.js?v=12251219"></script>
+<script src="js/music.js?v=12251219"></script>
+<script src="js/photo.js?v=12251219"></script>
+<script src="js/map.js?v=12251219"></script>
+<script src="js/player.js?v=12251219"></script>
+<script src="js/vitrin.js?v=12251219"></script>
+<script src="js/net.js?v=12251219"></script>
+<script src="js/twin.js?v=12251219"></script>
+<script src="js/online.js?v=12251219"></script>
+<script src="js/lobby.js?v=12251219"></script>
+<script src="js/hud3d.js?v=12251219"></script>
+<script src="js/garage.js?v=12251219"></script>
+<script src="js/panels.js?v=12251219"></script>
+<script src="js/cizim.js?v=12251219"></script>
+<script src="js/hud.js?v=12251219"></script>
+<script src="js/ui.js?v=12251219"></script>
+<script src="js/prova.js?v=12251219"></script>
+<script src="js/main.js?v=12251219"></script>
 </body>
 </html>

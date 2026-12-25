@@ -6,9 +6,25 @@ Tarayıcıda oynanan üç boyutlu oyun. Kurulum, hesap ve reklam yok.
 
 ![Çelik Dev'e karşı robot](gorseller/duello.jpg)
 
+**Çevrimiçi oynanır:** arkadaşına bir bağlantı gönder, aynı şehirde karşılaşın. Hesap gerekmez.
+
 Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla başka bir makineye dönüşüyorsun: sokakta araba, denizde hücumbot, gökdelenlerin arasında ejder. Hepsinin kendi iç kamerası, sesi ve silahları var.
 
 Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
+
+## Çevrimiçi oyun
+
+Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
+
+- **Hemen katıl:** herkese açık bir odaya girersin. Açık oda yoksa senin için yenisi kurulur.
+- **Oda kur:** altı harfli bir kod ve paylaşılacak bir bağlantı alırsın. Yalnızca bunları verdiğin kişiler girer.
+- **Kodla katıl:** arkadaşının kodunu yazarsın ya da gönderdiği bağlantıyı açarsın.
+
+Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer.
+
+**Nasıl çalışır:** oyunun sunucusu yoktur. Tarayıcılar birbirine doğrudan bağlanır (WebRTC). Oyuncular birbirini herkese açık iki mesaj noktası (HiveMQ, EMQX) üzerinden bulur; buradan geçen bağlantı bilgisi şifrelenir. Adres öğrenmek için Google ve Cloudflare'in STUN hizmetleri kullanılır. Odadakiler teknik olarak birbirinin IP adresini görebilir. Oyuncu adları listeden seçilir, sohbet yoktur.
+
+Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağlanamazsan başka bir ağ dene.
 
 ## On makine
 

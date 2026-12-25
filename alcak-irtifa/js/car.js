@@ -229,7 +229,7 @@ const Car = (() => {
     const by = clamp(-S.bump * 0.0012, -0.025, 0.025); t1.set(-0.36 + hx, 1.0 - CG + by, 0.13 + hz).applyQuaternion(q).add(p); c.position.copy(t1); e.set(ly - 0.045 + clamp(-S.gz * 0.0016, -0.03, 0.03), lx, clamp(-S.gx * 0.0022, -0.04, 0.04)); dq.setFromEuler(e); c.quaternion.copy(q).multiply(dq); c.up.copy(U); Forms.rig.fov(dt, 68 + clamp(sp * 0.1, 0, 8)); Forms.rig.yaw = Math.atan2(-F.x, -F.z); cy = Forms.rig.yaw;
   }
 
-  const O = { build, enter, step, mode, cam, eye, pose, inside, S, W, size: 1, camD: 6, spaceFire: false, fuelName: 'Nitro', names: ['TOP', 'ROKET', 'FÜZE', ''], hint: 'W/S gaz ve fren · A/D direksiyon · Boşluk el freni · X drift modu · Shift nitro · Sol tık ateş · C iç kamera · 1-9 makine',
+  const O = { build, enter, step, mode, cam, eye, pose, inside, S, W, parts: () => ({ mat, grp, glassMesh, wheels, turret, mirM, cab, CG, W }), size: 1, camD: 6, spaceFire: false, fuelName: 'Nitro', names: ['TOP', 'ROKET', 'FÜZE', ''], hint: 'W/S gaz ve fren · A/D direksiyon · Boşluk el freni · X drift modu · Shift nitro · Sol tık ateş · C iç kamera · 1-9 makine',
     gauge(k) { if (Player.cam !== 1) k.dial(Math.round(v.length() * 3.6), 'km/sa', S.rpm / RED, S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear)); }, cube: 0.17, restY: CG - 0.02, v, q, p, F, paint(i) { Save.opt.paint = i; if (mat) mat.userData.L.uPaint.value.set(PAINTS[i]); }, PAINTS, get gearTxt() { return S.gear < 0 ? 'R' : S.gear === 0 ? 'N' : String(S.gear); }, get rpmK() { return S.rpm / RED; }, leave() { Sfx.motor(null); Sfx.tyres(0, 0); Gfx.fx.blur = 0; Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Ffb.relax(); } };
   Forms.add('car', O); return O;
 })();

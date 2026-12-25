@@ -84,14 +84,15 @@ const Game = (() => {
 
   /* Uçuşa geç: girdi açılır, imleç gizlenir */
   function enter() {
+    Online.still(false);
     Input.flush(); Input.enabled = true; Player.regrip(); Gfx.flood(null);
     document.body.classList.add('playing');
     Vitrin.off(); state = 'play'; last = performance.now();
   }
-  function leave() { MapView.stop(); Input.enabled = false; document.body.classList.remove('playing'); }
+  function leave() { Online.still(true); MapView.stop(); Input.enabled = false; document.body.classList.remove('playing'); }
 
   function takeoff() {
-    if (state !== 'menu' && state !== 'summary') return;
+    if (state !== 'menu' && state !== 'summary') return; if (Online.wait) Online.cancel();
     Events.clear(); Sfx.init(); Sfx.ui();
     UI.hideAll();
     const go = () => {
@@ -111,6 +112,13 @@ const Game = (() => {
       loading(Prova.done ? 'Kalkış hazırlanıyor…' : 'Makineler hazırlanıyor…', Prova.done);
       after(async () => { if (re) buildSector(want); if (Prova.done) Gfx.prime(); else await Prova.run(bar); go(); });
     } else go();
+  }
+
+  /* Çevrimiçi sorti: oda hazır olunca Online çağırır. Şehir odanın sektörüne göre kurulur, cb makineyi sahaya koyar */
+  function online(sec, cb, text) {
+    if (state === 'busy' || state === 'boot' || state === 'dead') return false; if (state === 'photo') photo(); if (state === 'map') map();
+    Events.clear(); Sfx.init(); UI.hideAll(); leave(); hush(); Hud.visible(false); const re = City.dirty || City.sectorIdx !== sec; state = 'busy'; loading(text || 'Oda hazırlanıyor…', Prova.done);
+    after(async () => { if (re) buildSector(sec); if (Prova.done) Gfx.prime(); else await Prova.run(bar); Player.spawn(); World.begin(true); Traffic.reset(); Hud.reset(); Hud.visible(true); Events.spotList(); Save.data.sorties++; Save.commit(false); state = 'play'; cb(); enter(); reveal(3); UI.focusOn('hud'); }); return true;
   }
 
   /* Motor sesleri, titreşim ve direksiyon kuvveti kesilir */
@@ -148,6 +156,7 @@ const Game = (() => {
   }
 
   function endSortie(dead) {
+    if (Online.on) { if (state === 'play') pause(); toMenu(); return; }
     if (state !== 'play' && state !== 'paused' && state !== 'base') return;
     const S = World.S, d = Save.data, i = City.sectorIdx;
     const record = S.score > (d.best[i] || 0);
@@ -159,7 +168,7 @@ const Game = (() => {
     state = 'summary';
     UI.showSummary(dead, record);
   }
-  function playerDown() { if (Events.on) { Events.dead(); return; } endSortie(true); }
+  function playerDown() { if (Online.on) { Online.down(); return; } if (Events.on) { Events.dead(); return; } endSortie(true); }
 
   /* ---------------- fotoğraf modu ve harita ---------------- */
   function side(name, view) {
@@ -172,7 +181,7 @@ const Game = (() => {
   /* ---------------- etkinlikler ---------------- */
   /* Menüden, oyundan, duraklatmadan ya da sonuç ekranından başlar; şehir yalnızca gerekiyorsa yeniden kurulur */
   function event(id) {
-    if (!Events.find(id) || !['menu', 'play', 'paused', 'summary', 'evend', 'pick'].includes(state)) return;
+    if (Online.on || !Events.find(id) || !['menu', 'play', 'paused', 'summary', 'evend', 'pick'].includes(state)) return;
     Sfx.init(); Sfx.ui(); const live = state !== 'menu' && state !== 'summary' && Player.alive, again = Events.on && Events.E.def.id === id, want = live ? City.sectorIdx : Save.data.sector;
     const go = () => {
       UI.hideAll(); if (!live) { Events.clear(); Player.spawn(); World.begin(true); Traffic.reset(); Save.data.sorties++; Save.commit(false); }
@@ -190,7 +199,7 @@ const Game = (() => {
   }
 
   function toMenu() {
-    if (state !== 'summary' && state !== 'paused' && state !== 'evend') return; if (state === 'evend') { Save.commit(true); leave(); Hud.visible(false); hush(); }
+    if (state !== 'summary' && state !== 'paused' && state !== 'evend') return; if (Online.on) { Online.quit(true); Hud.visible(false); hush(); } if (state === 'evend') { Save.commit(true); leave(); Hud.visible(false); hush(); }
     Events.clear(); UI.hideAll();
     state = 'busy';
     loading('Hangara dönülüyor…', true);
@@ -282,7 +291,7 @@ const Game = (() => {
     Gfx.resize(false); Hud.resize();
     Pads.poll(raw, state === 'play'); Input.tick(raw); Panels.tick(raw);
 
-    Music.tick(raw); if (Input.take('radio') && state === 'play') Music.cycle();
+    Online.frame(); Music.tick(raw); if (Input.take('radio') && state === 'play') Music.cycle();
     if (Input.take('mute')) toggleMute();
     if (Input.take('photo')) photo(); if (Input.take('map')) map();
     if (Input.take('pause')) {
@@ -293,8 +302,8 @@ const Game = (() => {
     }
 
     if (state === 'play' || state === 'evend') {
-      const slow = MapView.diving ? 0.1 : Forms.st.slow > 0 ? 0.45 : 1, rt = dt; if (slow < 1) dt *= slow;                  // biçim değişirken zaman bir an yavaşlar
-      dt *= Events.pace(); Player.update(dt); Events.tick(dt, rt);
+      const slow = Online.on ? 1 : MapView.diving ? 0.1 : Forms.st.slow > 0 ? 0.45 : 1, rt = dt; if (slow < 1) dt *= slow;                  // biçim değişirken zaman bir an yavaşlar
+      dt *= Events.pace(); Player.update(dt); Events.tick(dt, rt); Online.tick(dt);
       World.update(dt); Chase.update(dt); Traffic.update(dt);
       City.update(dt); Fx.update(dt); Gfx.tick(dt);
       Player.camera(dt); Events.cam(rt); MapView.fall(rt);
@@ -311,13 +320,15 @@ const Game = (() => {
     } else if (state === 'summary') {
       City.update(dt); Fx.update(dt); Gfx.tick(dt);
       if (Player.phase === 'parked') Player.parkedCam(dt); else Player.camera(dt);
+    } else if (Online.on) {                                             // duraklatma, harita ve fotoğrafta öteki oyuncular için dünya sürer
+      Online.tick(dt); World.update(dt); Traffic.update(dt); City.update(dt); Fx.update(dt); Gfx.tick(dt);
     }
 
     if (state === 'map') {                                            // harita: dünya durur, kamera maketin çevresinde gezer
-      MapView.tick(raw); City.update(0); Sea.update(raw); Deep.update(0); World.draw(); Traffic.draw(); Race.draw(Gfx.time); Chase.draw(Gfx.time); MapView.sun(); MapView.lens(); Clouds.update(0, state, City.sectorIdx); Gfx.render(raw); MapView.draw(); Hud3D.render(); return;
+      MapView.tick(raw); City.update(0); Sea.update(raw); Deep.update(0); Online.draw(dt); World.draw(); Traffic.draw(); Race.draw(Gfx.time); Chase.draw(Gfx.time); MapView.sun(); MapView.lens(); Clouds.update(0, state, City.sectorIdx); Gfx.render(raw); MapView.draw(); Hud3D.render(); return;
     }
     if (state === 'photo') { Photo.tick(raw); Weather.still(); } else { Weather.update(dt, state === 'play' || state === 'evend'); Player.visuals(Gfx.time, dt); }
-    Deep.update(dt); World.draw(); Traffic.draw(); Race.draw(Gfx.time); Chase.draw(Gfx.time);
+    Deep.update(dt); Online.draw(dt); World.draw(); Traffic.draw(); Race.draw(Gfx.time); Chase.draw(Gfx.time);
     sunFocus(); lens(); Clouds.update(dt, state, City.sectorIdx);
     Gfx.render(raw);
     if (state === 'play') Hud.frame(dt); else if (state !== 'evend') Vitrin.tilt(raw);
@@ -383,7 +394,7 @@ const Game = (() => {
       document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
       window.addEventListener('blur', () => pause());
       state = 'menu';
-      UI.showHangar();
+      UI.showHangar(); Lobby.arrive();
       loaded();
       last = upAt = performance.now();
       requestAnimationFrame(frame);
@@ -418,9 +429,9 @@ const Game = (() => {
   } else start((hot && hot.data) || {});
 
   return {
-    event, photo, map, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
+    event, online, photo, map, pickEvent, eventsClosed, eventEnd, leaveEvent, takeoff, pause, resume, landed, relaunch, endSortie, playerDown, toMenu, loadSector, applyQuality, afterReset, onContextLost,
     get state() { return state; }, get fps() { return fps; }, get auto() { return auto; }
   };
 })();
 
-window.__ai = { Chase, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };
+window.__ai = { Net, Twin, Online, Lobby, Chase, Ramps, Relay, Clouds, Wreck, Hud3D, Weather, MapView, Vitrin, Photo, Heli, Garage, Panels, Game, World, Player, City, Gfx, Save, Hud, UI, Input, Pads, Ffb, Fx, Base, Jet, Sfx, Forms, Veh, Car, Cockpit, Sea, Sky, Tank, Flak, Boat, Sub, Deep, Mech, Dragon: typeof Dragon !== 'undefined' ? Dragon : null, Ufo: typeof Ufo !== 'undefined' ? Ufo : null, Traffic: typeof Traffic !== 'undefined' ? Traffic : null, Colossus: typeof Colossus !== 'undefined' ? Colossus : null, Terrain: typeof Terrain !== 'undefined' ? Terrain : null, Events, Race, Trackside, Music, Photo, MapView };

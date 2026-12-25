@@ -996,6 +996,14 @@ const City = (() => {
     if (Wreck.start(b)) return;
     collapsing.push({ b, t: 0, dur: clamp(1.8 + b.h / 90, 1.8, 4.5), lx: Math.random() * 2 - 1, lz: Math.random() * 2 - 1, acc: 0 });
   }
+  /* Çevrimiçi odaya sonradan katılan için: önceden yıkılmış binalar sessizce kalkar */
+  function vanish(ids) {
+    let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1; const ds = dotsObj && dotsObj.geometry.attributes.aSize; for (const k of ids) {
+      const b = buildings[k]; if (!b || !b.alive) continue; b.alive = false; b.hp = 0; dirty = true; for (const c of b.cols) cDead[c] = 1; for (let i = 0; i < b.inst.length; i += 2) { b.inst[i].setMatrixAt(b.inst[i + 1], _zero); b.inst[i].instanceMatrix.needsUpdate = true; }
+      for (const p of b.parts) { const a = p.g.mesh.geometry.attributes.position; a.array.fill(0, p.v0 * 3, (p.v0 + p.n) * 3); a.addUpdateRange(p.v0 * 3, p.n * 3); a.needsUpdate = true; } if (ds) for (const d of b.dots) ds.array[d] = 0; Fx.rubble(b.cx, b.cz, b.x1 - b.x0, b.z1 - b.z0, b.tint);
+      i0 = Math.min(i0, cellI(b.x0)); i1 = Math.max(i1, cellI(b.x1)); j0 = Math.min(j0, cellJ(b.z0)); j1 = Math.max(j1, cellJ(b.z1));
+    } if (i1 >= 0) { computeHeights(i0, i1, j0, j1); if (ds) ds.needsUpdate = true; }
+  }
   /* Binaya hasar verir; bu darbeyle yıkıldıysa true döner */
   function hurt(b, dmg) {
     if (!b || !b.alive) return false;
@@ -1051,7 +1059,7 @@ const City = (() => {
   }
 
   return {
-    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, roofAt, maxRoofAround, isLand, groundY, floorAt, hit, smashNear, breakIt, lightState,
+    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, vanish, roofAt, maxRoofAround, isLand, groundY, floorAt, hit, smashNear, breakIt, lightState,
     buildings, roofSites, parks, tankSites, openSites, piers, landmarks, parkSpots, fountains,
     get riverI() { return riverI; }, get riverX0() { return rw0; }, get riverX1() { return rw1; }, get group() { return group; }, get mats() { return mats; }, get sigT() { return sigT; },
     get cols() { return { x0: cX0, x1: cX1, y0: cY0, y1: cY1, z0: cZ0, z1: cZ1, b: cB, dead: cDead, cells, GW, GH, cellI, cellJ }; },

@@ -160,7 +160,7 @@ const Events = (() => {
     const sp = Race.at(Race.seaPath(), 0, 0, {}); spots = [g(['yaris', 'buyuk', 'kural', 'zaman'], at(-20, 0)), g(['kayma'], at(5060, 0)), g(['donusum'], { x: 840, y: 0, z: 690 }), g(['kurye'], c(18, 20)), g(['kacis'], c(14, 10)), g(['tekne'], { x: sp.x, y: WATER_Y, z: sp.z }, 16), g(['halka'], { x: L[0].x, y: WATER_Y, z: L[0].z + 500 }, 40), g(['savunma'], { x: 1820, y: Terrain.deckY(1820), z: 0 }), g(['zirh', 'duello'], c(12, 12)), g(['ejder', 'kacirma'], c(12, 14)), g(['derin'], { x: 1850, y: WATER_Y, z: 640 }, 16)]; return spots;
   }
   function roam(dt) {
-    if (Game.state !== 'play' || !Terrain.main) { if (cols) cols.count = 0; E.near = null; return; } roamT -= dt; const P = Player, L = spotList(); if (roamT <= 0) { roamT = 0.12; E.near = null; for (const s of L) { const d = Math.hypot(s.x - P.x, s.z - P.z), high = s.ids[0] === 'halka' ? 400 : 26; if (d < s.r + (P.form === 0 || P.form > 6 ? 60 : 7) && P.y - s.y < (P.form === 0 || P.form > 6 ? 160 : high)) E.near = s; } }
+    if (Game.state !== 'play' || !Terrain.main || Online.on) { if (cols) cols.count = 0; E.near = null; return; } roamT -= dt; const P = Player, L = spotList(); if (roamT <= 0) { roamT = 0.12; E.near = null; for (const s of L) { const d = Math.hypot(s.x - P.x, s.z - P.z), high = s.ids[0] === 'halka' ? 400 : 26; if (d < s.r + (P.form === 0 || P.form > 6 ? 60 : 7) && P.y - s.y < (P.form === 0 || P.form > 6 ? 160 : high)) E.near = s; } }
     columns(L.filter(s => Math.hypot(s.x - P.x, s.z - P.z) < 3200).map(s => ({ x: s.x, y: s.y, z: s.z, r: s.r, h: 120, k: E.near === s ? 1.3 : 0.75 }))); if (E.near && Input.take('event')) { if (E.near.ids.length === 1) Game.event(E.near.ids[0]); else Game.pickEvent(E.near.ids); } else Input.take('event');
   }
 
@@ -180,7 +180,7 @@ const Events = (() => {
     if (d.id === 'kayma' && E.chain > 40) { const y = H * 0.3; K.txt(fmtNum(Math.round(E.chain / 10) * 10) + (E.mult > 1 ? ' ×' + E.mult : ''), W / 2, y, Y, K.F_SPD2); const w = 160 * clamp(E.chainT, 0, 1); K.rect(W / 2 - 80, y + 22, 160, 4, 'rgba(0,0,0,.6)'); K.rect(W / 2 - 80, y + 22, w, 4, Y); if (Race.R.wrong > 1.2) K.txt('TERS YÖNDESİN', W / 2, y + 46, K.COL.red, K.F_WARN); }
   }
   /* haritadaki etkinlik noktaları (radar) */
-  const dots = () => (E.on || !spots ? [] : spots);
+  const dots = () => (E.on || Online.on || !spots ? [] : spots);
 
   /* ---------------- pencere ve sonuç ekranı ---------------- */
   const el = (id) => document.getElementById(id), MN = ['yok', 'bronz', 'gümüş', 'altın'];

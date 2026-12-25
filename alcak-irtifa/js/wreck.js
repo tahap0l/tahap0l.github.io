@@ -94,7 +94,7 @@ const Wreck = (() => {
     if (b.push) { dx = b.push.x; dz = b.push.z; } else { dx = b.cx - P.x; dz = b.cz - P.z; const l = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx) + (l > 1500 ? rnd(-3, 3) : rnd(-0.35, 0.35)); dx = Math.cos(a); dz = Math.sin(a); }
     { const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
     if (tilt) { let best = 0.62, bx = 0, bz = 0; for (const o of City.buildings) { if (!o.alive || o === b || o.h < tall * 0.3) continue; const ox = o.cx - cx, oz = o.cz - cz, l = Math.hypot(ox, oz); if (l > tall * 0.9 || l < 5) continue; const dev = Math.acos(clamp((ox * dx + oz * dz) / l, -1, 1)) + (o.h < tall * 0.5 ? 0.12 : 0); if (dev < best) { best = dev; bx = ox / l; bz = oz / l; } } if (bx || bz) { dx = bx; dz = bz; } }
-    const cuts = [-60], up0 = yb > 5 ? 1 : 0; if (up0) cuts.push(yb); const n = tilt ? clamp(Math.round(tall / 27), 3, 6) : clamp(Math.round(tall / 17), 2, 5); for (let i = 1; i < n; i++) cuts.push(yb + Math.round((tall * i / n + rnd(-0.1, 0.1) * tall / n) / 3.3) * 3.3); cuts.push(1e4);
+    b.fall = [dx, dz]; const cuts = [-60], up0 = yb > 5 ? 1 : 0; if (up0) cuts.push(yb); const n = tilt ? clamp(Math.round(tall / 27), 3, 6) : clamp(Math.round(tall / 17), 2, 5); for (let i = 1; i < n; i++) cuts.push(yb + Math.round((tall * i / n + rnd(-0.1, 0.1) * tall / n) / 3.3) * 3.3); cuts.push(1e4);
     const S = slice(b, cuts), W = { b, mode: tilt ? 'tilt' : 'drop', segs: [], t: 0, th: 0, om: 0.09, k: clamp(34 / tall, 0.24, 0.85), sink: 0, vs: 0, br: rnd(0.44, 0.8), dx, dz, ax: V3().set(dz, 0, -dx), top, yb, tall, hit: new Set([b]), gen: b.push ? b.push.gen : 0, ck: 0, dt: 0, hw, hd, cx, cz, lean: rnd(0.04, 0.15) * (Math.random() < 0.5 ? -1 : 1) };
     W.e = hw * Math.abs(dx) + hd * Math.abs(dz); W.pv = V3().set(cx + dx * W.e * 0.62, yb, cz + dz * W.e * 0.62);
     S.forEach((mp, i) => {
@@ -112,7 +112,7 @@ const Wreck = (() => {
   /* Kule bir binaya çarptı: komşu yıkılırsa o da aynı yöne gider */
   function strike(W, b2, v, x, y, z) {
     if (W.hit.has(b2)) return; W.hit.add(b2); const m = clamp(W.b.maxHp / b2.maxHp, 0.4, 2.4), dmg = b2.maxHp * clamp((0.32 + v * 0.026) * m, 0.25, 1.4) * Math.pow(0.88, W.gen); b2.push = { x: W.dx, z: W.dz, gen: W.gen + 1 };
-    for (let i = 0; i < 12 * thin(); i++) dust(x + rnd(-6, 6), y + rnd(-8, 8), z + rnd(-6, 6), rnd(-9, 9), rnd(-4, 6), rnd(-9, 9), rnd(16, 34), rnd(2.4, 4.5)); Fx.debris(x, y, z, 16, 20, W.b.tint || CON, 0.8); const d = Math.hypot(x - Player.x, z - Player.z); Sfx.explosion(1.1, d); if (d < 700) Player.shake(clamp(90 / (d + 50), 0, 1)); World.hurtBuilding(b2, dmg); if (b2.alive) { b2.push = null; hole(b2, x, y, z, 7); }
+    for (let i = 0; i < 12 * thin(); i++) dust(x + rnd(-6, 6), y + rnd(-8, 8), z + rnd(-6, 6), rnd(-9, 9), rnd(-4, 6), rnd(-9, 9), rnd(16, 34), rnd(2.4, 4.5)); Fx.debris(x, y, z, 16, 20, W.b.tint || CON, 0.8); const d = Math.hypot(x - Player.x, z - Player.z); Sfx.explosion(1.1, d); if (d < 700) Player.shake(clamp(90 / (d + 50), 0, 1)); if (!W.b.far) World.hurtBuilding(b2, dmg); if (b2.alive) { b2.push = null; hole(b2, x, y, z, 7); }
   }
   function tiltTick(W, dt) {
     W.om += W.k * Math.sin(Math.max(W.th, 0.02)) * dt; W.th += W.om * dt; W.vs = Math.min(5, W.vs + dt * 3); W.sink = Math.min(W.tall * 0.05, W.sink + W.vs * dt); _q.setFromAxisAngle(W.ax, W.th);
@@ -147,7 +147,7 @@ const Wreck = (() => {
   function land(W, o, J, x, z) {
     const first = o.hitT < 0; o.hitT = W.t; const k = clamp(J / 22, 0.15, 1.2), r = Math.max(o.hx, o.hz) + 6, wet = !City.isLand(x, z), d = Math.hypot(x - Player.x, z - Player.z); if (wet) { Fx.splash(x, z, 3.2 * k + 1); return; }
     ringDust(o.p.x, 0, o.p.z, r * 0.7, 32 * k + 12, 36 * k + 9, 38); for (let i = 0; i < 9 * thin(); i++) dust(o.p.x + rnd(-1, 1) * r * 0.6, rnd(1, 8), o.p.z + rnd(-1, 1) * r * 0.6, rnd(-4, 4), rnd(5, 17), rnd(-4, 4), rnd(26, 46), rnd(4, 7.5), 0.6); Fx.debris(o.p.x, 3, o.p.z, Math.round(14 * k), 24 * k + 6, W.b.tint || CON, 1.1); Sfx.explosion(1.3 * k, d); if (d < 900) Player.shake(clamp(150 * k / (d + 60), 0, 1.4)); if (!first) return;
-    Sfx.collapse(d); Fx.scorch(o.p.x, 0, o.p.z, r * 1.3); chain = W.gen + 1; World.shock(o.p.x, 1.5, o.p.z, r, 90 + 130 * k, false); chain = 0; if (d < r * 0.95 && Player.y < 16 && Player.alive && !Player.safe) Player.damage(26 * k + 8, x, 2, z);
+    Sfx.collapse(d); Fx.scorch(o.p.x, 0, o.p.z, r * 1.3); chain = W.gen + 1; if (W.b.far) World.ghost(W.b.far); World.shock(o.p.x, 1.5, o.p.z, r, 90 + 130 * k, false); World.ghost(null); chain = 0; if (d < r * 0.95 && Player.y < 16 && Player.alive && !Player.safe) { if (W.b.far) Online.blame(W.b.far); Player.damage(26 * k + 8, x, 2, z); }
   }
 
   /* ---------------- çökme: gövde kendi tozunun içine iner ---------------- */

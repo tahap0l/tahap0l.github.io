@@ -152,7 +152,7 @@ const Music = (() => {
     else if (P.form === 5 && Sub.S.deep > 1.5) { n = 'derin'; k = 0.1 + heat * 0.8; }
     else if (Race.R.on) { const R = Race.R, me = R.me; n = 'ada'; k = 0.62 + 0.12 * clamp(P.speed / 70, 0, 1); if (me && R.laps > 0 && R.path && me.total > R.path.len * (R.laps - 0.4)) k = 0.9; }
     else if (Events.on) { const d = Events.E.def.id; n = d === 'duello' || d === 'ejder' || d === 'zirh' || d === 'savunma' || d === 'kacis' ? 'dev' : d === 'kacirma' ? 'gece' : d === 'kayma' || d === 'kurye' || d === 'halka' ? 'ada' : n; k = 0.5 + heat * 0.45; }
-    else { if (World.boss || Chase.S.on) { n = 'dev'; k = 0.55 + heat * 0.5; } else { if (Gfx.preset && Gfx.preset.night > 0.5) n = 'gece'; const T = World.S ? World.S.threat : 1; k = 0.12 + 0.14 * clamp(P.speed / 90, 0, 1) + 0.02 * Math.min(5, T) + heat * 0.72; } }
+    else { if (Online.duel) { n = 'dev'; k = 0.3 + heat * 0.65; } else if (World.boss || Chase.S.on) { n = 'dev'; k = 0.55 + heat * 0.5; } else { if (Gfx.preset && Gfx.preset.night > 0.5) n = 'gece'; const T = World.S ? World.S.threat : 1; k = 0.12 + 0.14 * clamp(P.speed / 90, 0, 1) + 0.02 * Math.min(5, T) + heat * 0.72; } }
     if (Events.on && !busy && Events.E.phase !== 'run') k = Events.E.phase === 'done' ? 0.34 : 0.2;                       // ışıklar yanarken bekler, başlangıçla patlar
     const r = Save.opt.radio; if (r && r !== 'off') { n = r; k = Math.max(k, 0.62); } goal = k; return n;
   }

@@ -3,10 +3,11 @@
 
 const Dragon = (() => {
   const { C, mt, W1 } = Veh, { beam, ball } = Prim, { put, axle, rod, limb } = Slab;
-  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), pos = V(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), F = V(0, 0, -1), U = V(0, 1, 0), R = V(1, 0, 0), _a = V(), _b = V(), _c = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = V();
+  const V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0); let pos = V(), q = new THREE.Quaternion(), qi = new THREE.Quaternion(), F = V(0, 0, -1), U = V(0, 1, 0), R = V(1, 0, 0), as = null;      // as: çizilen ejder başka bir oyuncununsa onun durumu
+  const _a = V(), _b = V(), _c = V(), _d = V(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = V();
   const NK = 10, TL = 20, SEG = 0.98, GOLD = lin('#a8742c'), DK = lin('#1b1d22'), EMB = lin('#ff7a22'), RIDE = [0, 2.55, -2.75];
-  const S = { yaw: 0, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, yr: 0, ph: 0, amp: 0.8, fold: 0, heat: 1, idle: 0, flame: 0, jaw: 0, roar: 0, near: 0, thr: 0, sp: 0, cd: 0, hx: 0, hy: 2.4, hz: -8.4, grace: 0 };
-  const tail = []; for (let i = 0; i <= TL; i++) tail.push(V(0, 0, 3.6 + i * SEG));
+  let S = { yaw: 0, vx: 0, vy: 0, vz: 0, pit: 0, rol: 0, yr: 0, ph: 0, amp: 0.8, fold: 0, heat: 1, idle: 0, flame: 0, jaw: 0, roar: 0, near: 0, thr: 0, sp: 0, cd: 0, hx: 0, hy: 2.4, hz: -8.4, grace: 0 };
+  let tail = []; for (let i = 0; i <= TL; i++) tail.push(V(0, 0, 3.6 + i * SEG));
   let grp, mat, body, segs, bones, memb, head, jaw, legs = [], cab, matIn, dash, dash2, mm;
 
   /* ---------------- model ---------------- */
@@ -36,7 +37,7 @@ const Dragon = (() => {
   function mLeg(k) { const a = new GeoBuilder(true), b = new GeoBuilder(true), f = new GeoBuilder(true); mt(a, ...PT, () => put(a, 0, -0.75, 0, 0.62 * k, 1.6, 0.85 * k, 0.16, W1, { bx: 0.6, bz: 0.6 })); mt(a, ...MM, () => ball(a, 0, 0, 0, 0.36 * k, C.gun)); mt(b, ...PT, () => put(b, 0, -0.8, 0, 0.4 * k, 1.6, 0.46 * k, 0.1, W1, { bx: 0.6, bz: 0.6 })); mt(b, ...MM, () => axle(b, 0, 0, 0, 0.24 * k, 0.6 * k, C.gun)); mt(f, ...PT, () => put(f, 0, 0, -0.1, 0.5 * k, 0.26, 0.7 * k, 0.08, W1)); mt(f, 0.35, 0.85, () => { for (let i = -1; i <= 1; i++) { put(f, i * 0.2 * k, -0.02, -0.62 * k, 0.15 * k, 0.2, 0.6 * k, 0.05, DK, { ry: -i * 0.25 }); f.add(new THREE.ConeGeometry(0.08 * k, 0.42 * k, 6), mat4(i * 0.29 * k, -0.08, -1.02 * k, -Math.PI / 2 - 0.35, 0, 0), GOLD); } f.add(new THREE.ConeGeometry(0.07 * k, 0.36 * k, 6), mat4(0, -0.06, 0.45 * k, Math.PI / 2 + 0.35, 0, 0), GOLD); }); return [a, b, f]; }
 
   /* ---------------- kanat zarı: kemik uçlarına gerilen, akışla şişen yüzey ---------------- */
-  const GN = 6, PATCH = 6, VW = (GN + 1) * (GN + 1) * PATCH, mp = new Float32Array(VW * 2 * 3), mn = new Float32Array(VW * 2 * 3), mu = new Float32Array(VW * 2 * 2), W = [0, 1].map(() => ({ S: V(), E: V(), W: V(), A: V(), F: [V(), V(), V(), V()] }));
+  const GN = 6, PATCH = 6, VW = (GN + 1) * (GN + 1) * PATCH; let mp = new Float32Array(VW * 2 * 3), mn = new Float32Array(VW * 2 * 3); const mu = new Float32Array(VW * 2 * 2), W = [0, 1].map(() => ({ S: V(), E: V(), W: V(), A: V(), F: [V(), V(), V(), V()] }));
   function membrane() {
     const g = new THREE.BufferGeometry(), ix = []; for (let w = 0; w < 2; w++) for (let p = 0; p < PATCH; p++) { const o = w * VW + p * (GN + 1) * (GN + 1); for (let i = 0; i <= GN; i++) for (let j = 0; j <= GN; j++) { const k = o + i * (GN + 1) + j; mu[k * 2] = i / GN; mu[k * 2 + 1] = 0.0002 + j / GN * 0.9996 + p; if (i < GN && j < GN) ix.push(k, k + GN + 1, k + 1, k + 1, k + GN + 1, k + GN + 2); } }
     g.setAttribute('position', new THREE.BufferAttribute(mp, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(mn, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(mu, 2)); g.setIndex(ix);
@@ -77,7 +78,7 @@ const Dragon = (() => {
   /* Boyun, kuyruk, kanat ve bacakların yeri (gövde uzayında) */
   function solve(time, dt) {
     /* baş: nişana döner; boyun ona doğru kıvrılır */
-    hf.set(Player.ax || 0, Player.ay || 0, Player.az || -1).applyQuaternion(qi); if (hf.z > -0.25) { hf.z = -0.25; } hf.normalize(); const hov = clamp(1 - S.sp / 30, 0, 1), k = 1 - Math.exp(-7 * (dt || 0)); S.hx = lerp(S.hx, hf.x * 3.4 + Math.sin(time * 0.9) * 0.25 * hov, k); S.hy = lerp(S.hy, 1.5 + hov * 1.7 + hf.y * 3.0 + Math.sin(time * 1.3) * 0.18, k); S.hz = lerp(S.hz, -9.0 + hov * 1.1 + Math.abs(hf.x) * 1.4 - S.flame * 0.5, k);
+    const A = as || Player; hf.set(A.ax || 0, A.ay || 0, A.az || -1).applyQuaternion(qi); if (hf.z > -0.25) { hf.z = -0.25; } hf.normalize(); const hov = clamp(1 - S.sp / 30, 0, 1), k = 1 - Math.exp(-7 * (dt || 0)); S.hx = lerp(S.hx, hf.x * 3.4 + Math.sin(time * 0.9) * 0.25 * hov, k); S.hy = lerp(S.hy, 1.5 + hov * 1.7 + hf.y * 3.0 + Math.sin(time * 1.3) * 0.18, k); S.hz = lerp(S.hz, -9.0 + hov * 1.1 + Math.abs(hf.x) * 1.4 - S.flame * 0.5, k);
     if (!Number.isFinite(S.hx + S.hy + S.hz)) { S.hx = 0; S.hy = 2.4; S.hz = -8.4; } B0.set(0, 0.4, -2.9); B3.set(S.hx, S.hy, S.hz); B1.set(0, 0.9 + hov * 0.8, -5.0); B2.copy(B3).addScaledVector(hf, -2.4); B2.y += 0.25; let n = 0; const put1 = (a, b, w, up) => { _d.subVectors(b, a); const l = _d.length() || 0.01; _d.divideScalar(l); _a.copy(up).addScaledVector(_d, -up.dot(_d)).normalize(); _b.crossVectors(_a, _c.copy(_d)).normalize(); _m.makeBasis(_b, _a, _c); _m.scale(_s.set(w, w, l * 1.02)); _m.setPosition((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); segs.setMatrixAt(n++, _m); };
     const bz = (t, o) => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return o.set(a * B0.x + b * B1.x + c * B2.x + d * B3.x, a * B0.y + b * B1.y + c * B2.y + d * B3.y, a * B0.z + b * B1.z + c * B2.z + d * B3.z); }; const Y = _up.set(0, 1, 0); T.copy(B0); for (let i = 0; i < NK; i++) { bz((i + 1) / NK, pv); put1(pv, T, width(-(i + 1)), Y); T.copy(pv); }
     head.position.copy(B3); _m.lookAt(_a.set(0, 0, 0), hf, _up.set(0, 1, 0)); head.quaternion.setFromRotationMatrix(_m); jaw.rotation.x = -S.jaw * 0.62;
@@ -127,12 +128,26 @@ const Dragon = (() => {
   function enter(s) { pos.set(s.x, s.y, s.z); const g = City.isLand(s.x, s.z, s.y + 1) ? City.floorAt(s.x, s.z, s.y + 1) : WATER_Y; if (pos.y < g + 7) { pos.y = g + 7; S.vy = 12; } else S.vy = clamp(s.vy, -30, 30); S.yaw = s.yaw; const v = clamp(s.speed, 0, 85), l = Math.hypot(s.vx, s.vz) || 1; S.vx = s.vx / l * v; S.vz = s.vz / l * v; S.pit = 0.2; S.rol = S.yr = 0; S.near = 0; S.flame = 0; S.roar = Math.min(S.roar, 0); for (const l of legs) l.on = false; _e.set(S.pit, S.yaw, 0); q.setFromEuler(_e); basis(); resetTail(); out(); Player.muzzle = muzzle; Player.hitR2 = 30; pose(0, 0.016); }
   function pose(time, dt) {
     grp.position.copy(pos); grp.quaternion.copy(q); const bob = -Math.sin(S.ph - 0.6) * S.amp * 0.45; grp.position.y += bob * (1 - S.near); solve(time, dt); const L = mat.userData.L; L.uLite.value.set((0.25 + S.heat * 0.35 + 0.12 * Math.sin(time * 3)) * (1 + S.flame * 2.2), 1 + S.flame * 1.5, 0, 0);
-    if (lit() && Player.alive) { head.updateWorldMatrix(true, false); _a.set(0, 0.3, -2.4).applyMatrix4(head.matrixWorld); Gfx.headlight(_a.x, _a.y, _a.z, Player.ax, Player.ay, Player.az, 1.1); } else Gfx.headlight(0, 0, 0, 0, 0, -1, 0); if (cab.visible) { dash.radar(Player); dash2.adi(Player); }
+    if (as) return; if (lit() && Player.alive) { head.updateWorldMatrix(true, false); _a.set(0, 0.3, -2.4).applyMatrix4(head.matrixWorld); Gfx.headlight(_a.x, _a.y, _a.z, Player.ax, Player.ay, Player.az, 1.1); } else Gfx.headlight(0, 0, 0, 0, 0, -1, 0); if (cab.visible) { dash.radar(Player); dash2.adi(Player); }
+  }
+  /* ---------------- öteki oyuncuların ejderleri (çevrimiçi) ---------------- */
+  /* r.f: [kanat evresi, çırpış, kapanma, yatış, eğim, yere yakınlık, alev, çene, ısı] */
+  function twin(K) {
+    const c = K.copy(grp, [cab, memb]), g = c.of, k0 = [mp, mn]; mp = new Float32Array(mp.length); mn = new Float32Array(mn.length); const m = membrane(); c.root.add(m);
+    const my = { S: Object.assign({}, S), pos: V(), q: new THREE.Quaternion(), qi: new THREE.Quaternion(), F: V(0, 0, -1), U: V(0, 1, 0), R: V(1, 0, 0), tail: tail.map(() => V()), grp: c.root, mat: c.mat(mat), segs: g(segs), bones: g(bones), memb: m, head: g(head), jaw: g(jaw), legs: legs.map(l => ({ s: l.s, z: l.z, k: l.k, a: g(l.a), b: g(l.b), f: g(l.f), t: V(), w: V(), on: false })), mp, mn }; [mp, mn] = k0;
+    const draw = (r, dt) => {
+      const f = r.f; pos.set(r.x, r.y, r.z); q.copy(r.q); S.ph = f[0]; S.amp = f[1]; S.fold = f[2]; S.rol = f[3]; S.pit = f[4]; S.near = f[5]; S.flame = f[6]; S.jaw = f[7]; S.heat = f[8]; S.vx = r.vx; S.vy = r.vy; S.vz = r.vz; S.sp = r.sp; basis(); if (r.fresh) resetTail();
+      if (r.far > 1100) { grp.position.copy(pos); grp.quaternion.copy(q); basis(); if (Math.random() < 0.5) solve(Gfx.time, dt * 2); } else pose(Gfx.time, dt);
+      if (S.flame > 0.3 && r.far < 1500) { head.updateWorldMatrix(true, false); _a.set(0, -0.12, -2.5).applyMatrix4(head.matrixWorld); _b.set(r.aimPx, r.aimPy, r.aimPz).sub(_a).normalize(); const n = Math.max(1, Math.round(dt * (r.far < 300 ? 200 : 90))); for (let i = 0; i < n; i++) { const k = Math.random(), v = 62 + Math.random() * 34, j = 0.15; Gfx.fire.emit(_a.x + _b.x * k * 1.5, _a.y + _b.y * k * 1.5, _a.z + _b.z * k * 1.5, _b.x * v + S.vx + (Math.random() - 0.5) * v * j, _b.y * v + S.vy + (Math.random() - 0.5) * v * j, _b.z * v + S.vz + (Math.random() - 0.5) * v * j, 0.75 + Math.random() * 0.45, 0.8, 6.5 + Math.random() * 4, 2.6, 1.25, 0.42, 0.52, 0.75, 5); } if (r.far < 260) Gfx.flash(_a.x + _b.x * 14, _a.y + _b.y * 14, _a.z + _b.z * 14, 130 + Math.random() * 60, 0.06, 0xff8a30); Fx.glow(_a.x + _b.x, _a.y + _b.y, _a.z + _b.z, 3.4, 0.05, 9, 5, 1.6); }
+    };
+    return { root: c.root, mat: my.mat, muzzle: (s, o) => o.set(0, -0.12, -2.5).applyMatrix4(my.head.matrixWorld), draw(r, dt) {
+      const k = [S, pos, q, qi, F, U, R, tail, grp, mat, segs, bones, memb, head, jaw, legs, mp, mn]; ({ S, pos, q, qi, F, U, R, tail, grp, mat, segs, bones, memb, head, jaw, legs, mp, mn } = my); as = r; try { draw(r, dt); } finally { [S, pos, q, qi, F, U, R, tail, grp, mat, segs, bones, memb, head, jaw, legs, mp, mn] = k; as = null; }
+    } };
   }
   function cam(dt) { const P = Player, r = Forms.rig, near = P.cam === 2; r.place(dt, pos.x, pos.y + (near ? 6 : 7.2), pos.z, (near ? 13 : 24) + S.sp * 0.05, 0, 160); r.fov(dt, 60 + clamp(S.sp / 110, 0, 1) * 14); }
   function eye(dt) { const c = Gfx.camera, r = Forms.rig, cp = Math.cos(r.pitch); grp.updateWorldMatrix(true, false); _a.set(...RIDE).applyMatrix4(grp.matrixWorld); c.position.copy(_a); c.up.set(0, 1, 0).lerp(U, 0.55).normalize(); _b.set(-Math.sin(r.yaw) * cp, -Math.sin(r.pitch), -Math.cos(r.yaw) * cp).lerp(F, 0.35).normalize().multiplyScalar(40).add(_a); c.lookAt(_b); r.fov(dt, 74); }
   const O = {
-    build, enter, step, cam, eye, pose, S, pos, size: 3, camD: 23, cube: 0.55, armor: 0.5, sun: 90, spaceFire: false, names: ['ALEV', 'GÜLLE', 'FÜZE', 'KÜKREME'], slots: [null, null, () => [S.roar > 0 ? 0 : 1, 1, 1 - clamp(S.roar / 6, 0, 1)]], slot0: () => [Math.round(S.heat * 100), 100, S.heat], fuelName: 'Güç', hint: 'Fare yön · W uç · S geri · Boşluk yüksel · X alçal · Shift hızlan · Sol tık alev · R ateş güllesi · B kükreme · Dalışta kanatlar kapanır',
+    build, twin, enter, step, cam, eye, pose, S, pos, size: 3, camD: 23, cube: 0.55, armor: 0.5, sun: 90, spaceFire: false, names: ['ALEV', 'GÜLLE', 'FÜZE', 'KÜKREME'], slots: [null, null, () => [S.roar > 0 ? 0 : 1, 1, 1 - clamp(S.roar / 6, 0, 1)]], slot0: () => [Math.round(S.heat * 100), 100, S.heat], fuelName: 'Güç', hint: 'Fare yön · W uç · S geri · Boşluk yüksel · X alçal · Shift hızlan · Sol tık alev · R ateş güllesi · B kükreme · Dalışta kanatlar kapanır',
     inside(on) { cab.visible = on; }, gauge(k) { k.dial(Math.round(Player.speed * 3.6), 'km/sa', clamp(S.sp / 100, 0, 1), Math.round(Player.agl) + 'm'); }, leave() { Sfx.motor(null); Gfx.headlight(0, 0, 0, 0, 0, -1, 0); Ffb.relax(); Player.hitR2 = 13; Gfx.fx.blur = 0; }
   };
   Forms.add('dragon', O); return O;

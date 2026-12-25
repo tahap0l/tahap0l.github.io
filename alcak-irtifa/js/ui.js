@@ -150,7 +150,7 @@ const UI = (() => {
   function panel(id) {
     if (openPanel) $(openPanel).hidden = true; else lastFocus = document.activeElement;
     openPanel = id;
-    if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') Panels.pads(); else if (id === 'panelEvents') Events.pick(evOnly);
+    if (id === 'panelSettings') syncSettings(); else if (id === 'panelControls') Panels.controls(Game.state === 'paused' ? Player.form : Garage.cur()); else if (id === 'panelPads') Panels.pads(); else if (id === 'panelEvents') Events.pick(evOnly); else if (id === 'panelOnline') Lobby.sync();
     $(id).hidden = false;
     const b = $(id).querySelector('.btn-dir');
     focusOn(b);
@@ -171,8 +171,8 @@ const UI = (() => {
   function disarmReset() { clearTimeout(resetTimer); const b = $('btnReset'); b.classList.remove('armed'); b.textContent = 'İlerlemeyi sıfırla'; }
 
   function showPause() {
-    const S = World.S, ev = Events.on; $('btnEvAgain').hidden = $('btnEvQuit').hidden = !ev; $('btnQuit').hidden = $('btnPauseEvents').hidden = ev;
-    $('pauseInfo').textContent = ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
+    const S = World.S, ev = Events.on; $('btnEvAgain').hidden = $('btnEvQuit').hidden = !ev; $('btnQuit').hidden = $('btnPauseEvents').hidden = ev; const on = Online.on; if (on) $('btnPauseEvents').hidden = true; $('btnQuit').textContent = on ? 'Odadan ayrıl' : 'Sortiyi bitir'; $('btnPauseOnline').hidden = ev; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
+    $('pauseInfo').textContent = on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
     $('pause').hidden = false;
     focusOn('btnResume');
   }
@@ -195,7 +195,7 @@ const UI = (() => {
   }
 
   function hideAll() {
-    for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents']) $(id).hidden = true;
+    for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents', 'panelOnline']) $(id).hidden = true;
     openPanel = null;
   }
 
@@ -217,7 +217,7 @@ const UI = (() => {
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
     $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel); $('btnFfOpen').addEventListener('click', () => { Sfx.ui(); panel('panelPads'); });
-    Garage.init(); Vitrin.init(); Panels.init();
+    Lobby.init(panel, closePanel); Garage.init(); Vitrin.init(); Panels.init();
     $('btnPauseControls').addEventListener('click', () => panel('panelControls'));
     $('btnPauseSettings').addEventListener('click', () => panel('panelSettings'));
     $('btnControlsClose').addEventListener('click', closePanel);
@@ -272,5 +272,5 @@ const UI = (() => {
     });
   }
 
-  return { showEvents, showEventEnd, focusOn, init, refresh, showHangar, showService, serviceTick, showPause, showSummary, hideAll, closePanel, note, get panelOpen() { return !!openPanel; } };
+  return { panel, showEvents, showEventEnd, focusOn, init, refresh, showHangar, showService, serviceTick, showPause, showSummary, hideAll, closePanel, note, get panelOpen() { return !!openPanel; } };
 })();

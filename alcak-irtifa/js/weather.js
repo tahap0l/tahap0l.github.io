@@ -9,9 +9,12 @@ const Weather = (() => {
   let mesh = null, U = null, bolts = null, k = 0, want = null, busyT = 0, nextL = 6, fl = 0, flP = 0, boltT = 0, segs = [], thunder = [], splashT = 0, lastCam = new THREE.Vector3(), cv = new THREE.Vector3(), envLate = 0;
 
   /* Sektör + seçimler → gök ayarı: [ad, üstüne yazılanlar] */
+  let host = null;                                      // çevrimiçi: saati ve havayı odanın sahibi seçer
+  const box = () => host || Save.opt, opt = (what) => box()[what] || '';
+  function follow(v) { host = v; }
   function resolve(i) {
-    const s = SECTORS[i], name = SKY[Save.opt.time] ? Save.opt.time : s.sky, b = SKY[name], up = (x, y) => Math.max(x || 0, y); let o = {};
-    switch (Save.opt.weather) {
+    const s = SECTORS[i], name = SKY[opt('time')] ? opt('time') : s.sky, b = SKY[name], up = (x, y) => Math.max(x || 0, y); let o = {};
+    switch (opt('weather')) {
       case 'clear': o = { cover: 0.16, haze: b.haze * 0.8, wet: 0, rain: 0 }; break;
       case 'cloud': o = { cover: 0.84, fog: b.fog * 1.7, rays: 0, sat: b.sat * 0.95, rain: 0 }; break;
       case 'rain': o = { cover: 0.95, storm: 0.5, fog: b.fog * 3.4, rays: 0, wet: 1, rain: 0.7, windowGlow: up(b.windowGlow, 0.7), lampGlow: up(b.lampGlow, 0.35), signGlow: up(b.signGlow, 1.1), glowDot: up(b.glowDot, 0.5), night: up(b.night, 0.18), key: b.key * 0.76, con: b.con * 1.04 }; break;
@@ -27,10 +30,10 @@ const Weather = (() => {
   function flush() { if (!want) return; const r = want; if (!Gfx.applySky(r[0], r[1], true)) return; want = null; City.syncSky(); envLate = 1; }
 
   function cycle(what) {
-    const L = what === 'time' ? TIMES : KINDS, cur = L.findIndex(x => x[0] === (Save.opt[what] || '')), n = (cur + 1) % L.length; pick(what, L[n][0]);
+    const L = what === 'time' ? TIMES : KINDS, cur = L.findIndex(x => x[0] === opt(what)), n = (cur + 1) % L.length; pick(what, L[n][0]);
     Hud.banner(L[n][1].toLocaleUpperCase('tr'), what === 'time' ? 'Saat değişti' : 'Hava değişti', 'info');
   }
-  function pick(what, v) { Save.opt[what] = v; Save.saveOpt(); change(); }
+  function pick(what, v) { box()[what] = v; if (!host) Save.saveOpt(); change(); }
 
   /* ---------------- yağmur ---------------- */
   function make() {
@@ -86,7 +89,7 @@ const Weather = (() => {
     mirror();
     flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); }
     const p = Gfx.preset, goal = p.rain || 0; k = damp(k, goal, 1.1, dt); if (k < 0.004) k = 0;
-    if (play) { if (Input.take('time')) cycle('time'); if (Input.take('weather')) cycle('weather'); }
+    if (play) for (const w of ['time', 'weather']) if (Input.take(w)) { if (host && !host.free) { Hud.banner('SAAT VE HAVA', 'Odanın sahibi seçer', 'info'); Sfx.deny(); } else { cycle(w); if (Online.on) Online.sky(); } }
     const storm = (p.storm || 0) > 0.8; if (storm && Game.state !== 'summary') lightning(dt);
     for (let i = thunder.length - 1; i >= 0; i--) { const q = thunder[i]; q.t -= dt; if (q.t <= 0) { Sfx.thunder(q.d); thunder.splice(i, 1); } }
     if (fl > 0) { flP -= dt * 5; if (flP < 0) { flP = Math.random() < 0.55 && fl > 0.3 ? 0.8 : 0; fl = flP > 0 ? fl * 0.6 : 0; } const v = Math.max(0, flP) * fl; Sky.flash(v * 1.5); Gfx.fx.exposure = 1 + v * 0.55; if (fl <= 0) { Sky.flash(0); Gfx.fx.exposure = 1; } }
@@ -103,7 +106,7 @@ const Weather = (() => {
     const P = Player, gy = City.floorAt(c.position.x, c.position.z, c.position.y); if (c.position.y - gy < 16 && dry < 0.5) { splashT += dt * 90 * k * (Gfx.lite ? 0.5 : 1); while (splashT > 1) { splashT--; const a = Math.random() * TAU, d = 2 + Math.pow(Math.random(), 0.7) * 17, x = c.position.x + Math.cos(a) * d + cv.x * 0.12, z = c.position.z + Math.sin(a) * d + cv.z * 0.12, y = City.floorAt(x, z, c.position.y); Gfx.smoke.emit(x, y + 0.03, z, 0, 0.5, 0, 0.16, 0.03, 0.17, 0.75, 0.8, 0.88, 0.3, 0, 0); } } void P;
   }
   function still() { mirror(); flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); } const goal = Gfx.preset.rain || 0; k += (goal - k) * 0.06; if (k < 0.004) k = 0; if (!mesh) { if (k <= 0) return; make(); } mesh.visible = k > 0 && !(Gfx.shared.uUnder.value.w > 0); if (!mesh.visible) return; const c = Gfx.camera, b = Sky.fogC, day = 1 - Sky.st.night; lastCam.copy(c.position); U.uCam.value.copy(c.position); U.uVel.value.set(2.2, -15, 1.4); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1)); }
-  function label(what) { const L = what === 'time' ? TIMES : KINDS, q = L.find(x => x[0] === (Save.opt[what] || '')); return (q || L[0])[1]; }
+  function label(what) { const L = what === 'time' ? TIMES : KINDS, q = L.find(x => x[0] === opt(what)); return (q || L[0])[1]; }
 
-  return { hide, TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
+  return { follow, sel: () => [opt('time'), opt('weather')], hide, TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
 })();

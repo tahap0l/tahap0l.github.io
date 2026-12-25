@@ -96,10 +96,10 @@ const Veh = (() => {
           if (uCabP.w > 0.0) { vec3 cl = uCabP.xyz + vViewPosition; float c2 = dot(cl, cl), cn = max(dot(geometryNormal, cl) * inversesqrt(c2 + 1e-4), 0.0) * 0.8 + 0.2; reflectedLight.directDiffuse += (material.diffuseColor + 0.004) * uCabC * (uCabP.w * cn / (0.12 + c2)); }`);
       }
     } });
-    mat.userData.L = L; return mat;
+    mat.userData.L = L; mat.userData.again = () => material(o); return mat;
   }
   /* Cam: koyu, saydam, göğü yansıtan */
-  function glassMat(o) { return Gfx.std({ color: (o && o.color) || 0x0a1216, roughness: 0.04, metalness: 0, transparent: true, opacity: (o && o.opacity) || 0.42, side: THREE.DoubleSide, depthWrite: false }, { env: true, local: !!(o && o.local) }); }
+  function glassMat(o) { const again = () => glassMat(o), m = Gfx.std({ color: (o && o.color) || 0x0a1216, roughness: 0.04, metalness: 0, transparent: true, opacity: (o && o.opacity) || 0.42, side: THREE.DoubleSide, depthWrite: false }, { env: true, local: !!(o && o.local) }); m.userData.again = again; return m; }
 
   /* Nazar boncuğu: ipinde sallanır. swing: aracın kendi eksenlerindeki görünür yerçekimi */
   function charm(mat, L) {

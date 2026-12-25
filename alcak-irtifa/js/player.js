@@ -113,7 +113,7 @@ const Player = (() => {
     Fx.debris(pos.x, pos.y, pos.z, 16, 36, [0.6, 0.62, 0.66], 1.2);
     Fx.smokeColumn(pos.x, Math.max(1, City.groundY(pos.x, pos.z) + 1), pos.z, 10, 1.4);
     Sfx.crash(); Sfx.engine(false, 0, false);
-    shake(2);
+    shake(2); if (Online.on) Online.died();
   }
 
   function crash(b, e, why) {
@@ -444,7 +444,7 @@ const Player = (() => {
   function approach(dt) {
     const dir = P.auto ? ap.dir : (fwd.z > 0 ? 1 : -1), thr = dir > 0 ? BASE.z0 : BASE.z1, s = (thr - pos.z) * dir, off = pos.x - BASE.x, k = P.approach ? 1.4 : 1;
     const align = fwd.z * dir / (Math.hypot(fwd.x, fwd.z) || 1), s0 = Math.max(0, s), far = P.auto ? 640 : (dir > 0 ? 520 : 900);
-    const ok = !P.boosting && leftBase && (!P.auto || ap.stage === 1) && align > (P.approach ? 0.62 : 0.82) && s < far * k && s > BASE.z0 - BASE.z1 + 170 &&
+    const ok = !Online.on && !P.boosting && leftBase && (!P.auto || ap.stage === 1) && align > (P.approach ? 0.62 : 0.82) && s < far * k && s > BASE.z0 - BASE.z1 + 170 &&
       Math.abs(off) < (55 + s0 * 0.3) * k && pos.y < (58 + s0 * 0.2) * k && fwd.y < (P.approach ? 0.34 : 0.14);
     if (ok !== P.approach) {
       P.approach = ok;
@@ -591,7 +591,7 @@ const Player = (() => {
     if (sinceHit > 4 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + arm.regen * dt);
 
     /* kumanda */
-    if (Input.take('base')) { if (Events.on) Events.reset(); else setAuto(!P.auto); }
+    if (Input.take('base')) { if (Online.on) Online.key(); else if (Events.on) Events.reset(); else setAuto(!P.auto); }
     const ip = Input.pitch(), ir = Input.roll();
     if (P.auto && (Math.abs(ip) > 0.5 || Math.abs(ir) > 0.5)) setAuto(false);
     ctl.p = damp(ctl.p, ip, 9, dt); ctl.r = damp(ctl.r, ir, 9, dt); ctl.y = damp(ctl.y, Input.yaw(), 9, dt);
@@ -756,6 +756,8 @@ const Player = (() => {
   P.touchZ = touchZ; P.GLIDE = GLIDE;
   P.regrip = () => { engage = 0; };                         // duraklatmadan dönünce fare kumandası yumuşak devreye girer
   Object.defineProperty(P, 'jetMesh', { get() { return mesh; } });
+  Object.defineProperty(P, 'quat', { get() { return quat; } });
+  Object.defineProperty(P, 'jetPose', { get() { return pose; } });
   Object.defineProperty(P, 'boostK', { get() { return boostK; } });
   Object.defineProperty(P, 'ctl', { get() { return ctl; } });
   Object.defineProperty(P, 'ap', { get() { return ap; } });
