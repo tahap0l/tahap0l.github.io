@@ -16,13 +16,13 @@ const BASE = { x: 480, hw: 23, strip: 27, z0: 1790, z1: 2670, ix0: 390, ix1: 800
 /* Gökyüzü ve ışık ön ayarları. elev/azim: güneşin yüksekliği ve yönü (derece) · cover: bulut oranı · haze: havadaki toz · fog: sis · storm: fırtına koyuluğu
    glow: şehrin gece ufka verdiği ışık · window/lamp/signGlow: pencere, lamba ve tabela parlaklığı · wet: ıslaklık · rain: yağmur */
 const SKY = {
-  dawn:  { elev: 7.5, azim: 82, cover: 0.44, haze: 1.5, fog: 2.6, fogFall: 0.0052, storm: 0, seed: 0.47, exposure: 1.1, key: 0.36, sat: 1.16, con: 1.12, bloom: 0.7, rays: 0.1,
+  dawn:  { elev: 7.5, azim: 82, cover: 0.44, haze: 1.5, fog: 2.6, fogFall: 0.0052, storm: 0, seed: 0.47, exposure: 1.14, key: 0.36, sat: 1.26, con: 1.25, grade: [0.18, 0.45], sha: [0.95, 1.0, 1.06], hig: [1.05, 1.0, 0.94], bloom: 0.7, rays: 0.1,
            windowGlow: 0.55, night: 0.2, lampGlow: 0.35, signGlow: 1.0, glowDot: 0.5, planeFill: 0.0, wet: 0.2, rain: 0, water: 0x17303c },
-  day:   { elev: 38, azim: 128, cover: 0.46, haze: 1.0, fog: 1.0, storm: 0, seed: 0.31, exposure: 1.18, key: 0.5, sat: 1.2, con: 1.12, bloom: 0.5, rays: 0.05,
+  day:   { elev: 38, azim: 128, cover: 0.46, haze: 1.0, fog: 0.85, storm: 0, seed: 0.31, exposure: 1.28, key: 0.5, sat: 1.27, con: 1.31, grade: [0.25, 0.5], sha: [0.95, 1.0, 1.06], hig: [1.025, 1.0, 0.975], amb: [0.82, 0.86], bloom: 0.5, rays: 0.05,
            windowGlow: 0.0, night: 0, lampGlow: 0.0, signGlow: 0.2, glowDot: 0.0, planeFill: 0.0, wet: 0, rain: 0, water: 0x0b3040 },
-  dusk:  { elev: 6.5, azim: 252, cover: 0.5, haze: 1.7, fog: 1.35, storm: 0, seed: 0.62, exposure: 1.05, key: 0.34, sat: 1.22, con: 1.18, bloom: 0.8, rays: 0.11,
+  dusk:  { elev: 6.5, azim: 252, cover: 0.5, haze: 1.7, fog: 1.35, storm: 0, seed: 0.62, exposure: 1.14, key: 0.34, sat: 1.36, con: 1.3, grade: [0.22, 0.45], sha: [0.93, 0.98, 1.1], hig: [1.07, 1.0, 0.89], bloom: 0.8, rays: 0.12,
            windowGlow: 1.0, night: 0.45, lampGlow: 0.7, signGlow: 1.5, glowDot: 0.8, planeFill: 0.01, wet: 0, rain: 0, water: 0x122a3a },
-  night: { elev: -18, azim: 300, moonElev: 36, moonAzim: 30, cover: 0.42, haze: 1.0, fog: 1.2, storm: 0, seed: 0.13, exposure: 1.35, key: 0.17, sat: 1.2, con: 1.14, bloom: 1.0, rays: 0.03, glow: [0.085, 0.055, 0.032],
+  night: { elev: -18, azim: 300, moonElev: 36, moonAzim: 30, cover: 0.42, haze: 1.0, fog: 1.2, storm: 0, seed: 0.13, exposure: 1.42, key: 0.17, sat: 1.32, con: 1.22, grade: [0.14, 0.5], sha: [0.92, 1.0, 1.1], hig: [1.02, 1.0, 0.98], bloom: 1.0, rays: 0.03, glow: [0.085, 0.055, 0.032],
            windowGlow: 1.5, night: 1, lampGlow: 1.5, signGlow: 2.6, glowDot: 1.5, planeFill: 0.05, wet: 0.35, rain: 0, water: 0x06121c }
 };
 

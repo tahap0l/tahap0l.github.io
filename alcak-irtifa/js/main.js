@@ -39,7 +39,7 @@ const Game = (() => {
   /* "Otomatik" ayarında: birkaç kareyi GPU ile eşzamanlı çizip süresini ölçer; 60 kare/sn'yi rahat tutan en yüksek kademeyi ve çözünürlüğü seçer.
      Her kademede bir kez durur (yield): açılışta bu arada gölgelendiriciler topluca derlenir, oyun sürerken beklenmez */
   function* trial() {
-    const at = function* (n, s) { Gfx.setQuality(n, s); yield; return Gfx.bench(6); }, top = TIERS.indexOf(maxTier);
+    const at = function* (n, s) { Gfx.setQuality(n, s); yield; const t = Gfx.bench(6); if (Gfx.renderer.getContext().isContextLost()) throw new Error('ekran kartı bağlantısı koptu'); return t; }, top = TIERS.indexOf(maxTier);
     let [tier, scale] = guess();
     Player.benchView();
     let t = yield* at(tier, scale);
@@ -73,7 +73,7 @@ const Game = (() => {
     let r; try { const g = trial(); while (!(r = g.next()).done) { if (!Gfx.canDry) continue; Gfx.setDry(true); Gfx.render(0); Gfx.setDry(false); await Gfx.settle(); } } catch (e) { console.error(e); r = { value: ['medium', 1] }; }
     settled(r.value);
   }
-  function applyQuality() { calibrate(); }
+  function applyQuality() { if (Save.opt.crash && Save.opt.quality !== 'auto') { Save.opt.crash = null; maxTier = Gfx.small ? 'medium' : 'ultra'; Gfx.plain = false; Save.saveOpt(); } calibrate(); }      // oyuncu kaliteyi eliyle seçti: güvenli sınır kalkar
 
   function loadSector(i) {
     if (state !== 'menu') return;
@@ -332,7 +332,8 @@ const Game = (() => {
 
   /* Yükleme çubuğu. Her adımdan sonra tarayıcıya bir kare çizecek zaman verilir (arka plandaki sekmede kare gelmez, süre dolunca sürer) */
   function bar(k, text) { byId('loadFill').style.transform = 'scaleX(' + clamp(k, 0, 1).toFixed(3) + ')'; if (text) byId('loadText').textContent = text; }
-  function step(k, text) { bar(k, text); return new Promise(r => { const t = setTimeout(r, 150); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); }
+  const DEAD = {};
+  function step(k, text) { if (state === 'dead') throw DEAD; bar(k, text); return new Promise(r => { const t = setTimeout(r, 150); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); r(); }, 0)); }); }
 
   async function boot(hot) {
     try {
@@ -349,8 +350,8 @@ const Game = (() => {
       await step(0.03);
       const sm = window.screen ? Math.min(window.screen.width, window.screen.height) : 1000;
       if (navigator.maxTouchPoints > 1 && sm < 820) { maxTier = 'medium'; Gfx.small = true; }
-      try { Gfx.init(byId('gl')); const g = guess(); Gfx.setQuality(g[0], g[1]); }
-      catch (e) { console.error(e); fail('Bu tarayıcıda 3B grafik (WebGL) açılamadı. Donanım hızlandırmayı açıp yeniden dene.'); return; }
+      try { Gfx.init(byId('gl')); safe(); const g = guess(); Gfx.setQuality(g[0], g[1]); }
+      catch (e) { console.error(e); fail(Save.opt.crash ? 'Tarayıcı, ekran kartı hatasından sonra 3B grafiği kapattı. Tarayıcıyı tamamen kapatıp yeniden aç; oyun daha hafif ayarla başlar.' : 'Bu tarayıcıda 3B grafik (WebGL) açılamadı. Donanım hızlandırmayı açıp yeniden dene.'); return; }
       await step(0.08); Tex.build();
       await step(0.12); Fx.init();
       World.init();
@@ -376,7 +377,7 @@ const Game = (() => {
         Player.menuUpdate(0.016); Player.visuals(0); World.draw(); Gfx.updateSun(Player.x + Player.fx * 140, Player.z + Player.fz * 140); Gfx.fx.dof = Gfx.lite ? 0 : 0.42;
         Gfx.setDry(true); Gfx.render(0); Gfx.setDry(false); await Gfx.settle(); Forms.prep(); Gfx.kick(Gfx.scene); Gfx.soft = true;
       }
-      bar(1); clearInterval(tipT);
+      await step(1); clearInterval(tipT);
       window.addEventListener('resize', onResize);
       Save.onChange(() => { if (state === 'menu') { UI.refresh(); if (City.sectorIdx !== Save.data.sector) loadSector(Save.data.sector); } });
       document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -384,16 +385,27 @@ const Game = (() => {
       state = 'menu';
       UI.showHangar();
       loaded();
-      last = performance.now();
+      last = upAt = performance.now();
       requestAnimationFrame(frame);
       Save.initCloud();
     } catch (e) {
+      if (e === DEAD || state === 'dead') return;                 // ekran kartı bağlantısı yüklenirken koptu: uyarı zaten ekranda
+      if (Gfx.renderer && Gfx.renderer.getContext().isContextLost()) { onContextLost(); return; }      // hata, bağlantının koptuğu haberinden önce geldi
       console.error(e);
       fail('Oyun başlatılamadı: ' + (e && e.message ? e.message : e));
     }
   }
 
-  function onContextLost() { fail('Grafik bağlantısı koptu. Devam etmek için sayfayı yeniden yükle; ilerlemen kayıtlı.'); }
+  /* Ekran kartı bağlantısı koptu. Açılışta ya da ilk dakikada olduysa o kademe bu karta ağır geliyor demektir: sonraki açılış bir alttan başlar.
+     Basamaklar: 0 düşük, 1 orta (sade), 2 orta, 3 yüksek. Uyku ya da sürücü güncellemesi gibi sonradan kopmalar kademeyi değiştirmez */
+  let upAt = 0;
+  function onContextLost() {
+    if (state === 'dead') return; const early = !upAt || performance.now() - upAt < 60000;
+    if (early) { const l = { low: 0, medium: Save.opt.crash && Save.opt.crash.l <= 1 ? 1 : 2, high: 3, ultra: 4 }[Gfx.quality]; Save.opt.crash = { g: Gfx.gpuName() || lastGpu, l: Math.max(0, l - 1) }; Save.opt.perf = null; if (Save.opt.quality !== 'auto') Save.opt.quality = 'auto'; Save.saveOpt(); }
+    fail(early ? 'Ekran kartı bu görüntü ayarını kaldıramadı. Yeniden yükle; oyun daha hafif ayarla açılır, ilerlemen kayıtlı.' : 'Ekran kartı bağlantısı koptu. Devam etmek için sayfayı yeniden yükle; ilerlemen kayıtlı.');
+  }
+  let lastGpu = '';
+  function safe() { lastGpu = Gfx.gpuName(); const c = Save.opt.crash; if (!c || c.g !== lastGpu) return; maxTier = TIERS[Math.min(TIERS.indexOf(maxTier), [0, 1, 1, 2][c.l])]; Gfx.plain = c.l < 2; }
 
   /* Sayfa yeni sürüme geçerken ilerleme taşınır */
   let started = false;

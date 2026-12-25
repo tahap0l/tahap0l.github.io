@@ -52,7 +52,7 @@ const Save = (() => {
   }
 
   let data = fresh();
-  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, drift: false };
+  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false };
 
   function load() {
     for (const k of [OLD_KEY, KEY]) { const o = stored(k); if (o && !beats(data, o)) data = o; }      // hangisi daha ilerideyse o
@@ -72,6 +72,7 @@ const Save = (() => {
           opt.rumble = o.rumble !== false; opt.hud3 = o.hud3 !== false; opt.drift = o.drift === true; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
           opt.ff = Ffb.clean(o.ff || (typeof o.ffbGain === 'number' ? { gain: o.ffbGain * 75 } : null));      // eski tek kaydırıcılı güç ayarı yeni düzene taşınır
           { const p = o.perf; if (p && typeof p === 'object' && p.v === 3 && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { v: 3, g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
+          { const c = o.crash; if (c && typeof c === 'object' && c.l >= 0) opt.crash = { g: String(c.g).slice(0, 200), l: clamp(Math.floor(c.l), 0, 3) }; }      // açılışta ekran kartını çökerten kademe: bir altından başlanır
           if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;
         }
       }

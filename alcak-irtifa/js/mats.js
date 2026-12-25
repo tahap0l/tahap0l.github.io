@@ -8,7 +8,7 @@ const Mats = (() => {
   const SIZE = [4, 3, 4, 5, 4, 4, 2.4, 4.8, 3.2, 2, 5, 2.4, 9, 4, 3.2, 3];
   /* [kabartma gücü, pürüz, desen kırma (1 = iki ölçek karıştır)] */
   const PROP = [[1.1, 0.88, 1], [2.2, 0.82, 0], [0.9, 0.85, 1], [2.0, 0.95, 1], [1.2, 0.5, 0], [0.8, 0.9, 1], [2.6, 0.9, 0], [2.4, 0.8, 0], [0.5, 0.42, 0], [5.0, 0.5, 0], [2.4, 0.95, 1], [5.0, 0.8, 0], [4.0, 0.92, 1], [2.2, 0.95, 1], [1.5, 0.35, 0], [1.6, 0.7, 0]];
-  let A = null, N = null, signT = null, leafT = null, res = 0;
+  let A = null, N = null, signT = null, leafT = null, res = 0, shA = null, shB = null, shS = 0;
 
   const GEN = `
     varying vec2 vUv; uniform int uL;
@@ -112,12 +112,28 @@ const Mats = (() => {
     Gfx.renderer.setRenderTarget(null); mips(A);
     n.uniforms.uA.value = A.texture;
     for (let i = 0; i < 16; i++) { n.uniforms.uLf.value = i; n.uniforms.uK.value = PROP[i][0] * res / 512 * 1.2; n.uniforms.uR.value = PROP[i][1]; Gfx.pass(n, N, i); }
-    Gfx.renderer.setRenderTarget(null); mips(N); Gfx.drop(g); Gfx.drop(n);
+    Gfx.renderer.setRenderTarget(null); mips(N); Gfx.drop(g); Gfx.drop(n); shops(true);
+  }
+  /* Dükkân içleri açılışta bir kez resme çizilir (6,4 × 3,2 m'lik levhalar): cephe gölgelendiricisi yalnızca doku okur, kısa ve hızlı kalır.
+     shA: arka duvar, 7 tür × 4 düzen (rgb = renk, a = ışıma) · shB: camın arkasındaki sergi, 8 tür × 2 düzen (a: 0..½ kaplama, ½..1 ışıma) */
+  function shops(force) {
+    if (!Gfx.shops) return; const S = Gfx.quality === 'medium' ? 512 : 1024; if (shS >= S && !force) return;
+    if (!shA || shS < S) {
+      if (shA) { shA.dispose(); shB.dispose(); } shS = S; const mk = (w, n) => { const t = new THREE.WebGLArrayRenderTarget(w, w / 2, n); t.depthBuffer = false; Object.assign(t.texture, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping, generateMipmaps: false, anisotropy: 2 }); return t; };
+      shA = mk(S / 2, 28); shB = mk(S, 16); U.uSrA.value = shA.texture; U.uSrB.value = shB.texture;
+    }
+    const F = (wall, k) => Gfx.fsMat('varying vec2 vUv; uniform vec3 uH; uniform float uSa;\nvec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }\n' + (wall ? SHOP_W : SHOP_L) + (wall
+      ? 'void main() { vec3 em = vec3(0.0), c = shWall(vUv * vec2(6.4, 3.2), float(SHT) * 0.1, uH, uSa, em); gl_FragColor = vec4(sqrt(clamp(c, 0.0, 1.0)), clamp(dot(em, vec3(0.4, 0.4, 0.2)) * 0.5, 0.0, 1.0)); }'
+      : 'void main() { vec3 em = vec3(0.0); vec4 c = shLay(vUv * vec2(6.4, 3.2), float(SHT) * 0.1, uH, uSa, em); float e = clamp(max(em.r, max(em.g, em.b)) * 0.25, 0.0, 1.0); gl_FragColor = vec4(sqrt(clamp(c.rgb, 0.0, 1.0)), c.a * (0.5 + 0.5 * e)); }'), { uH: { value: new THREE.Vector3() }, uSa: { value: 0.01 } }, { SHT: k }), rng = new RNG(4117), run = (m, t, a, n, w) => { for (let i = 0; i < n; i++) { m.uniforms.uH.value.set(rng.next(), (i + 0.2 + 0.6 * rng.next()) / n, rng.next()); m.uniforms.uSa.value = 6.4 / w * 0.6; Gfx.pass(m, t, a * n + i); } Gfx.drop(m); };
+    for (let k = 0; k < 7; k++) run(F(true, k * 10), shA, k, 4, S / 2); for (let k = 0; k < 8; k++) run(F(false, k === 7 ? 42 : k * 10), shB, k, 2, S);
+    Gfx.renderer.setRenderTarget(null); mips(shA); mips(shB);
   }
 
   /* ---------------- Dükkân tabelaları (4×16) ---------------- */
   const SHOPS = ['FIRIN', 'ECZANE', 'KIRTASİYE', 'BERBER', 'TERZİ', 'LOKANTA', 'ÇAY EVİ', 'BAKKAL', 'MANAV', 'KASAP', 'ÇİÇEKÇİ', 'GÖZLÜKÇÜ', 'SAATÇİ', 'KUYUMCU', 'TAMİRHANE', 'BİSİKLET', 'DÖNERCİ', 'BALIKÇI', 'PASTANE', 'KAHVECİ', 'OYUNCAKÇI', 'PLAKÇI', 'EMLAK OFİSİ', 'KURU TEMİZLEME', 'HIRDAVAT', 'KUAFÖR', 'NALBUR', 'ELEKTRİKÇİ', 'HALICI', 'SAHAF', 'DONDURMACI', 'ÇİLİNGİR',
     'PİDECİ', 'KÖFTECİ', 'BÖREKÇİ', 'ANTİKACI', 'MOBİLYA', 'AYAKKABI', 'FOTOĞRAFÇI', 'MATBAA', 'SPOR SALONU', 'MÜZİK EVİ', 'VETERİNER', 'TESİSATÇI', 'AKTAR', 'TÜTÜNCÜ', 'ŞARKÜTERİ', 'BALIK EVİ', 'BANKA', 'NOTER', 'DİŞ KLİNİĞİ', 'GALERİ', 'SİNEMA', 'PASAJ', 'OTEL', 'KİTABEVİ', 'ÇORBACI', 'TATLICI', 'BÜFE', 'GİYİM', 'PERDECİ', 'AVİZECİ', 'KÜTÜPHANE', 'BİLGİSAYAR'];
+  /* dükkân türü: tabeladaki sırayla */
+  const STYPE = '2003122062655547222200314344302422253133303400023333303022011505';
   const BOARD = [['#7a1512', '#f7ead0'], ['#12402c', '#efe6c8'], ['#14284a', '#ffffff'], ['#f0ead9', '#26211c'], ['#1a1a1c', '#ffc53a'], ['#b8860f', '#1a140a'], ['#0f4c56', '#f2f2ea'], ['#5a2340', '#ffe3ef'], ['#e9e9e6', '#a3161d'], ['#2c2c2e', '#f5f5f2'], ['#c4501a', '#fff4e2'], ['#3b5b23', '#f6f3dd']];
   function shopSigns() {
     const W = 2048, H = 2048, c = makeCanvas(W, H), g = c.getContext('2d'), rng = new RNG(4711);
@@ -181,13 +197,82 @@ const Mats = (() => {
     V(s.win[0], s.win[1], s.win[2], s.win[3]); V(s.rec, s.mx, s.my, s.fr); V(s.lay, 1 / SIZE[s.lay], s.cw, s.ch); V(s.kind || 0, s.lit, s.bl, s.sill || 0); V(s.f0[0], s.f0[1], s.f0[2], s.fc); V(s.sp || 0, PROP[s.lay][1], 0, 0);
   }
   const U = {
-    uMatA: { value: null }, uMatN: { value: null }, uShop: { value: null }, uFS: { value: table }, uWinK: { value: 0 }, uSignK: { value: 0.2 }, uLampK: { value: 0 }, uDet: { value: 2 }, uRain: { value: 0 },
+    uMatA: { value: null }, uMatN: { value: null }, uShop: { value: null }, uFS: { value: table }, uWinK: { value: 0 }, uSignK: { value: 0.2 }, uLampK: { value: 0 }, uShT: { value: [] }, uSrA: { value: null }, uSrB: { value: null }, uDet: { value: 2 }, uRain: { value: 0 },
     uLs: { value: SIZE.map((s, i) => new THREE.Vector4(1 / s, PROP[i][1], PROP[i][2], 0)) }
   };
+
+  for (let i = 0; i < 16; i++) U.uShT.value.push(new THREE.Vector4(...STYPE.slice(i * 4, i * 4 + 4).split('').map(Number)));
 
   const COMMON_F = `
     precision highp sampler2DArray; uniform sampler2DArray uMatA, uMatN; uniform float uDet, uRain; uniform sampler2D uRefl; uniform mat4 uReflM; uniform float uReflOn, uReflY;
     vec3 h33(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`;
+
+  /* Dükkân içleri. Tür, tabeladaki ada göre seçilir: 0 raf, 1 giyim, 2 yeme içme, 3 ofis, 4 atölye, 5 ışıltılı vitrin, 6 çiçek ve sebze.
+     shWall: arka duvar; shLay: camın hemen arkasındaki sergi (alfa = kapladığı yer). Ölçüler metre, sa = yumuşatma payı */
+  const SHOP_W = `
+    #define SB(x, a, b) (smoothstep((a) - sa, (a) + sa, (x)) * (1.0 - smoothstep((b) - sa, (b) + sa, (x))))
+    #define UN(x, b) (1.0 - smoothstep((b) - sa, (b) + sa, (x)))
+    vec3 shWall(vec2 q, float ty, vec3 h, float sa, inout vec3 em) {
+      vec3 c, base = mix(vec3(0.60, 0.55, 0.47), vec3(0.62, 0.63, 0.62), h.z);
+      if (ty < 0.5) {
+        float u = q.x / 1.12, bay = floor(u), fx = fract(u) * 1.12, sh = floor(q.y / 0.42), fy = q.y - sh * 0.42; vec3 g = h33(vec3(bay, sh, h.x * 57.0));
+        float wI = 0.075 + 0.12 * g.x, it = floor(fx / wI), ix = fx - it * wI, hI = 0.17 + 0.15 * g.y; vec3 k = h33(vec3(it, sh + bay * 7.0, h.y * 31.0)), pc = mix(vec3(0.62, 0.59, 0.53), 0.06 + 0.72 * g.zxy * g.zxy, 0.62) * (0.62 + 0.6 * k.x); hI += 0.04 * k.y;
+        pc = mix(pc, mix(vec3(0.75), pc * 0.4, step(0.5, k.z)), 0.6 * SB(fy, hI * 0.32, hI * 0.66)); c = vec3(0.13, 0.12, 0.11);
+        c = mix(c, pc, SB(ix, 0.006, wI - 0.003) * UN(fy, hI)); c = mix(c, vec3(0.52, 0.48, 0.42), UN(fy, 0.03)); c *= 0.62 + 0.55 * smoothstep(0.0, 0.42, fy); c = mix(c, vec3(0.50, 0.47, 0.42), 1.0 - SB(fx, 0.03, 1.09));
+        float up = smoothstep(2.32 - sa, 2.32 + sa, q.y); c = mix(c, base, up); c = mix(c, mix(vec3(0.62, 0.10, 0.07), vec3(0.08, 0.28, 0.42), step(0.5, h.y)), SB(q.y, 2.36, 2.62)); em += vec3(1.0, 0.94, 0.84) * SB(q.y, 2.30, 2.35) * 1.6;
+      } else if (ty < 1.5) {
+        vec3 g = h33(vec3(floor(q.x / 0.72), 1.0, h.y * 20.0)), k = h33(vec3(floor(q.x / 0.06), 3.0, h.x * 40.0)); float ln = 0.55 + 0.45 * g.y, cu = abs(fract(q.x / 0.06) - 0.5) * 2.0; vec3 cl = mix(vec3(0.42, 0.40, 0.37), 0.04 + 0.62 * g * g, 0.7) * (0.55 + 0.55 * k.x) * (1.0 - 0.45 * cu * cu);
+        c = base * 1.06; c *= 1.0 - 0.35 * SB(q.y, 0.35, 1.72); c = mix(c, cl, SB(q.y, 1.62 - ln, 1.62) * SB(fract(q.x / 0.72) * 0.72, 0.05, 0.67)); c = mix(c, vec3(0.30), SB(q.y, 1.65, 1.68));
+        vec3 f = h33(vec3(floor(q.x / 0.36), floor(q.y / 0.075), 5.0)); c = mix(c, mix(vec3(0.55), 0.08 + 0.6 * f * f, 0.55), SB(q.y, 2.02, 2.02 + 0.075 * floor(2.0 + 3.0 * h33(vec3(floor(q.x / 0.36), 2.0, h.z * 9.0)).x)) * SB(fract(q.x / 0.36), 0.08, 0.92)); c = mix(c, vec3(0.34, 0.26, 0.18), SB(q.y, 1.98, 2.02));
+        float sp = abs(fract(q.x / 1.6) - 0.5) * 1.6; em += vec3(1.0, 0.86, 0.66) * 0.5 * exp(-sp * sp * 3.0) * smoothstep(1.2, 2.9, q.y) * step(q.y, 3.1);
+      } else if (ty < 2.5) {
+        vec2 t = q / vec2(0.2, 0.1); t.x += 0.5 * mod(floor(t.y), 2.0); vec2 tf = abs(fract(t) - 0.5); c = mix(vec3(0.66, 0.63, 0.57), vec3(0.20, 0.36, 0.34), step(0.62, h.x)) * (0.86 + 0.2 * h33(vec3(floor(t), 4.0)).x) * (1.0 - 0.35 * step(sa, 0.02) * step(0.46, max(tf.x, tf.y * 0.96)));
+        c = mix(c, mix(vec3(0.27, 0.16, 0.09), vec3(0.34, 0.22, 0.13), h33(vec3(floor(q.x / 0.14), 8.0, 1.0)).x), UN(q.y, 1.12)); float m = q.x / 1.7, mf = fract(m) * 1.7; float bd = SB(mf, 0.12, 1.58) * SB(q.y, 1.72, 2.62); vec3 r = h33(vec3(floor(m), floor(q.y / 0.105), h.y * 17.0));
+        vec3 bc = vec3(0.022, 0.026, 0.024); bc = mix(bc, vec3(0.62, 0.58, 0.48), SB(fract(q.y / 0.105), 0.34, 0.66) * SB(mf, 0.2, 0.55 + 0.45 * r.x) * step(q.y, 2.44) * step(0.12, r.y)); bc = mix(bc, vec3(0.75, 0.62, 0.30), SB(fract(q.y / 0.105), 0.34, 0.66) * SB(mf, 1.34, 1.48) * step(q.y, 2.44) * step(0.12, r.y)); bc = mix(bc, vec3(0.70, 0.42, 0.12), SB(q.y, 2.48, 2.56) * SB(mf, 0.4, 1.3)); c = mix(c, bc, bd);
+        vec3 b = h33(vec3(floor(q.x / 0.095), 2.0, h.z * 9.0)); float bh = 0.18 + 0.14 * b.x; c = mix(c, mix(vec3(0.30, 0.17, 0.05), 0.1 + 0.6 * b * b, 0.6), SB(fract(q.x / 0.095), 0.16, 0.84) * SB(q.y, 1.24, 1.24 + bh)); c = mix(c, vec3(0.30, 0.19, 0.11), SB(q.y, 1.20, 1.24)); em += vec3(1.0, 0.66, 0.34) * 0.35 * SB(q.y, 1.12, 1.20);
+      } else if (ty < 3.5) {
+        c = mix(base * 1.12, mix(vec3(0.12, 0.25, 0.38), vec3(0.38, 0.12, 0.10), step(0.66, h.y)), UN(q.y, 1.02) * step(0.4, h.x)); float m = q.x / 1.35, mf = abs(fract(m) - 0.5) * 1.35; vec3 r = h33(vec3(floor(m), 6.0, h.z * 19.0)); vec2 s = vec2(0.26 + 0.16 * r.x, 0.32 + 0.10 * r.y); vec2 d = vec2(mf, abs(q.y - 1.72)) - s; float fr = max(d.x, d.y);
+        vec3 pic = mix(0.12 + 0.6 * r, vec3(0.62), 0.35) * (0.7 + 0.5 * smoothstep(-0.3, 0.3, sin(mf * 7.0 + r.z * 6.0) * 0.3 + q.y - 1.7)); c = mix(c, vec3(0.06), UN(fr, 0.03)); c = mix(c, vec3(0.74), UN(fr, 0.0)); c = mix(c, pic, UN(fr, -0.05)); em += vec3(0.95, 0.98, 1.0) * 0.22 * smoothstep(1.9, 3.0, q.y);
+      } else if (ty < 4.5) {
+        c = mix(vec3(0.40, 0.27, 0.13), vec3(0.26, 0.29, 0.32), step(0.5, h.x)); vec2 t = q / vec2(0.30, 0.36), i = floor(t), f = (fract(t) - 0.5) * vec2(0.30, 0.36); vec3 k = h33(vec3(i, h.y * 23.0)); float a = (k.x - 0.5) * 0.7; f = mat2(cos(a), sin(a), -sin(a), cos(a)) * f; float sd = k.y < 0.35 ? abs(length(f) - 0.075) - 0.018 : k.y < 0.7 ? max(abs(f.x) - 0.018, abs(f.y) - 0.13) : min(max(abs(f.x) - 0.014, abs(f.y) - 0.12), max(abs(f.x) - 0.06, abs(f.y - 0.10) - 0.026));
+        c = mix(c, mix(vec3(0.10), vec3(0.46, 0.45, 0.43), k.z) + step(0.8, k.x) * vec3(0.35, 0.05, 0.02), UN(sd, 0.0) * SB(q.y, 1.08, 2.7)); vec2 b = q / vec2(0.24, 0.18), bi = floor(b), bf = fract(b); vec3 bk = h33(vec3(bi, 3.0)); vec3 bc = bk.x < 0.33 ? vec3(0.42, 0.06, 0.04) : bk.x < 0.66 ? vec3(0.05, 0.14, 0.36) : vec3(0.52, 0.36, 0.04); c = mix(c, bc * (0.45 + 0.7 * step(0.45, bf.y) * step(bf.y, 0.93)) * SB(bf.x, 0.05, 0.95), UN(q.y, 1.02)); em += vec3(0.95, 0.98, 1.0) * 0.12 * smoothstep(2.2, 3.0, q.y);
+      } else if (ty < 5.5) {
+        c = mix(vec3(0.055, 0.045, 0.05), vec3(0.12, 0.075, 0.045), h.x); vec2 t = q / vec2(0.78, 0.60), i = floor(t), f = (fract(t) - 0.5) * vec2(0.78, 0.60); vec3 k = h33(vec3(i, h.y * 29.0)); float ni = UN(max(abs(f.x) - 0.30, abs(f.y) - 0.21), 0.0) * SB(q.y, 0.6, 2.98); float g = ni * (0.35 + 0.65 * smoothstep(-0.25, 0.21, f.y)); vec3 lc = mix(vec3(1.0, 0.78, 0.50), vec3(0.72, 0.88, 1.0), step(0.6, h.z));
+        c = mix(c, vec3(0.42, 0.38, 0.33), ni); float it = k.x < 0.5 ? length((f + vec2(0.0, 0.10)) * vec2(1.0, 0.8)) - 0.075 : max(abs(f.x) - 0.12, abs(f.y + 0.07) - 0.10); vec3 ic = mix(vec3(0.72, 0.50, 0.16), 0.1 + 0.6 * k, step(0.55, k.z)); c = mix(c, ic, UN(it, 0.0) * ni); em += lc * g * 0.5 * (1.0 - 0.7 * UN(it, 0.0));
+      } else {
+        c = mix(vec3(0.46, 0.50, 0.38), base, h.y); float st = floor(q.y / 0.46), fy = q.y - st * 0.46; vec2 b = vec2(q.x / 0.11 + mod(floor(fy / 0.10), 2.0) * 0.5, fy / 0.10), bi = floor(b), bf = fract(b) - 0.5; vec3 g = h33(vec3(floor(q.x / 0.62), st, h.x * 33.0)), k = h33(vec3(bi, st)); vec3 pc = g.x < 0.25 ? vec3(0.62, 0.08, 0.04) : g.x < 0.45 ? vec3(0.70, 0.34, 0.03) : g.x < 0.65 ? vec3(0.16, 0.34, 0.05) : g.x < 0.82 ? vec3(0.72, 0.56, 0.05) : vec3(0.60, 0.16, 0.34);
+        float ball = UN(length(bf) - 0.47, 0.0); vec3 f = mix(vec3(0.05, 0.10, 0.02), pc * (0.7 + 0.5 * k.x) * (0.65 + 0.7 * smoothstep(-0.5, 0.5, bf.y)), ball); f = mix(f, vec3(0.34, 0.23, 0.12), UN(fy, 0.11)); f = mix(f, vec3(0.06), 1.0 - SB(fract(q.x / 0.62) * 0.62, 0.012, 0.608)); c = mix(c, f, UN(q.y, 1.84) * step(fy, 0.36)); c = mix(c, vec3(0.05, 0.07, 0.03), UN(q.y, 1.84) * step(0.36, fy));
+      }
+      return c;
+    }`, SHOP_L = SHOP_W.slice(0, SHOP_W.indexOf('vec3 shWall')) + `
+    vec4 shLay(vec2 q, float ty, vec3 h, float sa, inout vec3 em) {
+      vec3 c = vec3(0.0); float a = 0.0;
+      #define PUT(col, m) { float mm = (m); c = mix(c, (col), mm); a = max(a, mm); }
+      if (ty < 0.5) {
+        float u = q.x / 1.9 + h.x; vec3 k = h33(vec3(floor(u), 2.0, h.y * 40.0)); float x = (fract(u) - 0.5) * 1.9; if (k.x > 0.35) { float ht = 0.62 + 0.26 * floor(k.y * 3.0), st = floor(q.y / 0.26); vec2 b = vec2(fract((x + 0.45) / 0.30), fract(q.y / 0.26)); vec3 pc = 0.08 + 0.66 * k.yzx * k.yzx; pc = mix(pc, vec3(0.70, 0.66, 0.55), step(0.5, fract(st * 0.5)) * 0.35); PUT(pc * (0.55 + 0.5 * SB(b.x, 0.05, 0.95) * SB(b.y, 0.06, 0.94)) + 0.25 * SB(b.x, 0.25, 0.75) * SB(b.y, 0.35, 0.65), UN(abs(x) - 0.45, 0.0) * UN(q.y, ht)); }
+      } else if (ty < 1.5) {
+        PUT(vec3(0.58, 0.56, 0.52) * (0.8 + 0.2 * smoothstep(0.30, 0.42, q.y)), UN(q.y, 0.44)); float u = q.x / 1.28 + h.x, id = floor(u); vec3 k = h33(vec3(id, 9.0, h.y * 37.0)), g = h33(vec3(id, 4.0, h.z * 11.0)); float x = (fract(u) - 0.5) * 1.28 + (k.x - 0.5) * 0.35, y = q.y - 0.44, ax = abs(x);
+        if (k.y > 0.12) { vec3 t = mix(vec3(0.60, 0.57, 0.52), 0.03 + 0.62 * g * g, 0.75), b = mix(vec3(0.05, 0.06, 0.09), 0.03 + 0.5 * g.zxy * g.zxy, step(0.5, k.z)); float fold = 0.84 + 0.16 * sin(x * 70.0 + y * 9.0); PUT(vec3(0.62, 0.58, 0.53), UN(length(vec2(x, y - 1.64) * vec2(1.18, 0.92)) - 0.10, 0.0)); PUT(vec3(0.62, 0.58, 0.53), UN(ax, 0.035) * SB(y, 1.46, 1.58)); PUT(vec3(0.45), UN(ax, 0.16) * UN(y, 0.02)); PUT(vec3(0.5), UN(ax, 0.012) * UN(y, 0.5));
+          if (k.z > 0.45) { PUT(b * fold, UN(ax, mix(0.31, 0.15, clamp((y - 0.36) / 0.62, 0.0, 1.0))) * SB(y, 0.36, 1.0)); } else PUT(b * fold, UN(abs(ax - 0.085), 0.068) * SB(y, 0.05, 1.0)); PUT(t * fold * 0.9, UN(abs(ax - mix(0.25, 0.20, clamp((y - 0.8) / 0.55, 0.0, 1.0))), 0.042) * SB(y, 0.82, 1.42)); PUT(t * fold, UN(ax, mix(0.145, 0.205, smoothstep(0.98, 1.36, y))) * SB(y, 0.92, 1.48)); }
+      } else if (ty < 2.5) {
+        float u = q.x / 1.45 + h.x * 0.6, id = floor(u), x = (fract(u) - 0.5) * 1.45, ax = abs(x); vec3 k = h33(vec3(id, 7.0, h.y * 21.0)); PUT(vec3(0.03), UN(ax, 0.007) * smoothstep(2.42, 2.44, q.y)); float cn = UN(ax, mix(0.20, 0.05, clamp((q.y - 2.16) / 0.28, 0.0, 1.0))) * SB(q.y, 2.16, 2.44); PUT(mix(vec3(0.05, 0.05, 0.05), vec3(0.45, 0.13, 0.05), step(0.5, h.z)), cn); float bl = UN(length(vec2(x, q.y - 2.13)) - 0.055, 0.0); PUT(vec3(1.0, 0.8, 0.5), bl); em += vec3(1.0, 0.72, 0.38) * (bl * 5.0 + 0.16 * exp(-dot(vec2(x, q.y - 2.1), vec2(x, q.y - 2.1)) * 9.0));
+        if (h.z > 0.45) { vec2 b = vec2(q.x / 0.17, q.y / 0.21), bf = fract(b) - 0.5; vec3 g = h33(vec3(floor(q.x / 0.85), floor(b.y), h.x * 13.0)), bk = h33(vec3(floor(b), 3.0)); vec3 fd = g.x < 0.4 ? vec3(0.50, 0.26, 0.08) : g.x < 0.62 ? vec3(0.62, 0.44, 0.20) : g.x < 0.8 ? vec3(0.42, 0.07, 0.05) : vec3(0.58, 0.54, 0.46); vec3 cs = mix(vec3(0.33, 0.30, 0.26), fd * (0.7 + 0.5 * bk.x) * (0.7 + 0.6 * smoothstep(-0.4, 0.4, bf.y)), UN(length(bf * vec2(1.0, 1.5)) - 0.44, 0.0)); cs = mix(cs, vec3(0.50), SB(fract(b.y), 0.0, 0.10)); vec3 lw = mix(vec3(0.30, 0.18, 0.10), vec3(0.55, 0.53, 0.49), step(0.7, h.x)) * (0.75 + 0.25 * step(0.06, fract(q.x / 0.62))); PUT(mix(lw, cs, smoothstep(0.60, 0.62, q.y)), UN(q.y, 1.20)); PUT(vec3(0.66), SB(q.y, 1.18, 1.22)); em += vec3(1.0, 0.86, 0.62) * 0.40 * SB(q.y, 0.63, 1.17); }
+        else { float tx = abs(x - 0.1); vec3 wd = vec3(0.30, 0.17, 0.09); PUT(wd, UN(tx, 0.36) * SB(q.y, 0.73, 0.77)); PUT(vec3(0.05), UN(tx, 0.025) * UN(q.y, 0.73)); PUT(vec3(0.05), UN(tx, 0.20) * UN(q.y, 0.03)); float cx = abs(tx - 0.56); PUT(wd * 0.7, UN(cx, 0.17) * SB(q.y, 0.43, 0.47)); PUT(wd * 0.7, UN(abs(tx - 0.72), 0.018) * SB(q.y, 0.0, 0.88)); PUT(wd * 0.7, UN(abs(tx - 0.41), 0.016) * UN(q.y, 0.45)); PUT(vec3(0.7), UN(abs(tx - 0.13), 0.035) * SB(q.y, 0.77, 0.85) * step(0.3, k.x)); }
+      } else if (ty < 3.5) {
+        float x = q.x - 1.2 - 2.4 * h.x, ax = abs(x); vec3 wd = mix(vec3(0.52, 0.50, 0.47), vec3(0.32, 0.20, 0.11), step(0.5, h.y)); PUT(wd * 0.72, UN(ax, 0.78) * UN(q.y, 0.72)); PUT(wd * 1.1, UN(ax, 0.84) * SB(q.y, 0.72, 0.76)); PUT(vec3(0.03), UN(abs(x - 0.25), 0.27) * SB(q.y, 0.88, 1.22)); PUT(vec3(0.03), UN(abs(x - 0.25), 0.03) * SB(q.y, 0.76, 0.9)); PUT(vec3(0.05, 0.05, 0.06), UN(abs(x + 0.35), 0.22) * SB(q.y, 0.76, 1.28));
+        float px = q.x - 5.55; PUT(vec3(0.55, 0.52, 0.48), UN(abs(px), 0.17 + 0.06 * q.y) * UN(q.y, 0.42)); vec2 lf = vec2(px, q.y - 1.02); float an = atan(lf.y, lf.x), lr = length(lf * vec2(1.0, 0.78)); PUT(mix(vec3(0.03, 0.09, 0.02), vec3(0.10, 0.24, 0.05), smoothstep(-0.4, 0.5, lf.y)), UN(lr - 0.42 * (0.62 + 0.38 * abs(sin(an * 5.0 + h.z * 6.0))), 0.0)); PUT(vec3(0.72, 0.75, 0.77), 0.32 * SB(q.y, 0.98, 1.30) * step(0.55, h.z));
+      } else if (ty < 4.5) {
+        float u = q.x / 2.1 + h.x, id = floor(u), x = (fract(u) - 0.5) * 2.1; vec3 k = h33(vec3(id, 5.0, h.y * 27.0)); if (ty > 4.1) { float s = abs(x) - 0.52, y = q.y - 0.36; vec3 fc = 0.08 + 0.62 * k * k; PUT(vec3(0.03), UN(abs(length(vec2(s, y)) - 0.33), 0.022)); PUT(vec3(0.4), UN(abs(length(vec2(s, y)) - 0.30), 0.006)); vec2 A = vec2(-0.52, 0.0), B = vec2(-0.16, 0.52), Cc = vec2(0.40, 0.50), Dd = vec2(-0.05, 0.02), Pq = vec2(x, y);
+          #define SEG(P, Q) UN(length(Pq - (P) - ((Q) - (P)) * clamp(dot(Pq - (P), (Q) - (P)) / dot((Q) - (P), (Q) - (P)), 0.0, 1.0)), 0.017)
+          PUT(fc, SEG(A, B)); PUT(fc, SEG(B, Cc)); PUT(fc, SEG(Cc, Dd)); PUT(fc, SEG(Dd, B)); PUT(fc, SEG(Dd, A)); PUT(vec3(0.35), SEG(Cc + vec2(-0.03, 0.14), vec2(0.52, 0.0))); PUT(vec3(0.03), UN(abs(x + 0.18), 0.11) * SB(y, 0.62, 0.66)); }
+        else { float ht = 0.38 * floor(1.0 + 2.9 * k.y); vec2 b = vec2(fract((x + 0.6) / 0.6), fract(q.y / 0.38)); vec3 cb = vec3(0.42, 0.29, 0.17) * (0.8 + 0.3 * h33(vec3(floor((x + 0.6) / 0.6), floor(q.y / 0.38), k.z)).x); PUT(cb * (0.6 + 0.4 * SB(b.x, 0.03, 0.97) * SB(b.y, 0.04, 0.96)) * (1.0 - 0.25 * SB(b.x, 0.44, 0.56)), UN(abs(x) - 0.6, 0.0) * UN(q.y, ht)); }
+      } else if (ty < 5.5) {
+        PUT(mix(vec3(0.10, 0.015, 0.02), vec3(0.03, 0.035, 0.05), step(0.5, h.x)) * (0.7 + 0.5 * smoothstep(0.4, 0.85, q.y)), UN(q.y, 0.86)); float u = q.x / 0.42, id = floor(u), x = (fract(u) - 0.5) * 0.42; vec3 k = h33(vec3(id, 3.0, h.y * 51.0)); float ph = 0.90 + 0.22 * k.x; PUT(vec3(0.62, 0.60, 0.56), UN(abs(x), 0.09) * SB(q.y, 0.86, ph)); vec3 mc = mix(vec3(0.85, 0.62, 0.20), vec3(0.75, 0.78, 0.82), step(0.5, k.z)); float ri = UN(abs(length(vec2(x, q.y - ph - 0.075)) - 0.05), 0.014); PUT(mc, ri); em += mc * ri * 0.9 + vec3(1.0, 0.9, 0.75) * 0.30 * SB(q.y, 0.86, 1.5) * exp(-x * x * 60.0);
+      } else {
+        float tq = 1.05 - 0.0 * q.x; vec2 b = vec2(q.x / 0.125 + mod(floor(q.y / 0.105), 2.0) * 0.5, q.y / 0.105), bf = fract(b) - 0.5; vec3 g = h33(vec3(floor(q.x / 0.7), 12.0, h.x * 15.0)), k = h33(vec3(floor(b), 6.0)); vec3 pc = g.y < 0.3 ? vec3(0.66, 0.10, 0.05) : g.y < 0.5 ? vec3(0.74, 0.40, 0.04) : g.y < 0.7 ? vec3(0.62, 0.20, 0.42) : vec3(0.74, 0.62, 0.10); float lv = step(0.55, k.y) * step(0.5, h.y); vec3 f = mix(vec3(0.04, 0.10, 0.02), mix(pc, vec3(0.10, 0.26, 0.04), lv) * (0.65 + 0.6 * k.x) * (0.65 + 0.7 * smoothstep(-0.5, 0.5, bf.y)), UN(length(bf) - 0.48, 0.0)); f = mix(f, vec3(0.38, 0.26, 0.14) * (0.8 + 0.3 * step(0.5, fract(q.y / 0.13))), UN(q.y, 0.66)); f *= 0.35 + 0.65 * SB(fract(q.x / 0.7) * 0.7, 0.012, 0.688); PUT(f, UN(q.y, tq + 0.05 * sin(q.x * 9.0 + h.x * 6.0)));
+      }
+      return vec4(c, a);
+    }`;
 
   const FACADE_V = ['#include <common>\nattribute float aGlow; flat varying float vSt; varying vec2 vFu; varying vec3 vNw;', '#include <begin_vertex>\nvSt = aGlow; vFu = uv; vNw = normal;'];
   const FACADE_F = `
@@ -237,21 +322,37 @@ const Mats = (() => {
         if (kind < 2.5) {
           float lit = wreck ? 0.0 : step(1.0 - sD.y, h.x), shop = step(0.5, kind) * step(kind, 1.5), lob = step(1.5, kind);
           vec3 lamp = mix(vec3(1.0, 0.72, 0.42), vec3(0.86, 0.94, 1.0), step(kind < 0.5 && sC.x < 7.5 && sC.x > 4.5 ? 0.86 : 0.45, hb.x)) * (0.55 + 0.9 * hb.y); float dl = dot(uSunCol, vec3(0.333)) * max(uSunDir.y, 0.0) * 0.045 + 0.035 * day;
-          #ifndef AI_LITE
+          vec3 inF = vec3(0.45, 0.43, 0.40) * (dl * 0.55 + lamp * lit * (uWinK * 0.46 + shop * 0.18 * day));
+          #ifdef AI_LITE
+          #define TAV 1.0
+          #else
+          #define TAV (kind > 0.5 || sC.x > 7.5 ? 1.0 : 0.2)
+          #endif
+          #ifdef AI_SHOP
+          #ifdef AI_LITE
+          if (kind > 0.5 && pw < 0.11) {                       // orta kalite: yalnız yakındaki dükkân ve lobilerin içi. Bu dalın içinde kind yeniden sınanmaz: çelişen iki koşul Intel sürücüsünü derlerken çökertiyor
+          #else
           if (pw < 0.45) {
+          #endif
             vec3 R = vec3(SZ, mix(3.4, 7.5, h.z) + lob * 6.0), p = vec3(gf * SZ, 0.0), t3 = (step(vec3(0.0), v) * R - p) / (v + vec3(1e-5)); float t = min(t3.z, min(t3.x, t3.y)); vec3 r3 = p + v * t, wc = mix(vec3(0.62, 0.56, 0.47), vec3(0.50, 0.55, 0.57), hb.z);
-            wc = mix(wc, vec3(0.44, 0.30, 0.23), step(0.86, h.y)); vec3 ic = wc; float along = t == t3.z ? r3.x : r3.z;
-            if (t == t3.y) { if (v.y > 0.0) { ic = vec3(0.72); vec2 lp = abs(fract(r3.xz / vec2(1.6, 1.8)) - 0.5); emi += 0.0; ic += (lit * (1.0 - day * 0.5) * (kind > 0.5 || sC.x > 7.5 ? 1.0 : 0.2)) * 3.0 * step(lp.x, 0.18) * step(lp.y, 0.36) * step(0.2, uWinK + shop); } else ic = mix(vec3(0.20, 0.13, 0.08), vec3(0.24, 0.24, 0.25), step(0.5, hb.z)) * (0.8 + 0.4 * step(0.5, fract(r3.x * 2.0))); }
-            else if (shop > 0.5) { vec2 sc = vec2(along / 0.24, r3.y / 0.46), ci = floor(sc), cf = fract(sc); vec3 hc = h33(vec3(ci, h.x * 91.0)); ic = step(cf.y, 0.10) > 0.5 ? vec3(0.30, 0.24, 0.18) : mix(vec3(0.08), mix(vec3(0.34), 0.12 + 0.75 * hc * hc, 0.55), step(0.08, cf.x) * step(cf.y, 0.45 + 0.5 * hc.y)); if (r3.y > 2.5) ic = wc; }
+            wc = mix(wc, vec3(0.44, 0.30, 0.23), step(0.86, h.y)); vec3 ic = wc, sem = vec3(0.0); float along = t == t3.z ? r3.x : r3.z, sty = 0.0, vr = 0.0; if (shop > 0.5) { int sk = int(floor(h33(vec3(rid, vSt + 0.7)).x * 63.99)); sty = uShT[sk >> 2][sk & 3]; vr = floor(h33(vec3(rid, 21.0)).x * 3.999); }
+            if (t == t3.y) { if (v.y > 0.0) { ic = vec3(0.72); vec2 lp = abs(fract(r3.xz / vec2(1.6, 1.8)) - 0.5); emi += 0.0; ic += (lit * (1.0 - day * 0.5) * TAV) * 3.0 * step(lp.x, 0.18) * step(lp.y, 0.36) * step(0.2, uWinK + shop); } else ic = mix(vec3(0.20, 0.13, 0.08), vec3(0.24, 0.24, 0.25), step(0.5, hb.z)) * (0.8 + 0.4 * step(0.5, fract(r3.x * 2.0))); }
+            else if (shop > 0.5) { vec4 sw = textureGrad(uSrA, vec3((along + (t == t3.z ? 0.0 : 2.3)) / 6.4, r3.y / 3.2, (sty > 6.5 ? 4.0 : sty) * 4.0 + vr), vec2(pw / 6.4, 0.0), vec2(0.0, pw / 3.2)); ic = sw.rgb * sw.rgb; sem = vec3(1.0, 0.88, 0.70) * (sw.a * 2.0); }
             else {                                             // eşya: kapı, dolap, tablo, masa
               float hc2 = h33(vec3(rid + 13.0, 3.0)).x; float dx = abs(along - R.x * (0.25 + 0.5 * hb.x)); if (hb.y > 0.5) { if (dx < 0.48 && r3.y < 2.15) ic = wc * (dx > 0.42 || r3.y > 2.08 ? 0.35 : 0.62); } else if (dx < 0.9 && r3.y < 1.9) ic = mix(vec3(0.17, 0.11, 0.07), vec3(0.34, 0.33, 0.31), hb.x) * (0.75 + 0.25 * step(0.06, abs(fract(along * 1.6) - 0.5)));
+              #ifndef AI_LITE
               float px = abs(along - R.x * (0.8 - 0.55 * hb.x)); if (kind < 0.5 && hc2 > 0.62 && px < 0.42 && abs(r3.y - 1.75) < 0.3) ic = px > 0.37 || abs(r3.y - 1.75) > 0.26 ? vec3(0.06) : mix(vec3(0.42), h33(vec3(rid, 5.0)), 0.38) * 0.75 + 0.05;
+              #endif
             }
             vec3 lv = r3 - vec3(R.x * 0.5, R.y * 0.86, min(R.z * 0.5, 2.4)); float lk = 1.7 / (1.0 + dot(lv, lv) * 0.30), corner = 0.65 + 0.35 * smoothstep(0.0, 0.7, min(min(r3.x, R.x - r3.x), min(r3.y, R.y - r3.y)));
-            inC = ic * (dl * exp(-r3.z * 0.24) * vec3(0.92, 1.0, 1.08) + lamp * lk * lit * (uWinK * 0.62 + (shop * 0.34 + lob * 0.25) * day)) * corner;
+            inC = ic * (dl * exp(-r3.z * 0.24) * vec3(0.92, 1.0, 1.08) + lamp * lk * lit * (uWinK * 0.62 + (shop * 0.42 + lob * 0.25) * day)) * corner;
+            if (shop > 0.5) { float gk = lit * (uWinK * 0.55 + 0.30 * day), zf = sty < 1.5 ? 0.62 : sty < 3.5 ? 1.35 : 0.7; vec2 qf = p.xy + v.xy * (zf / v.z); inC += sem * lamp * gk; if (zf < R.z && qf.x > 0.0 && qf.x < R.x && qf.y < 3.4) { vec4 sl = textureGrad(uSrB, vec3(qf.x / 6.4, qf.y / 3.2, sty * 2.0 + mod(vr, 2.0)), vec2(pw / 6.4, 0.0), vec2(0.0, pw / 3.2)); sl.rgb *= sl.rgb; vec3 fe = sl.rgb * max(sl.a * 2.0 - 1.0, 0.0) * 5.0; sl.a = min(sl.a * 2.0, 1.0); float ps = smoothstep(0.30, 0.10, pw); inC = mix(inC * (1.0 - 0.35 * exp(-max(0.0, R.z - zf)) * 0.0), sl.rgb * (dl * 1.5 * vec3(0.96, 1.0, 1.04) + lamp * lit * (uWinK * 0.52 + 0.46 * day) * (0.55 + 0.45 * smoothstep(0.2, 2.6, qf.y))), sl.a * ps) + fe * lamp * gk * ps; } }
+            #ifdef AI_LITE
+            inC = mix(inC, inF, smoothstep(0.06, 0.11, pw));
+            #endif
           } else
           #endif
-          inC = vec3(0.45, 0.43, 0.40) * (dl * 0.55 + lamp * lit * (uWinK * 0.46 + shop * 0.18 * day));
+          inC = inF;
           if (kind < 0.5) {                                    // jaluzi / perde
             float bk = step(hb.x, sD.z), bh = pow(hb.z, 1.4) * 0.95; if (h.y > 0.45) bld = bk * smoothstep(1.0 - bh - 0.004, 1.0 - bh + 0.004, w.y); else { float cw2 = 0.12 + 0.30 * hb.y; bld = bk * step(0.5 - cw2, abs(w.x - floor(w.x) - 0.5)) ; }
             bc = mix(vec3(0.60, 0.57, 0.51), mix(vec3(0.46, 0.42, 0.36), h33(vec3(rid, 9.0)), 0.22), step(0.72, h.z)) * (h.y > 0.45 ? 0.86 + 0.14 * sin(Lp.y * 130.0) * step(pw, 0.02) : 0.80 + 0.2 * sin(gf.x * SZ.x * 55.0) * step(pw, 0.05)); inC = mix(inC, bc * lamp * lit * uWinK * 0.30, bld);
@@ -353,7 +454,7 @@ const Mats = (() => {
     return Gfx.std({ vertexColors: true, roughness: 1, metalness: 0 }, { env: true, city: true, key: 'fac', hook(sh) {
       Object.assign(sh.uniforms, U); sh.uniforms.uReflY = Gfx.shared.uReflY;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', FACADE_V[0]).replace('#include <begin_vertex>', FACADE_V[1]);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_F + '\nuniform mat4 modelMatrix; flat varying float vSt; varying vec2 vFu; varying vec3 vNw; uniform vec4 uFS[' + table.length + ']; uniform sampler2D uShop; uniform float uWinK, uSignK;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON_F + '\nuniform mat4 modelMatrix; flat varying float vSt; varying vec2 vFu; varying vec3 vNw; uniform vec4 uFS[' + table.length + ']; uniform sampler2D uShop; uniform float uWinK, uSignK; uniform vec4 uShT[16]; uniform sampler2DArray uSrA, uSrB;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FACADE_F);
     } });
   }
@@ -381,5 +482,5 @@ const Mats = (() => {
 
   function sync(p, det) { U.uWinK.value = p.windowGlow; U.uSignK.value = p.signGlow; U.uLampK.value = p.lampGlow; U.uRain.value = p.rain || 0; if (det !== undefined) U.uDet.value = det; }
 
-  return { COMMON_F, build, paint, sync, facadeMat, worldMat, leafMat, L, SIZE, STYLES, BAY, FLOOR, U, get leaf() { return leafT; }, get signs() { return signT; } };
+  return { COMMON_F, build, paint, sync, facadeMat, worldMat, leafMat, L, SIZE, STYLES, BAY, FLOOR, U, get leaf() { return leafT; }, get signs() { return signT; }, shops };
 })();

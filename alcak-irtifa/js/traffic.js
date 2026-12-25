@@ -7,7 +7,7 @@ const Traffic = (() => {
   const NAMES = ['sedan', 'hatch', 'suv', 'van', 'taxi', 'bus', 'truck'], TR = { taxi: 'TAKSİ', bus: 'OTOBÜS', truck: 'KAMYON', van: 'PANELVAN' };
   const T = {}, live = [], cells = new Map(), nearPark = [], CELL = 60;
   const occ = new Uint8Array((N + 1) * (N + 1) * 2), lanes = new Map(), pool = [];
-  let ready = false, group = null, matN = null, matF = null, wheels = null, blob = null, pools = null, flare = null, time = 0, parkX = 1e9, parkZ = 1e9, parkY = 0, parkQ = '', dirtyPark = true, spawnT = 0, panicT = 0, count = 0;
+  let ready = false, group = null, matN = null, matF = null, wheels = null, wheelsLo = null, blob = null, pools = null, flare = null, time = 0, parkX = 1e9, parkZ = 1e9, parkY = 0, parkQ = '', dirtyPark = true, spawnT = 0, panicT = 0, count = 0;
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _r = new THREE.Vector3(), _n = new THREE.Vector3(), _j = new THREE.Vector3();
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -44,23 +44,34 @@ const Traffic = (() => {
   }
   function wheelGeo() {                                                      // birim teker: yarıçap 1, genişlik 1, dış yüz +X
     const g = new GeoBuilder(true), m = mat4(0, 0, 0, 0, 0, -Math.PI / 2), R = [C.rubber, 0.92, 0], A = [lin('#c3c7cb'), 0.34, 0.3], D = [C.dark, 0.6, 0.3];
-    lathe(g, [[0.68, -0.44], [0.97, -0.5], [1, -0.36], [1, 0.36], [0.97, 0.5], [0.68, 0.44]], 14, m, () => R); lathe(g, [[0.68, 0.44], [0.62, 0.3], [0.16, 0.36], [0.01, 0.36]], 15, m, (i, u) => (i === 1 ? (Math.floor(u * 15) % 3 < 2 ? A : D) : A)); lathe(g, [[0.01, -0.4], [0.68, -0.44]], 8, m, () => D); return g.build(false);
+    const K = [C.black, 0.9, 0.1], S = [W1, 0.3, 0.7], seg = 20; lathe(g, [[0.7, -0.44], [0.965, -0.5], [1, -0.34], [1, 0.34], [0.965, 0.5], [0.73, 0.46]], seg, m, () => R); lathe(g, [[0.73, 0.46], [0.7, 0.47], [0.655, 0.36], [0.6, 0.06]], seg, m, (i) => (i < 2 ? S : D)); lathe(g, [[0.6, 0.06], [0.01, 0.06]], seg, m, () => K); lathe(g, [[0.01, -0.4], [0.7, -0.44]], 8, m, () => D);
+    mt(g, 0.42, 0.75, () => g.add(new THREE.CylinderGeometry(0.46, 0.46, 0.02, 16), mat4(0.09, 0, 0, 0, 0, -Math.PI / 2), C.disc));
+    mt(g, 0.3, 0.7, () => { for (let i = 0; i < 5; i++) for (const q of [-1, 1]) { const a = i / 5 * TAU, at = (r, d) => [Math.cos(a + d) * r, Math.sin(a + d) * r], p = [at(0.1, q * 0.2), at(0.67, q * 0.11), at(0.67, q * 0.24), at(0.1, q * 1.0)]; if (q > 0) p.reverse(); g.prism(p, 0.24, 0.37, W1, m); } });
+    mt(g, 0.35, 0.6, () => g.add(new THREE.CylinderGeometry(0.09, 0.13, 0.12, 12), mat4(0.37, 0, 0, 0, 0, -Math.PI / 2), C.steel)); void A; return g.build(false);
   }
 
   /* Örnek başına ışık: x far, y stop, z geri, w sinyal (1 iki yan, 2 sağ, 3 sol) */
   function liteGeo(geo, cap, dyn) { const g = new THREE.BufferGeometry(); g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); if (dyn) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iLite', a); g.boundingSphere = geo.boundingSphere; return g; }
   function inst(geo, mat, cap, shadow, dyn) { const m = new THREE.InstancedMesh(liteGeo(geo, cap, dyn), mat, cap); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); if (dyn) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } m.count = 0; m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; group.add(m); return m; }
 
+  /* Gölge kalıbı: uzak modelin biraz küçültülmüşü, ayrıntılı modelle aynı yerlerde durur; yalnız gölge haritasına çizilir (Gfx.proxies) */
+  function mould(near, geo) {
+    const p = geo.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { a[i * 3] = p.getX(i) * 0.95; a[i * 3 + 1] = 0.04 + p.getY(i) * 0.95; a[i * 3 + 2] = p.getZ(i) * 0.975; }
+    const g = new THREE.BufferGeometry(); g.index = geo.index; g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.boundingSphere = geo.boundingSphere; const m = new THREE.InstancedMesh(g, matN, 1); m.instanceMatrix = near.instanceMatrix; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.userData.src = near; group.add(m); Gfx.proxies.add(m);
+  }
+  /* Uzaktaki aracın tekeri: aynı kalıp, daha az kenar */
+  function wheelLo() { const g = new GeoBuilder(true), m = mat4(0, 0, 0, 0, 0, -Math.PI / 2); lathe(g, [[1, -0.46], [1, 0.46], [0.72, 0.47]], 12, m, () => [C.rubber, 0.92, 0]); lathe(g, [[0.72, 0.47], [0.62, 0.32], [0.01, 0.32]], 12, m, () => [W1, 0.36, 0.6]); return g.build(false); }
+
   const NEAR = 96, FAR = 300, PARK = 2400;
   function init() {
     if (ready) return; ready = true; group = new THREE.Group(); Gfx.scene.add(group); matN = Veh.material({ inst: true }); matF = matN;
     const lo = (n) => { const g = Veh.car(n, false); return g; };
-    const def = (name, near, far, S, extra) => { const o = Object.assign({ name, hw: 0.92, hl: 2.32, h: 1.45, m: 1350, r: 0.33, ww: 0.22, wx: 0.8, wz: [-1.4, 1.38], hp: 100, v: 1 }, S ? { r: S.r, wz: [S.fa, S.ra], hl: (S.z1 - S.z0) / 2 + 0.06 } : null, extra); o.near = inst(near.build(false), matN, NEAR, true, true); o.far = inst(far.build(false), matF, FAR, false, true); o.nG = o.near.geometry; o.fG = o.far.geometry; T[name] = o; return o; };
+    const def = (name, near, far, S, extra) => { const o = Object.assign({ name, hw: 0.92, hl: 2.32, h: 1.45, m: 1350, r: 0.33, ww: 0.22, wx: 0.8, wz: [-1.4, 1.38], hp: 100, v: 1 }, S ? { r: S.r, wz: [S.fa, S.ra], hl: (S.z1 - S.z0) / 2 + 0.06 } : null, extra); o.near = inst(near.build(false), matN, NEAR, true, true); o.far = inst(far.build(false), matF, FAR, false, true); mould(o.near, o.far.geometry); o.nG = o.near.geometry; o.fG = o.far.geometry; T[name] = o; return o; };
     const S = Veh.SPEC; def('sedan', lo('sedan'), farCar('sedan'), S.sedan, { h: 1.45 }); def('hatch', lo('hatch'), farCar('hatch'), S.hatch, { h: 1.52, m: 1150, hw: 0.88, wx: 0.77 }); def('suv', lo('suv'), farCar('suv'), S.suv, { h: 1.74, m: 1900, hw: 0.97, wx: 0.84, ww: 0.26, hp: 130 }); def('van', lo('van'), farCar('van'), S.van, { h: 2.28, m: 2100, hw: 0.99, wx: 0.86, ww: 0.24, hp: 140, v: 0.92 });
     { const sign = (g) => { box(g, -0.26, 1.5, -0.02, 0.26, 1.66, 0.2, lin('#ffcf30'), 0.4, 0, 0.9); box(g, -0.2, 1.53, -0.03, 0.2, 1.63, 0.21, C.black, 0.5, 0); return g; }; def('taxi', sign(lo('sedan')), sign(farCar('sedan')), S.sedan, { h: 1.62 }); }
     def('bus', busBody(true), busBody(false), null, { hw: 1.29, hl: 5.75, h: 3.1, m: 9800, r: 0.48, ww: 0.3, wx: 1.08, wz: [-3.35, 3.1], hp: 380, v: 0.78 }); def('truck', truckBody(true), truckBody(false), null, { hw: 1.22, hl: 3.95, h: 3.45, m: 6200, r: 0.44, ww: 0.3, wx: 0.98, wz: [-2.9, 2.4], hp: 260, v: 0.84 });
     for (const n of ['sedan', 'hatch', 'suv', 'van']) { const t = T[n]; t.park = inst(t.far.geometry, matF, PARK, false, false); }
-    wheels = inst(wheelGeo(), matN, NEAR * 4, false, true);
+    wheels = inst(wheelGeo(), matN, NEAR * 4, false, true); wheelsLo = inst(wheelLo(), matN, NEAR * 4, false, true);
     /* zemindeki yumuşak temas gölgesi */
     const tex = (w, h, f) => { const c = makeCanvas(w, h); f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t; };
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), im = (mat, cap, ro) => { const m = new THREE.InstancedMesh(plane, mat, cap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.frustumCulled = false; m.renderOrder = ro; group.add(m); return m; };
@@ -72,7 +83,7 @@ const Traffic = (() => {
   /* ---------------- sektör ---------------- */
   const cell = (x, z) => Math.floor((x + 3000) / CELL) * 512 + Math.floor((z + 3000) / CELL);
   const left = [];                                                          // yerinden oynatılmış park araçları: yeni sortide yerlerine döner
-  function sector() { for (const n of NAMES) if (T[n]) { T[n].near.userData.det = true; Gfx.nearOnly.add(T[n].near); }
+  function sector() {
     init(); live.length = left.length = away.length = 0; cells.clear(); dirtyPark = true; parkX = 1e9; for (const p of City.parkSpots) { const n = p.k < 0.4 ? 'sedan' : p.k < 0.66 ? 'hatch' : p.k < 0.9 ? 'suv' : 'van', c = mk(n, p.c); c.st = 'park'; c.x = p.x; c.z = p.z; c.y = 0; c.yaw = p.yaw; const k = cell(p.x, p.z); let a = cells.get(k); if (!a) cells.set(k, a = []); c.cell = a; a.push(c); }
   }
   function mk(name, col) { const t = T[name]; return { isCar: true, alive: true, t, st: 'drive', x: 0, y: 0, z: 0, yaw: 0, col: col || City.PAL.car[Math.floor(Math.random() * City.PAL.car.length)], hp: t.hp, flat: 0, fire: 0, dead: false, haz: 0, spin: Math.random() * 6, br: 0, r: 2, lift: 0, i: 0, j: 0, d: 0, ln: 0, u: 0, off: 0, v: 0, v0: 12, mv: 0, turn: 0, wait: 0, pit: 0, rol: 0, grow: 1, dist: 0 }; }
@@ -246,21 +257,21 @@ const Traffic = (() => {
   const LI = [0, 0, 0, 0], OFFL = [0, 0, 0, 0]; let fn = 0;
   function draw() {
     if (!ready) return; const cam = Gfx.camera.position, K = conf(), nearR = K[3], night = Sky.st.night > 0.22, show = inCity(cam.x, cam.z) || cam.length() < 4200; group.visible = show; if (!show) return; parked(cam, K);
-    for (const n of NAMES) { T[n].near.count = 0; T[n].far.count = 0; } wheels.count = 0; blob.count = 0; pools.count = 0; fn = 0; const blk = time % 0.8 < 0.42 ? 1 : 0;
+    for (const n of NAMES) { T[n].near.count = 0; T[n].far.count = 0; } wheels.count = 0; wheelsLo.count = 0; blob.count = 0; pools.count = 0; fn = 0; const blk = time % 0.8 < 0.42 ? 1 : 0;
     for (const c of live) {
       const t = c.t, dx = c.x - cam.x, dy = c.y - cam.y, dz = c.z - cam.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 1.4e6) continue; const loose = c.st === 'loose' || c.st === 'still', g = c.grow; if (loose) { _q.copy(c.q); _v.set(0, -c.cg, 0).applyQuaternion(_q); _p.set(c.x + _v.x, c.y + _v.y, c.z + _v.z); } else { _e.set(c.pit, c.yaw, c.rol); _q.setFromEuler(_e); _p.set(c.x, c.y, c.z); }
       _s.set(g * (1 + c.flat * 0.1), g * (1 - c.flat * 0.7), g * (1 + c.flat * 0.05)); _m.compose(_p, _q, _s); const on = !c.dead; LI[0] = on ? (night ? 1.1 : 0.28) : 0; LI[1] = on ? (c.br || loose ? 1 : night ? 0.32 : 0.04) : 0; LI[2] = 0; LI[3] = !on || !blk ? 0 : c.haz ? 1 : (c.mv === 1 && (c.u > 62 || c.turn)) || (c.chg > 0 && c.ln === 1) ? 2 : (c.mv === -1 && (c.u > 62 || c.turn)) || (c.chg > 0 && c.ln === 0) ? 3 : 0;
-      if (d2 < nearR * nearR) { push(t.near, _m, c.col, LI); axle(c, t); } else push(t.far, _m, c.col, LI);
+      if (d2 < nearR * nearR) { push(t.near, _m, c.col, LI); axle(c, t, d2); } else push(t.far, _m, c.col, LI);
       if (!loose && d2 < 90000) shade(c, t); if (night && on && !loose) { lights(c, t, d2, cam); }
     }
-    for (const c of nearPark) { const dx = c.x - cam.x, dy = c.y - cam.y, dz = c.z - cam.z, d2 = dx * dx + dy * dy + dz * dz; if (c.st !== 'park') continue; _q.setFromAxisAngle(YA, c.yaw); _p.set(c.x, c.y, c.z); _s.set(1, 1, 1); _m.compose(_p, _q, _s); if (d2 < nearR * nearR) { push(c.t.near, _m, c.col, OFFL); axle(c, c.t); } else push(c.t.far, _m, c.col, OFFL); shade(c, c.t); }
-    for (const n of NAMES) for (const m of [T[n].near, T[n].far]) flush(m); flush(wheels); up(blob.instanceMatrix, blob.count); up(pools.instanceMatrix, pools.count); pools.visible = night; flare.visible = night; if (night) { const u = flare.userData; flare.geometry.setDrawRange(0, fn); up(u.pos, fn); up(u.col, fn); up(u.siz, fn); flare.material.uniforms.uH.value = Gfx.renderer ? Gfx.renderer.domElement.height * 0.9 : 900; }
+    for (const c of nearPark) { const dx = c.x - cam.x, dy = c.y - cam.y, dz = c.z - cam.z, d2 = dx * dx + dy * dy + dz * dz; if (c.st !== 'park') continue; _q.setFromAxisAngle(YA, c.yaw); _p.set(c.x, c.y, c.z); _s.set(1, 1, 1); _m.compose(_p, _q, _s); if (d2 < nearR * nearR) { push(c.t.near, _m, c.col, OFFL); axle(c, c.t, d2); } else push(c.t.far, _m, c.col, OFFL); shade(c, c.t); }
+    for (const n of NAMES) for (const m of [T[n].near, T[n].far]) flush(m); flush(wheels); flush(wheelsLo); up(blob.instanceMatrix, blob.count); up(pools.instanceMatrix, pools.count); pools.visible = night; flare.visible = night; if (night) { const u = flare.userData; flare.geometry.setDrawRange(0, fn); up(u.pos, fn); up(u.col, fn); up(u.siz, fn); flare.material.uniforms.uH.value = Gfx.renderer ? Gfx.renderer.domElement.height * 0.9 : 900; }
   }
-  const YA = new THREE.Vector3(0, 1, 0), WM = new THREE.Matrix4(), WQ = new THREE.Quaternion(), WE = new THREE.Euler(0, 0, 0, 'YXZ'), WP = new THREE.Vector3(), WS = new THREE.Vector3(), WC = [0.55, 0.56, 0.58];
+  const YA = new THREE.Vector3(0, 1, 0), WM = new THREE.Matrix4(), WQ = new THREE.Quaternion(), WE = new THREE.Euler(0, 0, 0, 'YXZ'), WP = new THREE.Vector3(), WS = new THREE.Vector3(), RIM = [[0.62, 0.64, 0.66], [0.42, 0.44, 0.46], [0.09, 0.095, 0.1], [0.55, 0.56, 0.58], [0.2, 0.21, 0.225]];
   function flush(m) { if (!m.count && !m.userData.had) { m.visible = false; return; } m.visible = m.count > 0; m.userData.had = m.count > 0; up(m.instanceMatrix, m.count); up(m.instanceColor, m.count); up(m.geometry.attributes.iLite, m.count); }
   /* Yalnızca kullanılan örnekler ekran kartına gönderilir */
   function up(a, n) { if (!n) return; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
-  function axle(c, t) { if (c.flat > 0.35) return; for (let k = 0; k < 4; k++) { const s = k & 1 ? 1 : -1, f = k < 2, z = t.wz[f ? 0 : 1]; WP.set(s * t.wx, t.r, z); WE.set(s * -c.spin * 1, (s > 0 ? 0 : Math.PI) + (f ? (c.st2 || 0) : 0), 0); WQ.setFromEuler(WE); WS.set(t.ww, t.r, t.r); WM.compose(WP, WQ, WS).premultiply(_m); push(wheels, WM, WC, OFFL); } }
+  function axle(c, t, d2) { if (c.flat > 0.35) return; const W = d2 < (Gfx.lite ? 400 : 3600) ? wheels : wheelsLo; for (let k = 0; k < 4; k++) { const s = k & 1 ? 1 : -1, f = k < 2, z = t.wz[f ? 0 : 1]; WP.set(s * t.wx, t.r, z); WE.set(s * -c.spin * 1, (s > 0 ? 0 : Math.PI) + (f ? (c.st2 || 0) : 0), 0); WQ.setFromEuler(WE); WS.set(t.ww, t.r, t.r); WM.compose(WP, WQ, WS).premultiply(_m); push(W, WM, RIM[(c.col[0] * 91 + c.col[2] * 57 + t.hl * 10 | 0) % 5], OFFL); } }
   function shade(c, t) { if (blob.count >= 700) return; WQ.setFromAxisAngle(YA, c.yaw); WP.set(c.x, c.y + 0.015, c.z); WS.set(t.hw * 2.7, 1, t.hl * 2.24); WM.compose(WP, WQ, WS); WM.toArray(blob.instanceMatrix.array, blob.count++ * 16); }
   function lights(c, t, d2, cam) {
     const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw); if (d2 < 60000 && pools.count < 220) { WQ.setFromAxisAngle(YA, c.yaw); WP.set(c.x + fx * (t.hl + 10.2), c.y + 0.03, c.z + fz * (t.hl + 10.2)); WS.set(9.6, 1, 21); WM.compose(WP, WQ, WS); WM.toArray(pools.instanceMatrix.array, pools.count++ * 16); }
