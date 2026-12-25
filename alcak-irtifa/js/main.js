@@ -235,7 +235,7 @@ const Game = (() => {
   function lower() { const i = TIERS.indexOf(auto.tier); auto.pend = false; if (i <= 0 || Save.opt.quality !== 'auto') return; auto.tier = TIERS[i - 1]; auto.scale = i >= 2 ? 0.9 : 1; auto.dirty = true; Gfx.setQuality(auto.tier, auto.scale); lastPixels = Gfx.pixels; }
   function autoQuality(raw) {
     if (document.hidden || (state !== 'play' && state !== 'menu' && state !== 'base')) { fpsT = 0; fpsN = 0; return; }
-    if (raw > 0.1) return;
+    if (raw > 0.1) return; if (Sky.baking) { fpsT = 0; fpsN = 0; return; }      // hava değişirken ölçülmez
     fpsT += raw; fpsN++;
     if (fpsT < 2) return;
     fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
@@ -394,7 +394,7 @@ const Game = (() => {
       await calibrateFirst(); await step(0.97);
       if (Gfx.canDry) {                                         // seçilen kademede hangar görüntüsü hazır olsun; geri kalan her şey arka planda derlenir
         Player.menuUpdate(0.016); Player.visuals(0); World.draw(); Gfx.updateSun(Player.x + Player.fx * 140, Player.z + Player.fz * 140); Gfx.fx.dof = Gfx.lite ? 0 : 0.42;
-        Gfx.setDry(true); Gfx.render(0); Gfx.setDry(false); await Gfx.settle(); Forms.prep(); Gfx.kick(Gfx.scene); Gfx.soft = true;
+        Gfx.setDry(true); Gfx.render(0); Gfx.setDry(false); await Gfx.settle(); Forms.prep(); Weather.prep(); Gfx.kick(Gfx.scene); Gfx.soft = true;
       }
       await step(1); clearInterval(tipT);
       window.addEventListener('resize', onResize);

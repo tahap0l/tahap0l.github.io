@@ -8,26 +8,34 @@ const Weather = (() => {
   const N = 7000, BOX = 46, H = 30;
   let mesh = null, U = null, bolts = null, k = 0, want = null, busyT = 0, nextL = 6, fl = 0, flP = 0, boltT = 0, segs = [], thunder = [], splashT = 0, lastCam = new THREE.Vector3(), cv = new THREE.Vector3(), envLate = 0;
 
-  /* Sektör + seçimler → gök ayarı: [ad, üstüne yazılanlar] */
+  /* Ufuk (sis) rengi, saat:hava için önceden ölçüldü (tools/t_sisrengi.js yazar ve denetler) */
+  const FOG = {
+    'dawn:': [0.634, 0.522, 0.482], 'dawn:clear': [0.599, 0.522, 0.501], 'dawn:cloud': [0.377, 0.317, 0.308], 'dawn:rain': [0.339, 0.284, 0.274], 'dawn:storm': [0.313, 0.261, 0.248], 'dawn:fog': [0.455, 0.368, 0.346],
+    'day:': [0.483, 0.596, 0.694], 'day:clear': [0.355, 0.52, 0.657], 'day:cloud': [0.327, 0.404, 0.473], 'day:rain': [0.263, 0.339, 0.402], 'day:storm': [0.233, 0.305, 0.362], 'day:fog': [0.44, 0.512, 0.579],
+    'dusk:': [0.449, 0.386, 0.371], 'dusk:clear': [0.366, 0.366, 0.382], 'dusk:cloud': [0.298, 0.263, 0.264], 'dusk:rain': [0.261, 0.232, 0.231], 'dusk:storm': [0.237, 0.21, 0.208], 'dusk:fog': [0.361, 0.304, 0.295],
+    'night:': [0.0562, 0.0444, 0.0456], 'night:clear': [0.0555, 0.0421, 0.0413], 'night:cloud': [0.0467, 0.0359, 0.035], 'night:rain': [0.042, 0.0315, 0.0296], 'night:storm': [0.0389, 0.0291, 0.0271], 'night:fog': [0.0544, 0.0451, 0.0484]
+  };
+  /* Sektör + seçimler → gök ayarı: [ad, üstüne yazılanlar, ufuk rengi] */
   let host = null;                                      // çevrimiçi: saati ve havayı odanın sahibi seçer
   const box = () => host || Save.opt, opt = (what) => box()[what] || '';
   function follow(v) { host = v; }
-  function resolve(i) {
-    const s = SECTORS[i], name = SKY[opt('time')] ? opt('time') : s.sky, b = SKY[name], up = (x, y) => Math.max(x || 0, y); let o = {};
-    switch (opt('weather')) {
+  const resolve = (i) => resolveAs(SKY[opt('time')] ? opt('time') : SECTORS[i].sky, opt('weather'));
+  function resolveAs(name, kind) {
+    const b = SKY[name], up = (x, y) => Math.max(x || 0, y); let o = {};
+    switch (kind) {
       case 'clear': o = { cover: 0.16, haze: b.haze * 0.8, wet: 0, rain: 0 }; break;
       case 'cloud': o = { cover: 0.84, fog: b.fog * 1.7, rays: 0, sat: b.sat * 0.95, rain: 0 }; break;
       case 'rain': o = { cover: 0.95, storm: 0.5, fog: b.fog * 3.4, rays: 0, wet: 1, rain: 0.7, windowGlow: up(b.windowGlow, 0.7), lampGlow: up(b.lampGlow, 0.35), signGlow: up(b.signGlow, 1.1), glowDot: up(b.glowDot, 0.5), night: up(b.night, 0.18), key: b.key * 0.76, con: b.con * 1.04 }; break;
       case 'storm': o = { cover: 1, storm: 1, fog: b.fog * 4.2, rays: 0, wet: 1, rain: 1, windowGlow: up(b.windowGlow, 1), lampGlow: up(b.lampGlow, 0.7), signGlow: up(b.signGlow, 1.7), glowDot: up(b.glowDot, 0.8), night: up(b.night, 0.35), key: b.key * 0.56, con: b.con * 1.08, sat: b.sat * 0.92 }; break;
       case 'fog': o = { cover: 0.66, haze: b.haze * 1.5, fog: b.fog * 15, fogFall: 0.0075, rays: 0.02, rain: 0, wet: up(b.wet, 0.25), windowGlow: up(b.windowGlow, 0.5), lampGlow: up(b.lampGlow, 0.45), signGlow: up(b.signGlow, 1), glowDot: up(b.glowDot, 0.5), night: up(b.night, 0.12) }; break;
     }
-    return [name, o];
+    return [name, o, FOG[name + ':' + kind]];
   }
   /* Şehir kurulurken: gökyüzü bir kerede pişer */
   function bake(i) { const r = resolve(i); Gfx.applySky(r[0], r[1]); want = null; k = Gfx.preset.rain || 0; }
   /* Oyun sürerken: gök parça parça pişer ve yumuşakça geçer; meşgulse sıraya girer */
   function change() { want = resolve(City.sectorIdx); }
-  function flush() { if (!want) return; const r = want; if (!Gfx.applySky(r[0], r[1], true)) return; want = null; City.syncSky(); envLate = 1; }
+  function flush() { if (!want) return; const r = want; if (!Gfx.applySky(r[0], r[1], City.syncSky, r[2])) return; want = null; envLate = 1; }
 
   function cycle(what) {
     const L = what === 'time' ? TIMES : KINDS, cur = L.findIndex(x => x[0] === opt(what)), n = (cur + 1) % L.length; pick(what, L[n][0]);
@@ -87,7 +95,7 @@ const Weather = (() => {
   function hide(on) { hid = on; if (on && mesh) mesh.visible = false; }
   function update(dt, play) {
     mirror();
-    flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); }
+    flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(true); }
     const p = Gfx.preset, goal = p.rain || 0; k = damp(k, goal, 1.1, dt); if (k < 0.004) k = 0;
     if (play) for (const w of ['time', 'weather']) if (Input.take(w)) { if (host && !host.free) { Hud.banner('SAAT VE HAVA', 'Odanın sahibi seçer', 'info'); Sfx.deny(); } else { cycle(w); if (Online.on) Online.sky(); } }
     const storm = (p.storm || 0) > 0.8; if (storm && Game.state !== 'summary') lightning(dt);
@@ -105,8 +113,11 @@ const Weather = (() => {
     /* yerdeki sıçramalar */
     const P = Player, gy = City.floorAt(c.position.x, c.position.z, c.position.y); if (c.position.y - gy < 16 && dry < 0.5) { splashT += dt * 90 * k * (Gfx.lite ? 0.5 : 1); while (splashT > 1) { splashT--; const a = Math.random() * TAU, d = 2 + Math.pow(Math.random(), 0.7) * 17, x = c.position.x + Math.cos(a) * d + cv.x * 0.12, z = c.position.z + Math.sin(a) * d + cv.z * 0.12, y = City.floorAt(x, z, c.position.y); Gfx.smoke.emit(x, y + 0.03, z, 0, 0.5, 0, 0.16, 0.03, 0.17, 0.75, 0.8, 0.88, 0.3, 0, 0); } } void P;
   }
-  function still() { mirror(); flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(); } const goal = Gfx.preset.rain || 0; k += (goal - k) * 0.06; if (k < 0.004) k = 0; if (!mesh) { if (k <= 0) return; make(); } mesh.visible = k > 0 && !(Gfx.shared.uUnder.value.w > 0); if (!mesh.visible) return; const c = Gfx.camera, b = Sky.fogC, day = 1 - Sky.st.night; lastCam.copy(c.position); U.uCam.value.copy(c.position); U.uVel.value.set(2.2, -15, 1.4); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1)); }
+  function still() { mirror(); flush(); if (envLate > 0 && !want && !Sky.busy) { envLate = 0; City.recapture(true); } const goal = Gfx.preset.rain || 0; k += (goal - k) * 0.06; if (k < 0.004) k = 0; if (!mesh) { if (k <= 0) return; make(); } mesh.visible = k > 0 && !(Gfx.shared.uUnder.value.w > 0); if (!mesh.visible) return; const c = Gfx.camera, b = Sky.fogC, day = 1 - Sky.st.night; lastCam.copy(c.position); U.uCam.value.copy(c.position); U.uVel.value.set(2.2, -15, 1.4); U.uPx.value = Math.tan(c.fov * DEG / 2) / innerHeight * 1.15; U.uA.value = Math.min(1, k * 1.15) * 0.42; U.uCol.value.setRGB(b.r * 1.7 + 0.03 + 0.1 * day, b.g * 1.7 + 0.035 + 0.1 * day, b.b * 1.7 + 0.045 + 0.1 * day); mesh.geometry.instanceCount = Math.round(N * clamp(k * 1.1, 0.2, 1)); }
   function label(what) { const L = what === 'time' ? TIMES : KINDS, q = L.find(x => x[0] === opt(what)); return (q || L[0])[1]; }
 
-  return { follow, sel: () => [opt('time'), opt('weather')], hide, TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
+  /* Yağmur gölgelendiricisi yükleme ekranında derlensin; ilk yağmurda kare beklemesin */
+  function prep() { if (!mesh) { make(); mesh.visible = false; } }
+
+  return { prep, resolveAs, FOG, follow, sel: () => [opt('time'), opt('weather')], hide, TIMES, KINDS, bake, change, pick, cycle, update, still, strike, label, get rain() { return k; } };
 })();

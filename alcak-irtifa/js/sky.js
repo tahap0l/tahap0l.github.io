@@ -9,7 +9,7 @@ const Sky = (() => {
   let R = null, pass = null, ready = false;
   let noise3 = null, atmoRT = null, panoA = null, panoB = null, envRT = null, irrRT = null, envCam = null, irrCam = null;
   let mAtmo = null, mCloud = null, mDome = null, mEnv = null, mIrr = null, envScene = null, irrScene = null, dome = null;
-  let strips = 0, nextStrip = -1, fade = 1, sized = false;
+  let strips = 0, fade = 1, sized = false;
   const V = THREE.Vector3;
   const sunDir = new V(0.4, 0.7, 0.3).normalize();              // gündüz güneş, gece ay
   const st = {
@@ -125,7 +125,8 @@ const Sky = (() => {
         float ph = mix(hg(mu, 0.62), hg(mu, -0.18), 0.42) + 0.022, tw = 0.0, wt = 0.0;
         for (float i = 0.0; i < n * 4.0; i += 1.0) {
           if (t > t1) break; vec3 p = d * t; p.y = length(vec3(p.x, p.y + ro, p.z)) - ro;
-          if (emp > 7.0) { if (dens(p, false, t) > 0.0) { emp = 0.0; t = max(t - dc, t0 + mod(t - t0, dt)); } else t += dc; continue; }      // boş hava: iri adım; bulut görününce bir adım geri
+          /* boş hava: iri adım; bulut görününce bir adım geri. (Burada continue yazılmaz: Intel sürücüsü break ile birlikte görünce döngünün sonucunu kaybediyor) */
+          if (emp > 7.0) { if (dens(p, false, t) > 0.0) { emp = 0.0; t = max(t - dc, t0 + mod(t - t0, dt)); } else t += dc; } else {
           float den = dens(p, true, t); emp = gB > 0.0 ? 0.0 : emp + 1.0;
           if (den > 0.002) {
             float od = 0.0, ls = 55.0; vec3 lp = p;
@@ -137,7 +138,7 @@ const Sky = (() => {
             float s = den * 0.030, tr = exp(-s * dt); L += T * (1.0 - tr) * li; tw += t * T * (1.0 - tr); wt += T * (1.0 - tr); T *= tr;
             if (T < 0.012) { T = 0.0; break; }
           }
-          t += dt;
+          t += dt; }
         }
         float dist = wt > 0.0 ? tw / wt : t0, hz = exp(-dist / 24000.0);             // uzak bulutlar havanın rengine karışır
         L = mix(at.rgb * (1.0 - T), L, hz);
@@ -238,112 +239,140 @@ const Sky = (() => {
     irrCam = new THREE.CubeCamera(0.5, 500, irrRT);
     mIrr = new THREE.ShaderMaterial({ uniforms: { uEnv: { value: envRT.texture } }, vertexShader: 'varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: IRR_F, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
     irrScene = new THREE.Scene(); irrScene.add(new THREE.Mesh(sg, mIrr));
+    /* ön gök: hava değişince önce bu küçük panoramalar pişer */
+    const sw = big ? 2048 : 1024; small = [0, 1].map(() => new THREE.WebGLRenderTarget(sw, sw / 4, half)); shown = panoB; quick = big ? 44 : 30;
     ready = true;
   }
 
   const _c = new THREE.Color();
-  /* Saate ve havaya göre güneş/ay yönü, ışık renkleri ve sis. o: { elev, azim, cover, haze, storm, fog, glow, seed } */
-  function setup(o) {
-    Object.assign(st, { elev: o.elev, azim: o.azim, cover: o.cover, haze: o.haze || 1, storm: o.storm || 0 });
-    const sunE = o.elev, night = smoothstep(-2, -9, sunE);
-    st.night = night;
+  /* Saate ve havaya göre güneş/ay yönü, ışık renkleri ve sis. o: { elev, azim, cover, haze, storm, fog, glow, seed }.
+     Pişirme malzemelerini ayarlar; oyunun kullanacağı değerleri döndürür (live bunları yürürlüğe koyar) */
+  function aim(o) {
+    const sunE = o.elev, night = smoothstep(-2, -9, sunE), p = { elev: o.elev, azim: o.azim, cover: o.cover, haze: o.haze || 1, storm: o.storm || 0, night, dir: new V(), sun: new THREE.Color(), glow: new THREE.Color(), bounce: new THREE.Color(), fog: (o.fog || 1) * 0.92e-4, fall: o.fogFall || 0.0021 };
     const el = night > 0.5 ? (o.moonElev || 38) : Math.max(sunE, 2.2), az = night > 0.5 ? (o.moonAzim === undefined ? 35 : o.moonAzim) : o.azim;
     const e = el * DEG, a = az * DEG;
-    sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
+    p.dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
     const over = 1 - 0.86 * smoothstep(0.62, 0.95, o.cover);                  // kapalı havada güneş süzülür
-    if (night > 0.5) st.sun.setRGB(0.30, 0.38, 0.56).multiplyScalar(0.62 * night * over);
-    else { const t = transmit(Math.max(sunE, 0.4), st.haze), k = SUN_TOP * over * smoothstep(-3.5, 2.5, sunE); st.sun.setRGB(t[0] * k, t[1] * k, t[2] * k); }
-    st.fogDensity = (o.fog || 1) * 0.92e-4; mDome.uniforms.uFg.value.set(st.fogDensity, o.fogFall || 0.0021);
-    const g = o.glow || [0, 0, 0]; st.glow.setRGB(g[0], g[1], g[2]);
+    if (night > 0.5) p.sun.setRGB(0.30, 0.38, 0.56).multiplyScalar(0.62 * night * over);
+    else { const t = transmit(Math.max(sunE, 0.4), p.haze), k = SUN_TOP * over * smoothstep(-3.5, 2.5, sunE); p.sun.setRGB(t[0] * k, t[1] * k, t[2] * k); }
+    const g = o.glow || [0, 0, 0]; p.glow.setRGB(g[0], g[1], g[2]);
     /* pişirme malzemeleri */
     const ua = mAtmo.uniforms, ae = sunE * DEG, aa = o.azim * DEG;
     ua.uSun.value.set(Math.sin(aa) * Math.cos(ae), Math.sin(ae), -Math.cos(aa) * Math.cos(ae)).normalize();
-    ua.uHaze.value = st.haze; ua.uNight.value = night; ua.uGlow.value.copy(st.glow); ua.uMoon.value.copy(sunDir);
+    ua.uHaze.value = p.haze; ua.uNight.value = night; ua.uGlow.value.copy(p.glow); ua.uMoon.value.copy(p.dir);
     const uc = mCloud.uniforms;
-    uc.uSun.value.copy(sunDir); uc.uCover.value = o.cover; uc.uStorm.value = st.storm; uc.uSeed.value = o.seed || 0;
-    if (night > 0.5) { uc.uSunC.value.copy(st.sun).multiplyScalar(1.3); uc.uAmbT.value.setRGB(0.010, 0.014, 0.026); uc.uAmbB.value.setRGB(0.006 + g[0] * 0.55, 0.007 + g[1] * 0.55, 0.012 + g[2] * 0.55); }
+    uc.uSun.value.copy(p.dir); uc.uCover.value = o.cover; uc.uStorm.value = p.storm; uc.uSeed.value = o.seed || 0;
+    if (night > 0.5) { uc.uSunC.value.copy(p.sun).multiplyScalar(1.3); uc.uAmbT.value.setRGB(0.010, 0.014, 0.026); uc.uAmbB.value.setRGB(0.006 + g[0] * 0.55, 0.007 + g[1] * 0.55, 0.012 + g[2] * 0.55); }
     else {
-      const t = transmit(Math.max(sunE + 2.5, 1.2), st.haze), k = SUN_TOP * smoothstep(-6, 1, sunE); uc.uSunC.value.setRGB(t[0] * k, t[1] * k, t[2] * k);
+      const t = transmit(Math.max(sunE + 2.5, 1.2), p.haze), k = SUN_TOP * smoothstep(-6, 1, sunE); uc.uSunC.value.setRGB(t[0] * k, t[1] * k, t[2] * k);
       const d = smoothstep(-6, 22, sunE);
       uc.uAmbT.value.setRGB(lerp(0.10, 0.36, d), lerp(0.11, 0.46, d), lerp(0.20, 0.62, d)); uc.uAmbB.value.setRGB(lerp(0.09, 0.20, d), lerp(0.075, 0.235, d), lerp(0.10, 0.29, d));
     }
+    p.cl = { uSunC: uc.uSunC.value.clone(), uAmbT: uc.uAmbT.value.clone(), uAmbB: uc.uAmbB.value.clone(), uCover: o.cover, uStorm: p.storm };
     /* yerden yansıyan ışık: zemin rengi × (güneş + gök) */
-    const sy = Math.max(0, sunDir.y), E = 0.9 * d01(sunE);
-    _c.setRGB(0.155 * (st.sun.r * sy + E * 0.55) / Math.PI, 0.150 * (st.sun.g * sy + E * 0.68) / Math.PI, 0.140 * (st.sun.b * sy + E * 0.9) / Math.PI);
-    if (night > 0.5) _c.setRGB(0.006 + g[0] * 0.5, 0.007 + g[1] * 0.5, 0.011 + g[2] * 0.5);
-    st.bounce.copy(_c);
-    mEnv.uniforms.uGround.value.copy(_c);
-    mDome.uniforms.uStars.value = night; mDome.uniforms.uDisc.value = night > 0.5 ? 0 : lerp(26, 90, smoothstep(2, 25, sunE));
+    const sy = Math.max(0, p.dir.y), E = 0.9 * d01(sunE), c = p.bounce;
+    c.setRGB(0.155 * (p.sun.r * sy + E * 0.55) / Math.PI, 0.150 * (p.sun.g * sy + E * 0.68) / Math.PI, 0.140 * (p.sun.b * sy + E * 0.9) / Math.PI);
+    if (night > 0.5) c.setRGB(0.006 + g[0] * 0.5, 0.007 + g[1] * 0.5, 0.011 + g[2] * 0.5);
+    p.stars = night; p.disc = night > 0.5 ? 0 : lerp(26, 90, smoothstep(2, 25, sunE));
+    return p;
   }
+  function live(p) {
+    Object.assign(st, { elev: p.elev, azim: p.azim, cover: p.cover, haze: p.haze, storm: p.storm, night: p.night, fogDensity: p.fog });
+    sunDir.copy(p.dir); st.sun.copy(p.sun); st.glow.copy(p.glow); st.bounce.copy(p.bounce); mDome.uniforms.uFg.value.set(p.fog, p.fall); mEnv.uniforms.uGround.value.copy(p.bounce);
+    for (const k in CL) { const v = p.cl[k]; if (v.isColor) CL[k].value.copy(v); else CL[k].value = v; }
+    was = now; now = p; mix(fade);
+  }
+  /* Yıldızlar ve güneş çemberi de yeni göğe yumuşakça geçer */
+  function mix(k) { const u = mDome.uniforms, a = was || now; u.uFade.value = k; u.uStars.value = lerp(a.stars, now.stars, k); u.uDisc.value = a === now ? now.disc : now.disc * k; }
   function d01(e) { return smoothstep(-6, 18, e); }
 
-  function strip(i) {
-    const t = panoB, h = t.height / strips;
-    t.scissorTest = true; t.scissor.set(0, i * h, t.width, h);
-    pass(mCloud, t);
-    t.scissorTest = false; t.scissor.set(0, 0, t.width, t.height);
+  /* ---------------- Pişirme ----------------
+     Yükleme ekranında hepsi bir kerede. Oyun sürerken: önce küçük bir ön gök (yarım saniye kadar), ışıklar onunla birlikte değişir; asıl gök arkadan tam boyda gelir.
+     İkisi de kare başına birkaç milisaniyelik parçalar hâlinde çizilir: parça boyu, kare süresinin ne kadar uzadığına bakılarak ayarlanır */
+  let small = null, shown = null, quick = 44, was = null, now = null, plan = null, T = null, tx = 0, ty = 0, tH = 16, stage = 0, area = 4096, top = 4096, low = 256, span = 3, ms = 0.006, base = 0.0167, run = 0, sum = 0, cnt = 0, rate = 0, speed = 1.4;
+  const CL = { uSunC: { value: new THREE.Color() }, uAmbT: { value: new THREE.Color() }, uAmbB: { value: new THREE.Color() }, uCover: { value: 0.5 }, uStorm: { value: 0 } };
+  function tile(t, x, y, w, h) { t.scissorTest = true; t.scissor.set(x, y, w, h); pass(mCloud, t); t.scissorTest = false; t.scissor.set(0, 0, t.width, t.height); }
+  function strip(i) { const t = panoB, h = t.height / strips; tile(t, 0, i * h, t.width, h); }
+  /* t: hedef, n: adım, b: kare başına süre (sn), least/most: en az ve en çok kaç karede bitsin, avg: kaç karede bir ayar yapılsın */
+  function begin(t, n, b, least, most, avg) {
+    T = t; tx = ty = 0; tH = Math.max(8, t.height >> 4); mCloud.uniforms.uSteps.value = n; ms = b; const all = t.width * t.height; top = all / least; low = Math.max(256, all / most); span = avg;
+    area = clamp(rate > 0 ? rate * b * lerp(420, 200, smoothstep(0.3, 0.9, mCloud.uniforms.uCover.value)) / n : low * 2, low, top); run = sum = cnt = 0;
   }
+  /* Bir karelik pay; bitince true */
+  function bit(dt) {
+    run++;
+    if (run % 48 > 43) { if (run % 48 > 45) base = lerp(base, Math.min(dt, 0.08), 0.4); sum = cnt = 0; return false; }      // arada birkaç kare dur: oyunun kendi süresi yeniden ölçülsün
+    if (run % 48 > 2) { sum += Math.min(dt, 0.12); if (++cnt === span) { const o = sum / span - base; if (o > ms * 1.6) area = Math.max(low, area * clamp(ms * 1.3 / o, 0.5, 0.85)); else if (o < ms * 0.8) area = Math.min(top, area * (span > 3 ? 1.18 : 1.25)); sum = cnt = 0; } }
+    let left = area; while (left > 0 && ty < T.height) { const w = Math.min(T.width - tx, Math.max(8, Math.ceil(left / tH))); tile(T, tx, ty, w, tH); left -= w * tH; tx += w; if (tx >= T.width) { tx = 0; ty += tH; } }
+    R.setRenderTarget(null); return ty >= T.height;
+  }
+  /* t artık görünen gök; önceki, geçiş boyunca altta kalır */
+  function show(t, k) { const u = mDome.uniforms; u.uPano.value = shown.texture; u.uPano2.value = t.texture; shown = t; fade = k >= 1 ? 1 : 0; u.uFade.value = fade; }
   function derive() {                                                        // yansıma + ortam ışığı küpleri
     mEnv.uniforms.uFade.value = 1; mEnv.uniforms.uRot.value = mDome.uniforms.uRot.value;
-    mEnv.uniforms.uPano.value = panoA.texture; mEnv.uniforms.uPano2.value = panoB.texture;
+    mEnv.uniforms.uPano.value = mEnv.uniforms.uPano2.value = shown.texture;
     envCam.update(R, envScene); irrCam.update(R, irrScene);
     R.setRenderTarget(null);
   }
   /* İlk pişirmede ekran kartını dener: yavaşsa gök daha küçük ve daha az adımla çizilir */
+  const gpuWait = () => { const gl = R.getContext(); R.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); };
   function fit() {
-    sized = true; if (panoB.width < 4096) return; const gl = R.getContext(), px = new Uint8Array(4), go = () => { strip(strips >> 1); R.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    const size = (w, h, n, k) => { panoA.setSize(w, h); panoB.setSize(w, h); mCloud.uniforms.uSteps.value = n; strips = k; };
-    mCloud.uniforms.uSteps.value = 1; go(); mCloud.uniforms.uSteps.value = 84; const t = performance.now(); go(); const ms = performance.now() - t; if (ms > 200) size(2048, 512, 50, 16); else if (ms > 60) size(3072, 768, 60, 24);
+    sized = true; const U = mCloud.uniforms.uSteps; if (panoB.width < 4096) return;
+    const size = (w, h, n, k) => { panoA.setSize(w, h); panoB.setSize(w, h); U.value = n; strips = k; };
+    U.value = 1; strip(strips >> 1); gpuWait(); U.value = 84; const t = performance.now(); strip(strips >> 1); gpuWait(); const d = performance.now() - t; rate = 4096 * 1024 / strips * 84 / Math.max(1, d);
+    if (d > 60) { for (const r of small) r.setSize(1024, 256); quick = 30; } if (d > 60) size(2048, 512, 50, 16);
+    stepsFull = U.value;
   }
   /* Hepsini bir kerede pişirir (yükleme ekranı açıkken) */
+  let stepsFull = 0;
   function bake(o) {
-    setup(o);
-    pass(mAtmo, atmoRT); if (!sized && !Gfx.dry) fit();
-    for (let i = 0; i < strips; i++) strip(i);
-    fade = 1; nextStrip = -1; mDome.uniforms.uFade.value = 1;
-    mDome.uniforms.uPano2.value = panoB.texture;
+    stage = 0; const p = aim(o);
+    pass(mAtmo, atmoRT); if (!sized && !Gfx.dry) fit(); if (!stepsFull) stepsFull = mCloud.uniforms.uSteps.value; mCloud.uniforms.uSteps.value = stepsFull;
+    const mid = strips >> 1; for (let i = 0; i < strips; i++) if (i !== mid) strip(i);
+    if (!rate && !Gfx.dry) { gpuWait(); const t = performance.now(); strip(mid); gpuWait(); rate = panoB.width * panoB.height / strips * stepsFull / Math.max(1, performance.now() - t); } else strip(mid);
+    shown = panoB; show(panoB, 1); was = null; now = p; live(p); was = null;
     derive();
     fogFromSky();
   }
-  /* Oyun sürerken hava ya da saat değişince: yeni gök kareler boyunca parça parça pişirilir, sonra yumuşakça geçilir */
-  function rebake(o) {
-    if (nextStrip >= 0) return false;
-    const t = panoA; panoA = panoB; panoB = t;
-    mDome.uniforms.uPano.value = panoA.texture; mDome.uniforms.uPano2.value = panoB.texture; mDome.uniforms.uFade.value = 0; fade = 0;
-    setup(o); pass(mAtmo, atmoRT); nextStrip = 0;
+  /* Oyun sürerken saat ya da hava değişince. Bir öncekinin ön göğü sürüyorsa false: çağıran bekler */
+  function rebake(o, fog) {
+    if (stage === 1 || fade < 1) return false;
+    plan = aim(o); plan.mist = fog || null; pass(mAtmo, atmoRT); R.setRenderTarget(null); begin(shown === small[0] ? small[1] : small[0], quick, 0.008, 10, 110, 3); stage = 1;
     return true;
   }
+  /* true: yeni gök ve ışık değerleri yürürlüğe girdi */
   function update(dt, time) {
     if (!ready) return false;
-    const u = mDome.uniforms; u.uTime.value = time; u.uRot.value += dt * 0.00012;
-    if (nextStrip >= 0) {
-      strip(nextStrip++); R.setRenderTarget(null);
-      if (nextStrip >= strips) { nextStrip = -1; derive(); fogFromSky(); return true; }
-    } else if (fade < 1) { fade = Math.min(1, fade + dt * 1.4); u.uFade.value = fade; }
+    const u = mDome.uniforms; u.uTime.value = time; u.uRot.value += dt * 0.00012; if (dt <= 0) return false;
+    if (fade < 1) { fade = Math.min(1, fade + Math.min(dt, 0.05) * speed); mix(fade); }
+    else if (stage === 1) { if (bit(dt)) { show(T, 0); speed = 1.4; live(plan); derive(); /* ufuk rengi hazır tablodan gelir: ekran kartından geri okumak bütün kareleri bekletir */ if (plan.mist) { fogC.setRGB(plan.mist[0], plan.mist[1], plan.mist[2]); u.uGround.value.copy(fogC); } else fogFromSky(); plan = null; stage = 2; return true; } }
+    else if (stage === 2) { begin(panoA === shown ? panoB : panoA, stepsFull, 0.005, 110, 480, 6); stage = 3; }
+    else if (stage === 3) { if (bit(dt)) { was = now; show(T, 0); speed = 0.8; stage = 0; } }
+    else if (dt < 0.1) base += (dt - base) * 0.06;
     return false;
   }
 
   /* Ufuk rengi: sis ve parçacıklar için (küpten okunur) */
   const fogC = new THREE.Color(0.6, 0.7, 0.8);
   let probeRT = null, mProbe = null;
-  function fogFromSky() {
+  function probe() {
     if (!probeRT) {
       probeRT = new THREE.WebGLRenderTarget(4, 1, { type: THREE.FloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
       mProbe = mat('varying vec2 vUv; uniform samplerCube uEnv; void main() { float a = floor(vUv.x * 4.0) * 1.5707963; gl_FragColor = textureLod(uEnv, normalize(vec3(cos(a), 0.10, sin(a))), 4.0); }', { uEnv: { value: envRT.texture } });
     }
-    pass(mProbe, probeRT); if (Gfx.dry) return;
-    const px = new Float32Array(16);
-    try { R.readRenderTargetPixels(probeRT, 0, 0, 4, 1, px); } catch (e) { return; }
-    R.setRenderTarget(null);
-    let r = 0, g = 0, b = 0; for (let i = 0; i < 4; i++) { r += px[i * 4]; g += px[i * 4 + 1]; b += px[i * 4 + 2]; }
-    if (r + g + b > 0) fogC.setRGB(r / 4, g / 4, b / 4);
-    mDome.uniforms.uGround.value.copy(fogC);
+    pass(mProbe, probeRT);
   }
-
+  const px = new Float32Array(16);
+  function fogSet() { let r = 0, g = 0, b = 0; for (let i = 0; i < 4; i++) { r += px[i * 4]; g += px[i * 4 + 1]; b += px[i * 4 + 2]; } if (r + g + b > 0) fogC.setRGB(r / 4, g / 4, b / 4); mDome.uniforms.uGround.value.copy(fogC); }
+  function fogFromSky() {
+    probe(); if (Gfx.dry) return;
+    try { R.readRenderTargetPixels(probeRT, 0, 0, 4, 1, px); } catch (e) { return; }
+    R.setRenderTarget(null); fogSet();
+  }
   return {
     init, bake, bakeNoise, rebake, update, transmit, st, sunDir, fogC,
     flash(k) { if (mDome) mDome.uniforms.uFlashL.value = k; },
-    get busy() { return nextStrip >= 0 || fade < 1; },
-    get cl() { return mCloud && mCloud.uniforms; }, get dome() { return dome; }, get env() { return envRT.texture; }, get irr() { return irrRT.texture; }, get noise() { return noise3.texture; }, get pano() { return panoB.texture; }
+    get busy() { return stage === 1 || stage === 2 || fade < 1; }, get baking() { return stage > 0; }, get info() { return { stage, fade, area, top, low, base, rate, run, ty, h: T ? T.height : 0, w: T ? T.width : 0 }; },
+    get cl() { return mCloud && CL; }, get dome() { return dome; }, get env() { return envRT.texture; }, get irr() { return irrRT.texture; }, get noise() { return noise3.texture; }, get pano() { return shown.texture; }
   };
 })();

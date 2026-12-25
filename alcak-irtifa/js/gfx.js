@@ -923,11 +923,12 @@ const Gfx = (() => {
 
   /* ---------------- Gökyüzü ayarı ---------------- */
   /* Ön ayar + saat/hava değişiklikleri. o verilirse ön ayarın üstüne yazar; canlı=true ise oyun sürerken parça parça */
-  function applySky(name, o, live) {
+  let nextSky = null;
+  function applySky(name, o, live, fog) {
     const base = SKY[name] || SKY.day;
     const p = Object.assign({}, base, o || {});
-    if (live) { if (!Sky.rebake(p)) return false; } else Sky.bake(p);
-    preset = p; syncSky(); shadowTick = 0;
+    if (live) { if (!Sky.rebake(p, fog)) return false; nextSky = { p, done: typeof live === 'function' ? live : null }; return true; }      // ışıklar, yeni göğün ilk hâli pişince değişir (render)
+    nextSky = null; Sky.bake(p); preset = p; syncSky(); shadowTick = 0;
     return true;
   }
   function syncSky() {
@@ -986,6 +987,7 @@ const Gfx = (() => {
   /* ---------------- Yansımalar ---------------- */
   /* Şehrin içinden bir kez çekilen küp: cam cephelerde karşı binalar görünür */
   function captureCity(x, y, z) {
+    cap = null;
     if (!cityRT) cityRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
     const c = new THREE.CubeCamera(1, 6000, cityRT), keep = shared.uCityEnv.value;
     shared.uCityEnv.value = Sky.env; if (!q.local) for (const u of locals) u.value = Sky.env;      // yazılan küp aynı anda okunmasın
@@ -994,6 +996,20 @@ const Gfx = (() => {
     fire.points.visible = smoke.points.visible = true; shared.uReflOn.value = rf; shared.uCityEnv.value = cityRT.texture; cityReady = true;
     renderer.setRenderTarget(null); shadowTick = 0; void keep;
     if (!q.local) for (const u of locals) u.value = shared.uCityEnv.value;
+  }
+  /* Oyun sürerken (hava değişince) aynı küp, yüzleri karelere dağıtılarak ikinci bir hedefe çekilir; bitince ikisi yer değiştirir */
+  let cap = null, cityRT2 = null;
+  function recaptureCity(x, y, z) {
+    if (!cityReady) { captureCity(x, y, z); return; }
+    if (!cityRT2) cityRT2 = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    const c = new THREE.CubeCamera(1, 6000, cityRT2); c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); c.position.set(x, y, z); c.updateMatrixWorld(true); cap = { c, n: 0 };
+  }
+  function capStep() {
+    if (cap.n++ & 1) return; const f = cap.n >> 1, old = shared.uCityEnv.value, lo = Array.from(locals, u => u.value); shared.uCityEnv.value = Sky.env; if (!q.local) for (const u of locals) u.value = Sky.env;
+    const sv = sun.shadow.needsUpdate, sf = sunFar.shadow.needsUpdate, fo = shared.uFlashOn.value, hw = shared.uHeadP.value.w, rf = shared.uReflOn.value; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = false; shared.uFlashOn.value = 0; shared.uHeadP.value.w = 0; shared.uReflOn.value = 0; fire.points.visible = smoke.points.visible = false; const hv = hideRefl.map(m => m.visible); for (const m of hideRefl) m.visible = false; Scatter.around(true);
+    cityRT2.texture.generateMipmaps = f === 5; renderer.setRenderTarget(cityRT2, f); renderer.render(scene, cap.c.children[f]); cityRT2.texture.generateMipmaps = true; renderer.setRenderTarget(null);
+    Scatter.around(false); hideRefl.forEach((m, i) => { m.visible = hv[i]; }); fire.points.visible = smoke.points.visible = true; sun.shadow.needsUpdate = sv; sunFar.shadow.needsUpdate = sf; shared.uFlashOn.value = fo; shared.uHeadP.value.w = hw; shared.uReflOn.value = rf; shared.uCityEnv.value = old; { let i = 0; for (const u of locals) u.value = lo[i++]; }
+    if (f === 5) { const t = cityRT; cityRT = cityRT2; cityRT2 = t; cap = null; shared.uCityEnv.value = cityRT.texture; if (!q.local) for (const u of locals) u.value = cityRT.texture; }
   }
   /* Aracın çevresi: her karede küpün bir yüzü yenilenir */
   function liveEnv(on, x, y, z, hide) {
@@ -1085,7 +1101,8 @@ const Gfx = (() => {
 
   function render(rawDt) {
     wall += rawDt; renderer.info.reset();
-    if (Sky.update(rawDt, wall)) { syncSky(); refreshAmbient(); }
+    if (Sky.update(rawDt, wall) && nextSky) { const n = nextSky; nextSky = null; preset = n.p; syncSky(); shadowTick = 0; refreshAmbient(); if (n.done) n.done(); }
+    if (cap && rawDt > 0) capStep();
     if (ambNext >= 0) { ambLayer(ambNext++); renderer.setRenderTarget(null); if (ambNext >= AMB_N) ambNext = -1; }
     shared.uTimeG.value = wall; shared.uCloudP.value.y = wall * 0.0009; shared.uCloudP.value.z = wall * 0.0005;
     Sky.dome.position.copy(camera.position);
@@ -1179,7 +1196,7 @@ const Gfx = (() => {
 
   return {
     settle, setDry, sweep, drop, firm, kick, prime, gpuName, get dry() { return dry; }, get soft() { return soft; }, set soft(v) { soft = v && canDry; }, get missed() { return missed; }, get canDry() { return canDry; }, bakeCloudShadow, redoAmbient, init, resize, render, tick, applySky, updateSun, flash, flood, headlight, setQuality, setScale, tune, bench, makeDots, Bolts, std, glowMaterial, pass, fsMat, puff: puffTexture,
-    nearOnly, proxies, depthMat, get lite() { return lite; }, get shops() { return !lite || mid; }, set plain(v) { plain = v; }, get head() { return head; }, setAmbient, refreshAmbient, captureCity, syncSky, liveEnv, shared, fx, QUALITY, hideRefl,
+    nearOnly, proxies, depthMat, get lite() { return lite; }, get shops() { return !lite || mid; }, set plain(v) { plain = v; }, get head() { return head; }, setAmbient, refreshAmbient, captureCity, recaptureCity, syncSky, liveEnv, shared, fx, QUALITY, hideRefl,
     mir, mirrorMat, mirrorUV, get mirRT() { return mirRT; }, setRefl(on, y) { reflOn = on; if (y !== undefined) reflY = y; }, set inner(v) { inner = v; }, get inner() { return inner; }, get q() { return q; },
     get renderer() { return renderer; }, get scene() { return scene; }, get camera() { return camera; },
     get fire() { return fire; }, get smoke() { return smoke; }, get time() { return time; }, get wall() { return wall; },

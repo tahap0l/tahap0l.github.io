@@ -50,7 +50,7 @@ const Sea = (() => {
           sl += (n1 * 0.16 * smoothstep(260.0, 20.0, wd) + n2 * 0.17 * smoothstep(1100.0, 80.0, wd) + n3 * 0.12 * smoothstep(5000.0, 400.0, wd) + n4 * 0.05) * rgk;
           seaSl = sl; normal = normalize((viewMatrix * vec4(normalize(vec3(-sl.x, 1.0, -sl.y)), 0.0)).xyz);
           /* kıyıya uzaklık: sığ su rengi ve köpük */
-          float ed = 1e5; for (int i = 0; i < 8; i++) { vec4 r = uLand[i]; if (r.z <= r.x) continue; vec2 q = max(vec2(r.x, r.y) - p, p - vec2(r.z, r.w)); float o = length(max(q, 0.0)); ed = min(ed, o); } float shl = 0.0;
+          float ed = 1e5; for (int i = 0; i < 8; i++) { vec4 r = uLand[i]; if (r.z > r.x) { vec2 q = max(vec2(r.x, r.y) - p, p - vec2(r.z, r.w)); float o = length(max(q, 0.0)); ed = min(ed, o); } } float shl = 0.0;
           if (uIslR.z > 0.0) { vec2 iu = (p - uIslR.xy) * uIslR.zw; if (iu.x > 0.004 && iu.y > 0.004 && iu.x < 0.996 && iu.y < 0.996) { float ih = textureLod(uIsl, iu, 0.0).r; ed = min(ed, max(0.0, -ih) * 5.5); shl = smoothstep(-17.0, -0.4, ih); } }
           float sh3 = exp(-ed * 0.16), nz = texture2D(uSeaN, p * 0.055 + t * 0.012).x * 0.6 + texture2D(uSeaN, p * 0.21 - t * 0.02).y * 0.4;
           float fo = smoothstep(0.62, 0.42, nz + ed * 0.09 - 0.10 * sin(t * 0.8 + p.x * 0.05 + p.y * 0.04)) * smoothstep(4.5, 0.0, ed) * 0.75;

@@ -958,7 +958,7 @@ const City = (() => {
   }
   /* Toplu derleme bitince: sokak karanlığı ve yansıma küpü bu kez gerçekten çizilir */
   function develop() { syncSky(); Gfx.redoAmbient(); update(0); for (const l of lods) l.mesh.visible = Math.hypot(l.x - c1x, l.z - c1z) < l.far; recapture(); }
-  function recapture() { if (group) Gfx.captureCity(-HALF + Math.round((c1x + HALF) / PITCH) * PITCH, 26, c1z); }
+  function recapture(soft) { if (group) (soft ? Gfx.recaptureCity : Gfx.captureCity)(-HALF + Math.round((c1x + HALF) / PITCH) * PITCH, 26, c1z); }
 
   /* Küçük engeller (direk, ağaç): 30 m'lik ızgara */
   let smashGrid = new Map();
