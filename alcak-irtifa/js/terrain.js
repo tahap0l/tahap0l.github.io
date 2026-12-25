@@ -184,9 +184,9 @@ const Terrain = (() => {
   function ready() { if (G) return; main = makePath(LOOP, true); link = makePath(LINK, false); uGrid.value.set(0, main.len); makeHeights(); makeGeo(); const T = new Uint16Array(256 * 256); for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) T[j * 256 + i] = THREE.DataUtils.toHalfFloat(clamp(gridH(G, X0 + (i + 0.5) / 256 * (X1 - X0), Z0 + (j + 0.5) / 256 * (Z1 - Z0)) - SEA, -60, 60)); hTex = new THREE.DataTexture(T, 256, 256, THREE.RedFormat, THREE.HalfFloatType); hTex.minFilter = hTex.magFilter = THREE.LinearFilter; hTex.needsUpdate = true; }
   function build(K) {
     ready(); group = K.group; if (!mat) { mat = material(); railM = Gfx.std({ vertexColors: true, roughness: 0.42, metalness: 0.75, side: THREE.DoubleSide }, { env: true }); }
-    chunks = geo.chunks.map(c => { const m = new THREE.Mesh(c.g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.keep = true; K.group.add(m); return { m, g: c.g, gc: c.gc, x: c.x, z: c.z }; });
-    roadMesh = geo.road.map(g => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.keep = true; K.group.add(m); return m; });
-    for (const g of geo.rail) { const m = new THREE.Mesh(g, railM); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.userData.keep = true; Gfx.nearOnly.add(m); K.group.add(m); roadMesh.push(m); }
+    chunks = geo.chunks.map(c => { const m = new THREE.Mesh(c.g, mat); m.receiveShadow = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.userData.keep = true; K.group.add(m); return { m, g: c.g, gc: c.gc, x: c.x, z: c.z }; });
+    roadMesh = geo.road.map(g => { const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.userData.keep = true; K.group.add(m); return m; });
+    for (const g of geo.rail) { const m = new THREE.Mesh(g, railM); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.userData.keep = true; Gfx.nearOnly.add(m); K.group.add(m); roadMesh.push(m); }
     { const g = new GeoBuilder(false), c = lin('#8d9498'); g.box(-0.05, 0, -0.04, 0.05, 1.0, 0.04, c); g.box(-0.052, 0.86, -0.045, 0.052, 0.95, 0.045, lin('#e0401c')); new Scatter.Field(geo.posts, (f, i, o) => f.setMatrixAt(i, mat4(o.x, o.y, o.z, 0, o.yaw, 0)), { cell: 90, r: 2, h: 1 }).view(g.build(false), railM, 0, 340); }
     trees(K); bridge(K); village(K); if (typeof Trackside !== 'undefined') Trackside.build(K); return height;
   }

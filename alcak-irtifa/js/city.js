@@ -789,10 +789,10 @@ const City = (() => {
     for (const b of builders.values()) {
       if (b.n === 0) continue;
       const geo = b.build(false), key = b.key, mesh = new THREE.Mesh(geo, key === 'gnd' || key === 'wd' ? mats.w : (mats[key] || mats.props));
-      mesh.castShadow = !flatKeys[key]; mesh.receiveShadow = key !== 'sign'; mesh.matrixAutoUpdate = false;
-      if (key === 'decal') mesh.renderOrder = 1;
+      mesh.castShadow = !flatKeys[key]; mesh.receiveShadow = key !== 'sign'; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
+      mesh.userData.key = key; if (key === 'decal') mesh.renderOrder = 1;
       b.mesh = mesh; b.base = geo.attributes.position.array.slice(); group.add(mesh);
-      if (key === 'fac') { const z = new THREE.Mesh(geo, Gfx.depthMat); z.renderOrder = -10; z.matrixAutoUpdate = false; z.castShadow = false; z.userData.keep = true; group.add(z); }      // önce yalnızca derinlik: pahalı yüzey kodu görünmeyen piksellerde çalışmaz
+      if (key === 'fac') { const z = new THREE.Mesh(geo, Gfx.depthMat); z.renderOrder = -10; z.matrixAutoUpdate = z.matrixWorldAutoUpdate = false; z.castShadow = false; z.userData.keep = true; group.add(z); }      // önce yalnızca derinlik: pahalı yüzey kodu görünmeyen piksellerde çalışmaz
       if (b.fine) { const s = geo.boundingSphere; lods.push({ mesh, x: s.center.x, z: s.center.z, far: (key === 'det' ? 520 : key === 'wd' ? 620 : 2000) + s.radius, fixed: key === 'props' }); Gfx.nearOnly.add(mesh); mesh.userData.det = key !== 'props'; }
       b.pos = b.nor = b.uv = b.col = b.idx = null; if (b.glow) b.glow = [];
     }
@@ -801,21 +801,24 @@ const City = (() => {
 
   const _ic = new THREE.Color();
   /* Küçük nesneler: her tür bir serpme alanıdır (scatter.js). far: görünme uzaklığı (kaliteyle ölçeklenir) */
-  function addInstanced(geo, mat, items, far, cast, setup, cell, h) { if (!items.length) return; const f = new Scatter.Field(items, setup, { cell: cell || 80, r: 6, h: h || 5 }).view(geo, mat, 0, far); if (cast) f.shadow(geo, mat); }
+  /* lo: uzakta ve gölgede kullanılan sade kopya, at: ona geçilen uzaklık */
+  function addInstanced(geo, mat, items, far, cast, setup, cell, h, lo, at) { if (!items.length) return; const f = new Scatter.Field(items, setup, { cell: cell || 80, r: 6, h: h || 5 }); if (lo) f.view(geo, mat, 0, at).view(lo, mat, at, far); else f.view(geo, mat, 0, far); if (cast) f.shadow(lo || geo, mat); }
   const put4 = (mesh, i, it, s) => mesh.setMatrixAt(i, mat4(it.x, it.y || 0, it.z, 0, it.yaw || 0, 0, s, s, s));
 
   /* Ağaç geometrisi: gövde + dallar + yaprak kartları (k: 0-1 yapraklı, 2 çam, 3 çalı) */
   function treeGeo(kind, cards) {
     const g = new GeoBuilder(false), r = new RNG(700 + kind * 13), T = C.trunk, leaf = [1, 1, 1], u0 = (kind % 2) * 0.5, v1 = 1 - (kind >> 1) * 0.5;
-    const tr = (x0, y0, z0, x1, y1, z1, a, b2) => { const n = 6, d = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0), l = d.length(); const m = new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), v0 = g.n; g.add(new THREE.CylinderGeometry(b2, a, l, n, 1, true), m, T); for (let i = v0; i < g.n; i++) { g.uv[i * 2] = 0.25; g.uv[i * 2 + 1] = 0.75; } };
+    const NS = cards > 20 ? 6 : cards > 6 ? 5 : 3, tr = (x0, y0, z0, x1, y1, z1, a, b2, ns) => { const n = ns || NS, d = new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0), l = d.length(); const m = new THREE.Matrix4().compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), v0 = g.n; g.add(new THREE.CylinderGeometry(b2, a, l, n, 1, true), m, T); for (let i = v0; i < g.n; i++) { g.uv[i * 2] = 0.25; g.uv[i * 2 + 1] = 0.75; } };
     const card = (x, y, z, s, cy) => { const a = r.next() * TAU, t = r.range(-0.7, 0.7), cx = Math.cos(a), sz = Math.sin(a), ux = cx * s, uz = sz * s, vx = -sz * Math.sin(t) * s, vy = Math.cos(t) * s, vz = cx * Math.sin(t) * s, v0 = g.n, k = r.range(0.75, 1.12); g.quad(x - ux - vx, y - vy, z - uz - vz, x + ux - vx, y - vy, z + uz - vz, x + ux + vx, y + vy, z + uz + vz, x - ux + vx, y + vy, z - uz + vz, 0, 1, 0, u0 + 0.01, v1 - 0.49, u0 + 0.49, v1 - 0.01, leaf[0] * k, leaf[1] * k, leaf[2] * k); for (let i = v0; i < g.n; i++) { const px = g.pos[i * 3], py = g.pos[i * 3 + 1] - cy, pz = g.pos[i * 3 + 2], l = Math.hypot(px, py * 1.1, pz) || 1; g.nor[i * 3] = px / l; g.nor[i * 3 + 1] = py * 1.1 / l; g.nor[i * 3 + 2] = pz / l; } };
-    if (kind < 2) { tr(0, 0, 0, 0.12, 3.0, 0.05, 0.24, 0.16); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; tr(0.12, 2.8, 0.05, Math.cos(a) * 1.7, 5.4 + i * 0.3, Math.sin(a) * 1.7, 0.11, 0.04); } const n = Math.round(cards * (kind ? 1 : 0.9)); for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(1 - y * y), R = 2.15 * r.range(0.62, 1.05); card(Math.cos(a) * q * R * (kind ? 1.18 : 0.95), 5.7 + y * R * (kind ? 0.86 : 1.18), Math.sin(a) * q * R * (kind ? 1.18 : 0.95), (cards > 20 ? 1.05 : cards > 6 ? 1.75 : 2.5) * r.range(0.8, 1.2), 5.2); } }
+    if (kind < 2) { tr(0, 0, 0, 0.12, cards > 6 ? 3.0 : 4.6, 0.05, 0.24, 0.16); for (let i = 0; i < (cards > 20 ? 4 : cards > 6 ? 2 : 0); i++) { const a = i / 4 * TAU + 0.4; tr(0.12, 2.8, 0.05, Math.cos(a) * 1.7, 5.4 + i * 0.3, Math.sin(a) * 1.7, 0.11, 0.04, cards > 20 ? 6 : 3); } const n = Math.round(cards * (kind ? 1 : 0.9)); for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, a = i * 2.39996, q = Math.sqrt(1 - y * y), R = 2.15 * r.range(0.62, 1.05); card(Math.cos(a) * q * R * (kind ? 1.18 : 0.95), 5.7 + y * R * (kind ? 0.86 : 1.18), Math.sin(a) * q * R * (kind ? 1.18 : 0.95), (cards > 20 ? 1.05 : cards > 6 ? 1.75 : 2.5) * r.range(0.8, 1.2), 5.2); } }
     else if (kind === 2) { tr(0, 0, 0, 0, 8.5, 0, 0.22, 0.05); const n = cards; for (let i = 0; i < n; i++) { const k = (i + 0.5) / n, y = 1.4 + k * 8.2, R = (1 - k) * 2.5 + 0.12, a = i * 2.39996; card(Math.cos(a) * R * 0.66, y, Math.sin(a) * R * 0.66, (cards > 20 ? 1.05 : cards > 6 ? 1.7 : 2.4) * (1.05 - k * 0.6), y - 0.8); } }
     else { const n = Math.round(cards * 0.6); for (let i = 0; i < n; i++) { const a = i * 2.39996, y = 0.5 + 1.3 * r.next(), R = 1.1 * Math.sqrt(1 - Math.pow((y - 0.8) / 1.5, 2)); card(Math.cos(a) * R * 0.8, y, Math.sin(a) * R * 0.8, (cards > 20 ? 0.75 : cards > 6 ? 1.2 : 1.7), 0.3); } }
     return g.build(false);
   }
-  function furnGeo(kind) {
+  function furnGeo(kind, lo) {
     const g = new GeoBuilder(true), D = C.dark, S = C.steel, W = C.wood;
+    if (lo && kind === 'rail') { g.box(-3, 1.0, -0.035, 3, 1.07, 0.035, D); g.box(-3, 0.18, -0.02, 3, 0.22, 0.02, D); for (let i = 0; i < 6; i++) g.box(-3 + i + 0.45, 0.2, -0.011, -3 + i + 0.55, 1.0, 0.011, D); return g.build(false); }
+    if (lo) { g.box(-0.33, 0.71, -0.33, 0.33, 0.75, 0.33, W); g.box(-0.03, 0, -0.03, 0.03, 0.71, 0.03, D); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, x = Math.cos(a) * 0.72, z = Math.sin(a) * 0.72; g.box(x - 0.18, 0.3, z - 0.18, x + 0.18, 0.46, z + 0.18, W); } return g.build(false); }
     if (kind === 'bench') { for (const s of [-0.75, 0.75]) { g.box(s - 0.04, 0, -0.25, s + 0.04, 0.44, 0.25, D); g.box(s - 0.04, 0.42, 0.2, s + 0.04, 0.9, 0.27, D); } for (let i = 0; i < 4; i++) g.box(-0.95, 0.44, -0.25 + i * 0.13, 0.95, 0.48, -0.15 + i * 0.13, W, 0, true); for (let i = 0; i < 3; i++) g.box(-0.95, 0.56 + i * 0.13, 0.17, 0.95, 0.66 + i * 0.13, 0.2, W, 0, true); }
     else if (kind === 'bin') { cyl(g, 0, 0.12, 0, 0.24, 0.75, C.green, 0, 0.27, 12); cyl(g, 0, 0.87, 0, 0.3, 0.07, D, 0, 0.3, 12); cyl(g, 0, 0, 0, 0.12, 0.12, D, 0, 0.12, 8); }
     else if (kind === 'hydrant') { const r = lin('#a02018'); cyl(g, 0, 0, 0, 0.17, 0.08, r, 0, 0.17, 10); cyl(g, 0, 0.08, 0, 0.11, 0.55, r, 0, 0.11, 10); Prim.ball(g, 0, 0.64, 0, 0.13, r, 0, 1, 0.8, 1, 10, 6); g.box(-0.2, 0.4, -0.05, 0.2, 0.5, 0.05, r, 0, true); }
@@ -850,11 +853,12 @@ const City = (() => {
       if (k === 0) { g.box(-w, 0, -d, w, 0.95, -d + 0.1, W1, 0, true); g.box(-w, 0, -d + 0.1, -w + 0.1, 0.95, 0, W1); g.box(w - 0.1, 0, -d + 0.1, w, 0.95, 0, W1); }
       else if (k === 1) { g.box(-w, 0.96, -d, w, 1.02, -d + 0.05, D, 0, true); for (const s of [-w, w - 0.05]) g.box(s, 0.96, -d, s + 0.05, 1.02, 0, D, 0, true); for (let i = 0; i <= 18; i++) { const x = -w + 0.02 + i * (2 * w - 0.04) / 18; g.box(x - 0.012, 0, -d + 0.012, x + 0.012, 0.96, -d + 0.036, D); } for (let i = 0; i < 6; i++) for (const s of [-w + 0.02, w - 0.045]) g.box(s, 0, -d + 0.2 + i * 0.19, s + 0.024, 0.96, -d + 0.224 + i * 0.19, D); }
       else { const gl = lin('#7f9aa3'); g.box(-w, 0.08, -d, w, 0.95, -d + 0.03, gl, 0, true); g.box(-w, 0.08, -d + 0.03, -w + 0.03, 0.95, 0, gl); g.box(w - 0.03, 0.08, -d + 0.03, w, 0.95, 0, gl); g.box(-w, 0.95, -d - 0.01, w, 1.0, -d + 0.04, C.steel, 0, true); }
-      const it = balList.filter(b => b.kind === k); if (it.length) addInstanced(g.build(false), mats.small, it, 330, true, (m, i, b) => { put4(m, i, b, 1); m.setColorAt(i, _ic.setRGB(b.c[0], b.c[1], b.c[2])); }, 60, 40);
+      let lo = null; if (k === 1) { lo = new GeoBuilder(true); lo.box(-w, -0.16, -d, w, 0, 0, W1, 0, true); lo.box(-w, 0.95, -d, w, 1.02, -d + 0.05, D); for (const s of [-w, w - 0.05]) lo.box(s, 0.95, -d, s + 0.05, 1.02, 0, D); for (let i = 0; i < 5; i++) { const x = -w + 0.28 + i * (2 * w - 0.56) / 4; lo.box(x - 0.05, 0, -d + 0.012, x + 0.05, 0.96, -d + 0.036, D); } lo = lo.build(false); }
+      const it = balList.filter(b => b.kind === k); if (it.length) addInstanced(g.build(false), mats.small, it, 330, true, (m, i, b) => { put4(m, i, b, 1); m.setColorAt(i, _ic.setRGB(b.c[0], b.c[1], b.c[2])); }, 60, 40, lo, 75);
     }
     if (acList.length) { const g = new GeoBuilder(true); g.box(-0.42, 0, -0.2, 0.42, 0.62, 0.12, C.ac, 0, true); g.add(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 14), mat4(-0.1, 0.31, -0.205, Math.PI / 2, 0, 0), C.dark); g.box(-0.3, -0.1, -0.1, -0.26, 0, 0.18, C.dark); g.box(0.26, -0.1, -0.1, 0.3, 0, 0.18, C.dark); addInstanced(g.build(false), mats.small, acList, 190, false, (m, i, a) => put4(m, i, a, 1), 60); }
     const far = { bench: 200, bin: 180, hydrant: 170, stop: 420, table: 220, kiosk: 420, hedge: 700, rail: 420 };
-    for (const k in far) if (furn[k] && furn[k].length) { addInstanced(furnGeo(k), mats.small, furn[k], far[k], k !== 'bin' && k !== 'hydrant', (m, i, f) => { if (k === 'rail') m.setMatrixAt(i, mat4(f.x, f.y, f.z, 0, f.yaw, 0, f.c[0], 1, 1)); else { put4(m, i, f, 1); if (k === 'table' || k === 'kiosk') m.setColorAt(i, _ic.setRGB(f.c[0], f.c[1], f.c[2])); } }, 80, 3); }
+    for (const k in far) if (furn[k] && furn[k].length) { addInstanced(furnGeo(k), mats.small, furn[k], far[k], k !== 'bin' && k !== 'hydrant', (m, i, f) => { if (k === 'rail') m.setMatrixAt(i, mat4(f.x, f.y, f.z, 0, f.yaw, 0, f.c[0], 1, 1)); else { put4(m, i, f, 1); if (k === 'table' || k === 'kiosk') m.setColorAt(i, _ic.setRGB(f.c[0], f.c[1], f.c[2])); } }, 80, 3, k === 'rail' || k === 'table' ? furnGeo(k, true) : null, k === 'rail' ? 95 : 60); }
     for (const k of BREAK) if (furn[k]) for (const f of furn[k]) smash.push({ x: f.x, z: f.z, r: k === 'stop' ? 1.6 : k === 'kiosk' ? 1.3 : k === 'bench' ? 0.7 : 0.35, hard: k === 'stop' || k === 'kiosk' || k === 'hydrant', hold: k === 'stop' || k === 'kiosk' ? 12 : k === 'hydrant' ? 7 : 2.5, loss: k === 'stop' || k === 'kiosk' ? 0.12 : 0.03, it: f, kind: k, h: 1.4 });
     buildSignals();
   }
@@ -900,7 +904,7 @@ const City = (() => {
     signals = []; const L3 = [[3.6, 0.10, 0.06], [3.2, 1.5, 0.10], [0.15, 3.0, 0.9]];
     for (let a = 0; a < 2; a++) for (let c = 0; c < 3; c++) {
       const lg = new GeoBuilder(false); for (const q of [[-5.3, 5.2], [-0.02, 2.4]]) lg.add(new THREE.CircleGeometry(0.13, 12), mat4(q[0], q[1] + 0.92 - c * 0.36, 0.212), [1, 1, 1]);
-      const mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(L3[c][0], L3[c][1], L3[c][2]), toneMapped: false }), mesh = new THREE.InstancedMesh(lg.build(false), mm, heads[a].length); heads[a].forEach((p, i) => put4(mesh, i, p, 1)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.userData.mat = mm; group.add(mesh); signals.push({ mesh, a, c });
+      const mm = new THREE.MeshBasicMaterial({ color: new THREE.Color(L3[c][0], L3[c][1], L3[c][2]), toneMapped: false }), mesh = new THREE.InstancedMesh(lg.build(false), mm, heads[a].length); heads[a].forEach((p, i) => put4(mesh, i, p, 1)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; mesh.userData.mat = mm; group.add(mesh); signals.push({ mesh, a, c });
     }
   }
 
@@ -933,7 +937,7 @@ const City = (() => {
     yield 0.65; buildInstances(); buildMeshes(); yield 0.85;
     /* pist ışıkları gündüz de soluk yanar; şehrin ışıkları yalnızca hava kararınca */
     dotsObj = Gfx.makeDots(dotList, 1); group.add(dotsObj); dayObj = Gfx.makeDots(dayDots, 1); group.add(dayObj); syncSky();
-    for (const it of Base.instances()) { it.mesh.updateMatrixWorld(true); it.mesh.matrixAutoUpdate = false; group.add(it.mesh); lods.push({ mesh: it.mesh, x: it.x, z: it.z, far: Math.max(it.far, 1800) }); }
+    for (const it of Base.instances()) { it.mesh.updateMatrixWorld(true); it.mesh.matrixAutoUpdate = it.mesh.matrixWorldAutoUpdate = false; group.add(it.mesh); lods.push({ mesh: it.mesh, x: it.x, z: it.z, far: Math.max(it.far, 1800) }); }
     computeHeights(0, GW - 1, 0, GH - 1); buildSmash();
     Gfx.scene.add(group); bakeAmbient(); yield 0.92;
     { const c = Gfx.camera.position; update(0); void c; for (const l of lods) l.mesh.visible = Math.hypot(l.x - c1x, l.z - c1z) < l.far; Gfx.captureCity(c1x + 0.5 * PITCH + (-HALF + Math.round((c1x + HALF) / PITCH) * PITCH - c1x) - 0.5 * PITCH, 26, c1z); }

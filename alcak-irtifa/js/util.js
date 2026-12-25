@@ -279,7 +279,8 @@ function foil(g, secs, o) {
 }
 
 /* ---------- Tuval ve doku araçları ---------- */
-function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+/* Doku tuvalleri işlemciyle çizilir: ekran kartında çizilince her yeni şekil türü oyunu 100-250 ms durduruyordu */
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { willReadFrequently: true }); return c; }
 
 function canvasTexture(canvas, srgb, repeat, aniso) {
   const t = new THREE.CanvasTexture(canvas);

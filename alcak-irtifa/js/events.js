@@ -16,6 +16,7 @@ const Events = (() => {
     timed({ id: 'zaman', name: 'ZAMANA KARŞI', form: 1, place: 'Kartal Adası', info: '3 tur, hayaletine karşı', goal: 'En iyi turunu at', pay: 1, at: [174, 188, 216], kind: 'car', path: () => Terrain.main, race: { laps: 3, n: 0, solo: true } }),
     score({ id: 'kayma', name: 'KAYMA GÖSTERİSİ', form: 1, place: 'Kartal Adası yokuşu', info: '80 saniye', goal: 'Kır, gazda kal, puanı zincirle', pay: 1, at: [15000, 8000, 3000], unit: 'puan', limit: 80, begin: driftBegin, tick: driftTick }),
     timed({ id: 'kurye', name: 'ŞEHİR KURYESİ', form: 1, place: 'Şehir trafiği', info: '8 teslimat, sonuncusu adada', goal: 'Işık sütunlarına sırayla ulaş', pay: 1, at: [125, 160, 220], begin: courierBegin, tick: courierTick }),
+    score({ id: 'kacis', name: 'KAÇIŞ', form: 1, place: 'Şehir caddeleri', info: '120 saniye, takipçilere karşı', goal: 'Yakalanma, peşindekilere kaza yaptır', pay: 1.2, at: [12000, 7000, 3000], unit: 'puan', limit: 120, begin: fleeBegin, tick: fleeTick, end: () => Chase.stop() }),
     race({ id: 'tekne', name: 'LODOS KUPASI', form: 4, place: 'Ada çevresi', info: '1 tur, 5 rakip', goal: 'Şamandıraların arasından geç', pay: 1.2, kind: 'boat', path: () => Race.seaPath(), race: { laps: 1, n: 5, lo: 0.74, hi: 0.885 } }),
     timed({ id: 'halka', name: 'HALKA SLALOMU', form: 0, place: 'Boğaz ve dağ', info: '26 halka', goal: 'Halkaların içinden uç', pay: 1.2, at: [120, 136, 170], begin: ringsBegin, tick: ringsTick }),
     timed({ id: 'savunma', name: 'HAVA SAVUNMA', form: 3, place: 'Asma köprü', info: '5 dalga', goal: 'Köprüyü sürüye karşı savun', pay: 1.3, soft: 0.4, at: [150, 210, 330], begin: () => wavesBegin(1820, 0, Math.PI / 2, Terrain.deckY(1820) + 1), tick: wavesTick, waves: [[5, 0], [7, 0], [8, 2], [10, 3], [12, 4]], kinds: ['drone', 'fighter'], unitN: 'HEDEF' }),
@@ -101,6 +102,14 @@ const Events = (() => {
     if (Math.hypot(Player.x - q.x, Player.z - q.z) < 15) { E.ring++; Sfx.gate2(); Pads.rumble(0.3, 0.3, 120); Player.fuel = Math.min(Player.tank, Player.fuel + 1.2); if (E.ring >= stops.length) finish(E.run, 'TESLİMAT TAMAM'); else Hud.banner('TESLİM EDİLDİ', E.ring + '/' + stops.length, 'good'); }
   }
 
+  /* ---------------- kaçış ---------------- */
+  function fleeBegin() { const c = crossing(14, 10); place(1, c.x + 1.8, 0.6, c.z, 0, 0); Input.hold = 'grid'; Chase.start(1, true); Chase.S.cb = onChase; for (const s of [-1, 1]) Chase.add(c.x + s * 2.4, c.z + 32, 0, 0); }
+  function fleeTick(dt) {
+    if (!dt) return; const C = Chase.S, lv = Math.min(5, 1 + Math.floor(E.run / 24)); if (lv > C.lv) { C.lv = lv; Hud.banner('TAKİP SEVİYESİ ' + lv, lv > 3 ? 'Barikat kuruyorlar' : 'Yeni takipçiler geliyor', 'warn'); Sfx.threat(); }
+    if (C.seen && Player.speed > 6) E.score += dt * (12 + 8 * lv) * (C.near < 45 ? 2 : 1);
+  }
+  function onChase(what, a) { if (!E.on || E.phase !== 'run') return; const lv = Chase.S.lv; if (what === 'bust') { finish(Math.round(E.score), 'YAKALANDIN'); return; } const p = what === 'down' ? 400 + 100 * lv : what === 'escape' ? 600 + 200 * lv : 60; E.score += p; if (what === 'down') Hud.popup(Player.x, Player.y + 3, Player.z, '+' + p, a ? 'DUVARA ÇAKTI' : 'SAF DIŞI'); }
+
   /* ---------------- halka slalomu ---------------- */
   const RW = [[1820, 62, 1050], [1745, 44, 640], [1822, 40, 260], [1820, 58, -10], [1850, 40, -420], [2010, 60, -860], [2360, 80, -1230], [2830, 95, -1395], [3330, 115, -1310], [3780, 165, -1080], [4130, 215, -720], [4330, 220, -250], [4310, 165, 230], [4090, 120, 660], [3660, 90, 1010], [3140, 100, 960], [2790, 165, 640], [2620, 215, 240], [2480, 185, -160], [2345, 100, -420], [2230, 55, -140], [2296, 40, 250], [2215, 34, 700], [1930, 36, 960], [1640, 46, 620], [1820, 60, 240]], RR = 17; let RL = null, rings = null, prev = null;
   function ringList() { if (RL) return RL; RL = RW.map(q => { const g = Terrain.top(q[0], q[2], 40); return { x: q[0], y: Math.max(q[1], g + 32), z: q[2] }; }); RL.forEach((q, i) => { const a = RL[Math.max(0, i - 1)], b = RL[Math.min(RL.length - 1, i + 1)], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz) || 1; q.nx = dx / l; q.ny = dy / l; q.nz = dz / l; }); return RL; }
@@ -144,7 +153,7 @@ const Events = (() => {
   /* Aynı yerdeki etkinlikler tek işarette toplanır; sütuna girince Enter penceredeki listeyi açar */
   function spotList() {
     if (spots) return spots; const m = Terrain.main, at = (s, d) => { Race.at(m, s, d, A); return { x: A.x, y: A.y, z: A.z }; }, L = ringList(), g = (id, p, r) => ({ ids: id, x: p.x, y: p.y, z: p.z, r: r || 9 }), c = (i, j) => { const q = crossing(i, j); return { x: q.x, y: 0, z: q.z }; };
-    const sp = Race.at(Race.seaPath(), 0, 0, {}); spots = [g(['yaris', 'buyuk', 'kural', 'zaman'], at(-20, 0)), g(['kayma'], at(5060, 0)), g(['donusum'], { x: 840, y: 0, z: 690 }), g(['kurye'], c(18, 20)), g(['tekne'], { x: sp.x, y: WATER_Y, z: sp.z }, 16), g(['halka'], { x: L[0].x, y: WATER_Y, z: L[0].z + 500 }, 40), g(['savunma'], { x: 1820, y: Terrain.deckY(1820), z: 0 }), g(['zirh', 'duello'], c(12, 12)), g(['ejder', 'kacirma'], c(12, 14)), g(['derin'], { x: 1850, y: WATER_Y, z: 640 }, 16)]; return spots;
+    const sp = Race.at(Race.seaPath(), 0, 0, {}); spots = [g(['yaris', 'buyuk', 'kural', 'zaman'], at(-20, 0)), g(['kayma'], at(5060, 0)), g(['donusum'], { x: 840, y: 0, z: 690 }), g(['kurye'], c(18, 20)), g(['kacis'], c(14, 10)), g(['tekne'], { x: sp.x, y: WATER_Y, z: sp.z }, 16), g(['halka'], { x: L[0].x, y: WATER_Y, z: L[0].z + 500 }, 40), g(['savunma'], { x: 1820, y: Terrain.deckY(1820), z: 0 }), g(['zirh', 'duello'], c(12, 12)), g(['ejder', 'kacirma'], c(12, 14)), g(['derin'], { x: 1850, y: WATER_Y, z: 640 }, 16)]; return spots;
   }
   function roam(dt) {
     if (Game.state !== 'play' || !Terrain.main) { if (cols) cols.count = 0; E.near = null; return; } roamT -= dt; const P = Player, L = spotList(); if (roamT <= 0) { roamT = 0.12; E.near = null; for (const s of L) { const d = Math.hypot(s.x - P.x, s.z - P.z), high = s.ids[0] === 'halka' ? 400 : 26; if (d < s.r + (P.form === 0 || P.form > 6 ? 60 : 7) && P.y - s.y < (P.form === 0 || P.form > 6 ? 160 : high)) E.near = s; } }

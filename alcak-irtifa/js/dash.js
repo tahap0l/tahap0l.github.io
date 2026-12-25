@@ -3,7 +3,7 @@
 
 class Dash {
   constructor(w, h) {
-    this.c = makeCanvas(w, h); this.g = this.c.getContext('2d'); this.w = w; this.h = h; this.t = -1;
+    this.c = makeCanvas(w, h); this.g = Cizim.soft(this.c); this.w = w; this.h = h; this.t = -1;
     this.tex = canvasTexture(this.c, true, false, 4); this.tex.generateMipmaps = false; this.tex.minFilter = THREE.LinearFilter;
     this.mat = new THREE.MeshBasicMaterial({ map: this.tex, toneMapped: false, color: new THREE.Color(0.75, 0.75, 0.75) });
   }

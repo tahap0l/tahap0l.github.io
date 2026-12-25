@@ -22,7 +22,7 @@ const Hud = (() => {
     'slotRocketLoad', 'slotMissileLoad', 'slotBombLoad', 'popups', 'hudVignette', 'hudHint', 'formBar', 'slotGunN', 'slotGunLoad', 'slotGunT', 'slotRocketT', 'slotMissileT', 'slotBombT', 'hudFuelT', 'hudCam', 'tRocket', 'tMissile', 'tBomb', 'tBoost', 'tUp', 'tEvent', 'btnDrift', 'tDrift', 'drBox', 'drNeedle', 'drAng', 'drRow', 'drPts', 'drMul', 'drFill'];
 
   function init() {
-    cv = $('hud'); ctx = cv.getContext('2d');
+    cv = $('hud'); ctx = Cizim.make(cv) || cv.getContext('2d');
     for (const id of IDS) el[id] = $(id);
     for (const id of ['btnDrift', 'tDrift']) { for (const t of ['mousedown', 'pointerdown', 'touchstart']) el[id].addEventListener(t, (e) => e.stopPropagation(), { passive: true }); el[id].addEventListener('click', () => { el[id].blur(); if (Game.state === 'play' && Player.form === 1) Input.press('drift'); }); }
     for (let i = 0; i < 14; i++) {
@@ -75,7 +75,7 @@ const Hud = (() => {
     if (!s) {
       const c = document.createElement('canvas');
       c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
-      const g = c.getContext('2d');
+      const g = Cizim.soft(c);
       g.setTransform(dpr, 0, 0, dpr, c.width / 2, c.height / 2);      // (0,0) resmin ortası
       g.lineCap = 'butt'; g.lineJoin = 'miter';
       paint(g);
@@ -153,6 +153,7 @@ const Hud = (() => {
     o.s = s; o.x = x; o.y = y; o.c = color; o.f = font; o.a = ctx.globalAlpha; o.l = al || 'center';
   }
   function flushText() {
+    if (ctx.gl) { for (let i = 0; i < nt; i++) { const o = texts[i]; ctx.text(o.s, o.x, o.y, o.c, o.f, o.l, o.a, dpr); } nt = 0; ctx.end(); return; }
     ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)';
     let font = '', col = '', al = 'center';
@@ -559,7 +560,7 @@ const Hud = (() => {
 
     if (h3) { const tc = Input.touch || small, R = tc ? 50 : H < 640 ? 68 : 90, rc = !!(Events.race && !Race.R.plain); if (tc) Hud3D.radar(W - R * 1.26 - 8, 92 + R, R, rc); else Hud3D.radar(R * 1.26 + 18, H - 90 - R * 0.92, R, rc); if (!Events.on) Hud3D.score(shownScore); }
     else if (Events.race && !Race.R.plain) { const s = small || Input.touch ? 92 : 150; if (Input.touch) Race.map(HK, W - 14 - s / 2, 96 + s / 2, s); else Race.map(HK, 16 + s / 2, H - 92 - s / 2, s); } else radar(small);
-    Events.hud(HK, small);
+    Events.hud(HK, small); Chase.hud(HK, small);
     if (h3) Hud3D.end(dt); tx3 = false;
     flushText();
   }
@@ -614,7 +615,7 @@ const Hud = (() => {
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
       if (!e.alive || e.K.air || e.kind === 'pod') continue;
-      if (put(e.x, e.z, false)) ctx.fillRect(SX - 1.6, SY - 1.6, 3.2, 3.2);
+      if (put(e.x, e.z, e.kind === 'takip')) { if (e.kind === 'takip') { ctx.fillStyle = COL.red; ctx.fillRect(SX - 2.4, SY - 2.4, 4.8, 4.8); ctx.fillStyle = COL.orange; } else ctx.fillRect(SX - 1.6, SY - 1.6, 3.2, 3.2); }
     }
     ctx.fillStyle = COL.red;
     for (const b of World.hqs) if (b.alive && put(b.cx, b.cz, false)) frameRects(SX, SY, 3.5, 1.4, 0);
@@ -667,7 +668,7 @@ const Hud = (() => {
   function visible(on, keep) {
     show('flightUi', on); if (on) { document.body.classList.toggle('h3', Hud3D.on); pics(); } else Hud3D.off();
     if (!on && !keep) reset();
-    if (!on && ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
+    if (!on && ctx) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); if (ctx.gl) ctx.end(); }
   }
 
   return { init, resize, frame, popup, banner, hitMark, hint, lift, reset, visible, formChange, camName, HK };

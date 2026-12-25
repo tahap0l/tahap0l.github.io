@@ -37,12 +37,12 @@ Caddede arabayla başlıyorsun. Rampadan uçup ışıklı kapıdan geçince arab
 
 ### Öteki etkinlikler
 
-Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listeden seç. Toplam on beş etkinliğin her birinde bronz, gümüş ve altın madalya var.
+Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listeden seç. Toplam on altı etkinliğin her birinde bronz, gümüş ve altın madalya var.
 
 - **Kartal Adası:** 7,5 km'lik dağ yolunda Ada Yarışı, 12 arabalık Büyük Ödül, silahlı Kuralsız Yarış, kendi hayaletine karşı Zamana Karşı, Kayma Gösterisi
 - **Deniz:** ada çevresinde tekne yarışı Lodos Kupası, denizaltıyla Derin Pusu
 - **Hava:** 26 halkalı uçuş parkuru, Ejder Avı
-- **Şehir:** Şehir Kuryesi, Zırhlı Meydan, UFO ile Kaçırma, Çelik Dev'e karşı Devlerin Düellosu
+- **Şehir:** Şehir Kuryesi, takipçilere karşı Kaçış, Zırhlı Meydan, UFO ile Kaçırma, Çelik Dev'e karşı Devlerin Düellosu
 - **Köprü:** uçaksavarla Hava Savunma
 
 | | |
@@ -52,6 +52,16 @@ Haritadaki sarı ışık sütunlarına girip Enter'a bas ya da hangardaki listed
 | ![Kartal Köprüsü](gorseller/kopru.jpg) | ![Köprüde hava savunma](gorseller/savunma.jpg) |
 | ![Ejder](gorseller/ejder.jpg) | ![Kokpit](gorseller/kokpit.jpg) |
 | ![Denizaltı](gorseller/derin.jpg) | ![Tekne yarışı](gorseller/tekne.jpg) |
+
+## Takip
+
+Şehirde arabayla olay çıkarırsan sürücüsüz takip araçları peşine düşer. Caddelerden önünü keser, yanından sıkıştırır, ileride barikat kurarlar. Tehdit büyüdükçe sayıları artar.
+
+- **İzini kaybettir:** her takipçinin gördüğü yer yola ışık olarak düşer ve binalarda kesilir. Bir köşeyi dönüp ışıkların dışında kalırsan aramayı bırakırlar.
+- **Kılık değiştir:** kimse görmezken başka bir makineye dönüşürsen seni tanımazlar. Gözlerinin önünde dönüşürsen kovalamaya devam ederler.
+- **Kaza yaptır:** takipçiler de duvara ve trafiğe çarpar. Tankla üstlerinden geçebilirsin.
+
+![Takip araçları ve görüş alanları](gorseller/takip.jpg)
 
 ## Yıkım ve bulutlar
 
@@ -113,6 +123,8 @@ Kaymak istersen **X**'e bas ya da ekrandaki **Drift modu** düğmesini aç (G29'
 ## Direksiyon, oyun kolu, telefon
 
 - Direksiyon seti ve pedallar takınca tanınır. Logitech G29 ve G920 için hazır tuş düzeni var; başka bir set için ya da düzen uymazsa **Direksiyon ve kol** penceresindeki tanıtma sihirbazı kullanılır. Kuvvet geri beslemesi Chrome ve Edge'de, cihaza izin verildiğinde devreye girer.
+- Oyun kolu desteklenir, titreşim dahil.
+- Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner.
 
 ### Geri tepme (FFB) ayarları
 
@@ -136,8 +148,6 @@ Kaymak istersen **X**'e bas ya da ekrandaki **Drift modu** düğmesini aç (G29'
 | Tam kırmada sertleş | Oyundaki direksiyon sonuna gelince direnç gösterir |
 
 Kuvvet yalnızca direksiyonla sürerken gelir; duraklatınca, pencere değişince ya da klavyeye geçince kesilir. Kuvvet hiç gelmiyorsa aynı anda açık olan başka bir oyunu ya da G HUB'ı kapatıp yeniden bağla. Bu bölüm henüz gerçek bir direksiyonla denenmedi.
-- Oyun kolu desteklenir, titreşim dahil.
-- Telefon ve tablette dokunmatik düğmeler çıkar, kullandığın makineye göre değişir. Boş yerde parmağını kaydırınca kamera ve nişan döner.
 
 ## Hız ayarı
 

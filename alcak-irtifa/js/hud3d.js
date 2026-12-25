@@ -176,7 +176,7 @@ const Hud3D = (() => {
     cubes.count = dias.count = stalks.count = 0;
     if (race) { for (const c of Race.R.cars) { _c.set(c.hex); _c.setRGB(Math.pow(_c.r, 0.4545), Math.pow(_c.g, 0.4545), Math.pow(_c.b, 0.4545)); pin(c.x, 0, c.z, 0.085, _c, 0, true); } }
     else {
-      const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
+      const E = World.ents; for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.alive || e.kind === 'pod') continue; if (e.K.air) pin(e.x, e.y, e.z, e.kind === 'boss' ? 0.11 : e.kind === 'balloon' ? 0.045 : 0.06, RED, 1, e.kind === 'boss', true); else if (e.kind === 'takip') pin(e.x, 0, e.z, 0.075, RED, 0, true, true); else pin(e.x, Math.max(0, e.y), e.z, 0.04, ORA, 0, false); }
       if (!loc(BASE.x, 2230, false) && loc(BASE.x, (BASE.z0 + BASE.z1) / 2, true)) put(cubes, LX, 0.05, LZ, 0.08, 0.08, 0.08, SKY); const m = World.S && World.S.mission; if (m && m.marks) for (const t of m.marks) if (t.alive) pin(t.x, t.y + (t.K ? t.K.h * 0.5 : 0), t.z, 0.085, YEL, 1, true, true); for (const q of Events.dots()) pin(q.x, 0, q.z, 0.05, GRN, 1, false);
     }
     if (race) { loc(P.x, P.z, true); me.position.set(LX, 0.09 + alt(P.y), LZ); me.rotation.set(0, Math.atan2(-P.fx, -P.fz) - Math.atan2(-FX, -FZ), 0); me.scale.setScalar(0.12); cone.visible = false; }
@@ -359,7 +359,10 @@ const Hud3D = (() => {
   let kicked = false;
   /* Göstergelerin malzemeleri de uçuşa geçmeden derlensin */
   function kick() { kicked = true; if (!built || bad) return; const r = Gfx.renderer, ms = Gfx.q.msaa; if (!ms) { Gfx.kick(scene, Gfx.camera, null); return; } const t = new THREE.WebGLRenderTarget(4, 4, { samples: 2, depthBuffer: true }); Gfx.kick(scene, Gfx.camera, t); t.dispose(); void r; }
+  /* Göstergelerin tamamı bir kez: dry yalnız derletir, prime gerçekten çizer */
+  function dry() { if (!built || bad || !Save.opt.hud3) return; const v = vis; vis = true; try { render(); } finally { vis = v; } }
+  function prime() { if (!built || bad || !Save.opt.hud3) return; const L = []; scene.traverse(o => { if (!o.visible) { L.push(o); o.visible = true; } if (o.isInstancedMesh && !o.count) { L.push([o, 0]); o.count = 1; } const g = o.geometry; if (g && g.isInstancedBufferGeometry && !g.instanceCount) { L.push([g, 1]); g.instanceCount = 1; } }); const v = vis; vis = true; try { render(); } catch (e) { console.error(e); } vis = v; for (const o of L) if (Array.isArray(o)) { if (o[1]) o[0].instanceCount = 0; else o[0].count = 0; } else o.visible = false; reset(); }
   function warm() { if (bad || !Save.opt.hud3) return; init(); if (!rad) { buildRadar(); rad.visible = false; return; } cityRow(); mapFill(5); if (wi < WARM.length) { const c = WARM[wi++]; half(c, 0.3, 0.025); half(c, 0.36, 0.022, 'N'); half(c, 0.3, 0.02, 'N'); if (c <= '9') half(c, 0.28, 0.02, 'N'); } else if (!kicked) kick(); }
 
-  return { text, plate, lamps, board, mk, award, ceremony, init, begin, end, render, reset, off, warm, banner, bannerOff, popup, box, gem, arrow, lock, bomb, dial, score, compass, radar, B, pops, get on() { return !bad && Save.opt.hud3 !== false; }, get scene() { return scene; }, textGeo, glyphMat, solid, mesh };
+  return { text, plate, lamps, board, mk, award, ceremony, init, begin, end, render, reset, off, warm, dry, prime, banner, bannerOff, popup, box, gem, arrow, lock, bomb, dial, score, compass, radar, B, pops, get on() { return !bad && Save.opt.hud3 !== false; }, get scene() { return scene; }, textGeo, glyphMat, solid, mesh };
 })();

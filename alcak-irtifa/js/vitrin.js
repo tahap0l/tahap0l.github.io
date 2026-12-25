@@ -98,9 +98,12 @@ const Vitrin = (() => {
     /* Boş zamanda sırayla çekilir: her karede en çok bir makine */
     function tick(dt) {
       if (Game.state !== 'menu' || Sky.busy || Forms.morph.t < Forms.morph.dur) return; const n = Sky.st.night > 0.5 ? 1 : 0; if (n !== night) { night = n; for (const k in done) delete done[k]; } wait -= dt; if (wait > 0) return;
-      const L = Forms.LIST; for (let i = 0; i < L.length; i++) { if (done[i] || (i && !L[i].impl)) continue; done[i] = true; wait = 0.12; if (i && i !== Garage.shown) { const F = Forms.get(i); if (!box[i]) { const back = keep(); F.enter({ x: 0, y: 40, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, from: 0 }); if (F.pose) F.pose(Gfx.time, 0.016); back(); } } if (!draw(i, Y0)) { done[i] = false; return; } const b = $('mk-' + i); if (b) dress(b, i); fill(document); return; }
+      const L = Forms.LIST; for (let i = 0; i < L.length; i++) { if (done[i] || (i && !L[i].impl)) continue; wait = 0.12; if (shoot(i)) fill(document); return; }
       if (hot >= 0 && done[hot] && !reduce) { ang += dt * 1.5; draw(hot, Y0 + ang); }
     }
+    function shoot(i) { done[i] = true; if (i && i !== Garage.shown) { const F = Forms.get(i); if (!box[i]) { const back = keep(); F.enter({ x: 0, y: 40, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, from: 0 }); if (F.pose) F.pose(Gfx.time, 0.016); back(); } } if (!draw(i, Y0)) return (done[i] = false); const b = $('mk-' + i); if (b) dress(b, i); return true; }
+    /* Kalkıştan önce eksik kalan resimler (yükleme ekranının arkasında) */
+    function all() { const L = Forms.LIST; let n = 0; night = Sky.st.night > 0.5 ? 1 : 0; for (let i = 0; i < L.length; i++) if (!done[i] && (!i || L[i].impl)) { try { if (shoot(i)) n++; } catch (e) { console.error(e); } } if (n) fill(document); }
     /* Bir makineyi resim için kurmak oyuncunun yerini değiştirmesin */
     function keep() { const P = Player, o = {}, v = {}; for (const k of Object.keys(P)) { const d = Object.getOwnPropertyDescriptor(P, k); if (!('value' in d)) continue; if (d.value && d.value.isVector3) v[k] = d.value.clone(); else o[k] = d.value; } return () => { Object.assign(P, o); for (const k in v) P[k].copy(v[k]); }; }
     function dress(b, i) { if (!done[i] || b.querySelector('canvas')) return; const s = b.querySelector('svg'); if (s) s.replaceWith(canvas(i)); b.classList.add('has3d'); }
@@ -109,7 +112,7 @@ const Vitrin = (() => {
     function photo(i) { if (!done[i]) return null; const c = makeCanvas(118, 52); c.getContext('2d').drawImage(canvas(i), 0, 0, 118, 52); return c; }
     /* Düz simgelerin yerine çekilen resimleri koyar */
     function fill(root) { for (const s of root.querySelectorAll('svg[data-pic]')) { const c = photo(+s.dataset.pic); if (!c) continue; s.replaceWith(c); const b = c.closest('.ev, .tab'); if (b) b.classList.add('pic'); } }
-    return { tick, dress, hover, photo, fill };
+    return { tick, dress, hover, photo, fill, all };
   })();
 
   /* ---------------- levhalar ve fare ---------------- */
@@ -123,5 +126,5 @@ const Vitrin = (() => {
       h.addEventListener('wheel', e => { if (e.target !== h && !e.target.classList.contains('hg-mid')) return; O.zoom = clamp(O.zoom * Math.exp(clamp(e.deltaY, -200, 200) * 0.0012), 0.55, 1.7); O.idle = 0; }, { passive: true }); }
     $('mkList').addEventListener('pointerover', e => { const b = e.target.closest('.mk'); Thumbs.hover(b ? Number(b.dataset.i) : -1); }); $('mkList').addEventListener('pointerleave', () => Thumbs.hover(-1));
   }
-  return { init, cam, off, tilt, O, dress: Thumbs.dress, photo: Thumbs.photo, fill: Thumbs.fill, get wide() { return wide; }, get sign() { return sign; } };
+  return { init, cam, off, tilt, O, dress: Thumbs.dress, photo: Thumbs.photo, fill: Thumbs.fill, photos: Thumbs.all, get wide() { return wide; }, get sign() { return sign; } };
 })();

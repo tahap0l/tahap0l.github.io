@@ -71,7 +71,7 @@ const Save = (() => {
           if (typeof SKY[o.time] === 'object') opt.time = o.time; if (['clear', 'cloud', 'rain', 'storm', 'fog'].includes(o.weather)) opt.weather = o.weather; nr('start', 0, 9); opt.start = Math.floor(opt.start);
           opt.rumble = o.rumble !== false; opt.hud3 = o.hud3 !== false; opt.drift = o.drift === true; opt.ffb = !!o.ffb; opt.seenForms = !!o.seenForms;
           opt.ff = Ffb.clean(o.ff || (typeof o.ffbGain === 'number' ? { gain: o.ffbGain * 75 } : null));      // eski tek kaydırıcılı güç ayarı yeni düzene taşınır
-          { const p = o.perf; if (p && typeof p === 'object' && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
+          { const p = o.perf; if (p && typeof p === 'object' && p.v === 3 && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { v: 3, g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
           if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;
         }
       }

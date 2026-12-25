@@ -84,9 +84,10 @@ const Car = (() => {
     /* ağaç, direk, bank… */
     const sp = Math.hypot(v.x, v.z); for (const z of [-1.7, 1.5]) { a.set(0, 0, z).applyQuaternion(q).add(p); City.smashNear(a.x, a.z, 0.92, (o) => { if (o.dead || Math.abs(a.y - (o.it.y || 0)) > 3.2) return; if (sp > (o.hold || 5)) { City.breakIt(o, v.x, v.z); v.multiplyScalar(1 - (o.loss || 0.08)); if (o.hold > 8) { Player.damage(sp * 0.35, a.x, a.y, a.z); Player.shake(0.7); } Sfx.thud(0.4); Pads.rumble(0.7, 0.5, 120); Ffb.hit(o.hold > 8 ? 0.8 : 0.35, (a.x - o.x) * Rt.x + (a.z - o.z) * Rt.z); } else if (o.hard) { const dx = a.x - o.x, dz = a.z - o.z, l = Math.hypot(dx, dz) || 1; impulse(dx / l, 0, dz / l, o.x, a.y, o.z, 0.92 + o.r - l, 0.2, 0.1); } }); }
     /* hedefler ve trafik */
-    const en = World.playerHit(p.x, p.y + 0.4, p.z, 1.6); if (en && !en.K.air) { const dx = p.x - en.x, dz = p.z - en.z, l = Math.hypot(dx, dz) || 1, vi = impulse(dx / l, 0, dz / l, p.x - dx / l * 1.6, p.y, p.z - dz / l * 1.6, 0.25, 0.2, 0.2); if (vi > 3) { World.hurt(en, vi * vi * 0.35 + 8); Player.damage(Math.max(0, vi - 9) * 0.8, en.x, p.y, en.z); Player.shake(0.6); Sfx.thud(0.8); } }
+    const en = World.playerHit(p.x, p.y + 0.4, p.z, 1.6, 'takip'); if (en && !en.K.air) { const dx = p.x - en.x, dz = p.z - en.z, l = Math.hypot(dx, dz) || 1, vi = impulse(dx / l, 0, dz / l, p.x - dx / l * 1.6, p.y, p.z - dz / l * 1.6, 0.25, 0.2, 0.2); if (vi > 3) { World.hurt(en, vi * vi * 0.35 + 8); Player.damage(Math.max(0, vi - 9) * 0.8, en.x, p.y, en.z); Player.shake(0.6); Sfx.thud(0.8); } }
     if (typeof Traffic !== 'undefined') Traffic.bump(p.x, p.y, p.z, -F.x, -F.z, 1.0, 2.25, v, M, (nx, nz, px, pz, d, ux, uz, sh) => impulse(nx, 0, nz, px, p.y, pz, d, 0.25, 0.25, ux, uz, sh));
     Race.bump(p.x, p.y, p.z, Math.atan2(-F.x, -F.z), 0.98, 2.3, M, (nx, nz, px, pz, d, ux, uz, sh) => impulse(nx, 0, nz, px, p.y, pz, d, 0.2, 0.2, ux, uz, sh));
+    Chase.bump(p.x, p.y, p.z, Math.atan2(-F.x, -F.z), 0.98, 2.3, M, (nx, nz, px, pz, d, ux, uz, sh) => impulse(nx, 0, nz, px, p.y, pz, d, 0.2, 0.2, ux, uz, sh));
   }
 
   function step(dt) {

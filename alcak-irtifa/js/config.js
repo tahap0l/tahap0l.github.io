@@ -93,6 +93,7 @@ const KINDS = {
   tank:    { name: 'Yakıt tankı',     hp: 80,   pts: 200,  r: 8.5, h: 9 },
   truck:   { name: 'İkmal aracı',     hp: 30,   pts: 80,   r: 4.5, h: 2 },
   armor:   { name: 'Zırhlı araç',     hp: 190,  pts: 280,  r: 3.4, h: 1.8 },
+  takip:   { name: 'Takipçi',         hp: 90,   pts: 220,  r: 1.9, h: 1.0 },
   gunboat: { name: 'Hücumbot',        hp: 170,  pts: 260,  r: 5.0, h: 3, sea: true },
   colossus:{ name: 'Çelik Dev',       hp: 5200, pts: 6000, r: 15,  h: 58 },
   boss:    { name: 'Zeplin',          hp: 2600, pts: 4000, r: 19,  h: 0,  air: true },

@@ -76,7 +76,7 @@ const Tracked = (() => {
       if (o.pose) o.pose(time, dt, api, S); if (cab.visible) { dash[0].map(time, '#ffc914'); if (dash[1].due(time + 0.03, 12)) o.screen(dash[1], S); }
     }
     function cam(dt) {
-      const P = Player, z = Input.pad ? Input.held('missile2') : false; void z; S.zoomK = damp(S.zoomK, P.cam === 2 ? 1 : 0, 9, dt); const c = Gfx.camera;
+      const P = Player, z = Input.pad ? Input.held('missile2') : false; void z; S.zoomK = damp(S.zoomK, P.cam === 2 ? 1 : 0, 9, dt); const c = Gfx.camera; if (api.dish) api.dish.visible = P.cam !== 2;
       if (P.cam === 2) { gun.updateWorldMatrix(true, false); _v.set(o.sight[0], o.sight[1], o.sight[2]).applyMatrix4(gun.matrixWorld); c.position.copy(_v); c.up.set(0, 1, 0); const r = Forms.rig, cp = Math.cos(r.pitch); c.lookAt(_v.x - Math.sin(r.yaw) * cp * 60, _v.y - Math.sin(r.pitch) * 60, _v.z - Math.cos(r.yaw) * cp * 60); Forms.rig.fov(dt, 30); return; }
       Forms.rig.place(dt, pos.x, pos.y + o.camY, pos.z, o.camD, 0, 80); Forms.rig.fov(dt, 60 + (P.boosting ? 5 : 0));
     }

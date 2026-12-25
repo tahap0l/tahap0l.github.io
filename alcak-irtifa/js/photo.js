@@ -21,7 +21,7 @@ const Photo = (() => {
     Player.visuals(Gfx.time, 0.0001); e.setFromQuaternion(c.quaternion); S.yaw = e.y; S.pitch = e.x; S.roll = e.z; S.fov = c.fov; S.vx = S.vy = S.vz = 0; S.auto = true; S.on = true; Gfx.fx.blur = 0; Events.beams(false);
     for (const k in keys) keys[k] = false; $('photo').hidden = false; $('photo').classList.remove('bare'); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); label(); say(Input.touch ? 'Parmağınla sürükle, beğendiğin anda Çek düğmesine bas' : 'Kamera serbest. Beğendiğin anda Boşluk tuşuna bas');
   }
-  function leave() { S.on = false; Events.beams(true); $('photo').hidden = true; $('gl').style.filter = ''; Gfx.fx.dof = 0; Gfx.camera.up.set(0, 1, 0); Player.cam = S.cam || 0; }
+  function leave() { S.on = false; Events.beams(true); $('photo').hidden = true; $('gl').style.filter = ''; Gfx.fx.dof = 0; Gfx.fx.fine = false; Gfx.camera.up.set(0, 1, 0); Player.cam = S.cam || 0; }
 
   function tick(dt) {
     const c = Gfx.camera, k = (a, b) => (keys[a] || keys[b] ? 1 : 0), p = Pads.S.on && Pads.S.kind !== 'wheel' ? Pads.S : null, sp = (keys.ShiftLeft || keys.ShiftRight ? 90 : keys.AltLeft || keys.ControlLeft ? 2 : 14);
@@ -32,7 +32,7 @@ const Photo = (() => {
     let x = c.position.x + S.vx * dt, y = c.position.y + S.vy * dt, z = c.position.z + S.vz * dt; const dx = x - Player.x, dz = z - Player.z, d = Math.hypot(dx, dz), R = 1400; if (d > R) { x = Player.x + dx / d * R; z = Player.z + dz / d * R; }
     const wet = !City.isLand(x, z), lo = wet ? (Player.y < WATER_Y - 1 ? WATER_Y - 24 : WATER_Y + 0.35) : City.floorAt(x, z, Math.max(y, 0.5)) + 0.28; y = clamp(y, lo, 1500);
     c.position.set(x, y, z); e.set(S.pitch, S.yaw, S.roll); c.quaternion.setFromEuler(e); if (Math.abs(c.fov - S.fov) > 0.02) { c.fov = damp(c.fov, S.fov, 12, dt); c.updateProjectionMatrix(); } c.updateMatrixWorld();
-    if (S.auto) { v.set(Player.x, Player.y, Player.z).sub(c.position); c.getWorldDirection(_d); S.focus = Math.max(1, v.dot(_d)); } Gfx.fx.dof = S.blur; Gfx.fx.focus = damp(Gfx.fx.focus, S.focus, 9, dt);
+    if (S.auto) { v.set(Player.x, Player.y, Player.z).sub(c.position); c.getWorldDirection(_d); S.focus = Math.max(1, v.dot(_d)); } Gfx.fx.dof = S.blur; Gfx.fx.fine = true; Gfx.fx.focus = damp(Gfx.fx.focus, S.focus, 9, dt);
   }
   const _d = new THREE.Vector3();
 

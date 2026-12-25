@@ -19,7 +19,7 @@ const Panels = (() => {
   const ALL = [[['1', '…', '9', '0'], 'Makine değiştir (her an, havada bile)'], [['Tab'], 'Harita: etkinlik başlat, istediğin yere git'], [['O'], 'Fotoğraf modu'], [['V'], 'Sonraki makine'], [['C'], 'Kamera: dış, iç, yakın'], [['T'], 'Saati değiştir'], [['N'], 'Havayı değiştir'], [['H'], 'Korna'], [['L'], 'Farlar'], [['G'], 'Üsse dön, otomatik iniş'], [['P', 'Esc'], 'Duraklat'], [['Y'], 'Müziği değiştir'], [['M'], 'Ses']];
   const TIPS = {
     jet: ['İnmek için piste hizalan ve alçal: iniş takımı kendiliğinden açılır. Vazgeçmek için Shift.', '70 metrenin altında, şehrin içinde uçarken her vuruş ×1,5 puan getirir.'],
-    car: ['Suya sürersen araba hücumbota dönüşür, rıhtıma çıkınca yeniden araba olur.', 'Drift modunda kırıp gazda kal: açıyı bozmadan kaydıkça puan çarpanı büyür, çarparsan zincir kopar.', 'Uzun uçuş ve trafikteki arabaları patlatmak da puan kazandırır.'],
+    car: ['Suya sürersen araba hücumbota dönüşür, rıhtıma çıkınca yeniden araba olur.', 'Drift modunda kırıp gazda kal: açıyı bozmadan kaydıkça puan çarpanı büyür, çarparsan zincir kopar.', 'Uzun uçuş ve trafikteki arabaları patlatmak da puan kazandırır.', 'Peşine takipçi düşerse köşeyi dönüp ışıklarından çık ya da kimse görmezken başka bir makineye dönüş.'],
     tank: ['Park etmiş arabaların üstünden geçebilirsin.', 'Çelik Dev’in göğsündeki fırın açıkken vuruşlar iki kat hasar verir.'],
     flak: ['Dron sürüsüne karşı en etkili makine: patlayan mermiler tek tek nişan istemez.'],
     boat: ['Hücumbotları torpidoyla tek atışta batırabilirsin.'], sub: ['Su altındayken düşman ateşi sana ulaşamaz.'],

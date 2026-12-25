@@ -4,11 +4,11 @@
 
 const Scatter = (() => {
   const fields = [], shadows = [], P = new Float32Array(24), _pm = new THREE.Matrix4(), _f = new THREE.Vector3();
-  let force = true, cx = 1e9, cy = 0, cz = 0, fx = 0, fy = 0, fz = 0, cf = 0, root = null, hi = 1;
+  let force = true, cx = 1e9, cy = 0, cz = 0, fx = 0, fy = 0, fz = 0, cf = 0, root = null, hi = 1, job = -1, up = 0;
 
   function inst(geo, mat, cap, col) {
     const m = new THREE.InstancedMesh(geo, mat, Math.max(1, cap)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (col) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, cap) * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
-    m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = true; if (root) root.add(m); return m;
+    m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.castShadow = false; m.receiveShadow = true; if (root) root.add(m); return m;
   }
 
   class Field {
@@ -41,22 +41,30 @@ const Scatter = (() => {
     mesh.count = k; if (!k) return; const u = (at, s) => { at.clearUpdateRanges(); at.addUpdateRange(0, k * s); at.needsUpdate = true; }; u(mesh.instanceMatrix, 16); if (mesh.instanceColor) u(mesh.instanceColor, 3);
   }
 
-  /* Kamera belirgin biçimde yer ya da yön değiştirince görünen hücreleri yeniden topla. hepsi: yön gözetmeden (küp çekimi) */
+  /* Kamera belirgin biçimde yer ya da yön değiştirince görünen hücreleri yeniden topla. Olağan harekette iş birkaç kareye bölünür (tek karede yapmak takılma
+     olarak görünür); kamera sıçrayınca hepsi bir kerede yapılır. all: yön gözetmeden (küp çekimi) */
   function update(cam, all) {
-    const p = cam.position; _f.set(0, 0, -1).applyQuaternion(cam.quaternion); const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz;
-    if (!all && !force && dx * dx + dy * dy + dz * dz < 25 && _f.x * fx + _f.y * fy + _f.z * fz > 0.9991 && Math.abs(cam.fov - cf) < 2) return;
+    const p = cam.position; _f.set(0, 0, -1).applyQuaternion(cam.quaternion); const dx = p.x - cx, dy = p.y - cy, dz = p.z - cz, mv = dx * dx + dy * dy + dz * dz, tu = _f.x * fx + _f.y * fy + _f.z * fz, dv = Math.abs(cam.fov - cf), jump = all || force || mv > 900 || tu < 0.985 || dv > 8;
+    if (!jump) { if (job >= 0) { slice(false); return; } if (mv < 9 && tu > 0.9996 && dv < 1.5) return; }
     cx = p.x; cy = p.y; cz = p.z; fx = _f.x; fy = _f.y; fz = _f.z; cf = cam.fov; force = !!all; cam.updateMatrixWorld(); _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const e = _pm.elements;
     for (let i = 0; i < 4; i++) { const s = i & 1 ? 1 : -1, r = i >> 1, a = e[3] + s * e[r], b = e[7] + s * e[4 + r], c = e[11] + s * e[8 + r], d = e[15] + s * e[12 + r], l = Math.hypot(a, b, c) || 1; P[i * 4] = a / l; P[i * 4 + 1] = b / l; P[i * 4 + 2] = c / l; P[i * 4 + 3] = d / l; }
-    const gy = cx > 1500 && typeof Terrain !== 'undefined' && Terrain.main ? Math.max(0, Terrain.ground(cx, cz)) : 0, hy = cy - gy, up = hy > 80 ? (hy - 80) * (hy - 80) : 0;
-    for (const f of fields) {
+    const gy = cx > 1500 && typeof Terrain !== 'undefined' && Terrain.main ? Math.max(0, Terrain.ground(cx, cz)) : 0, hy = cy - gy; up = hy > 80 ? (hy - 80) * (hy - 80) : 0;
+    job = 0; if (jump) while (job >= 0) slice(all); else slice(false);
+  }
+  /* Sıradaki türleri işler: her seferinde bütün hücrelerin yaklaşık beşte biri */
+  function slice(all) {
+    let left = 1e9; if (!all) { let n = 0; for (const f of fields) n += f.nc + 6; left = n / 5; }
+    for (; job < fields.length && left > 0; job++) {
+      const f = fields[job]; left -= f.nc + 6;
       const V = f.views, nv = V.length; for (let v = 0; v < nv; v++) { const w = V[v], a = w.near * hi, b = w.far * (w.fixed ? Math.min(1, 0.45 + hi * 0.55) : hi); w.k = 0; w.n2 = a * a; w.f2 = b * b; } const { X, Y, Z, R, nc } = f, hh = f.h * 0.5;
       for (let c = 0; c < nc; c++) {
         const ax = X[c] - cx, az = Z[c] - cz, d2 = ax * ax + az * az + up; let v = 0; while (v < nv && !(d2 >= V[v].n2 && d2 < V[v].f2)) v++; if (v === nv) continue;
-        if (!all) { const y = Y[c] + hh, m = -(R[c] + 6 + Math.sqrt(d2) * 0.05); let out = false; for (let i = 0; i < 16; i += 4) if (P[i] * X[c] + P[i + 1] * y + P[i + 2] * Z[c] + P[i + 3] < m) { out = true; break; } if (out) continue; }
+        if (!all) { const y = Y[c] + hh, m = -(R[c] + 9 + Math.sqrt(d2) * 0.085); let out = false; for (let i = 0; i < 16; i += 4) if (P[i] * X[c] + P[i + 1] * y + P[i + 2] * Z[c] + P[i + 3] < m) { out = true; break; } if (out) continue; }
         V[v].k = copy(f, c, V[v].mesh, V[v].k);
       }
       for (let v = 0; v < nv; v++) { done(V[v].mesh, V[v].k); V[v].mesh.visible = V[v].k > 0; }
     }
+    if (job >= fields.length) job = -1;
   }
   /* Gölge haritası çizilmeden hemen önce: güneş penceresine düşen hücreler. uzak: geniş harita */
   function shadowPass(far, x, z, half, slope) {
@@ -72,6 +80,6 @@ const Scatter = (() => {
   function shadowEnd() { for (const s of shadows) { s.mesh.visible = false; if (s.far) s.far.visible = false; } }
   /* Araç çevresi küpü: kameranın gördüğü yerine aracın yakınındaki örnekler çizilir */
   function around(on) { for (const f of fields) { for (const v of f.views) v.mesh.visible = !on && v.mesh.count > 0; if (f.sh) f.sh.mesh.visible = on && f.sh.mesh.count > 0; } }
-  function reset(group) { fields.length = 0; shadows.length = 0; force = true; root = group; cx = 1e9; }
+  function reset(group) { job = -1; fields.length = 0; shadows.length = 0; force = true; root = group; cx = 1e9; }
   return { Field, update, shadowPass, shadowEnd, around, reset, get hi() { return hi; }, set hi(v) { hi = v; force = true; }, get fields() { return fields; }, get force() { return force; }, set force(v) { force = v; } };
 })();

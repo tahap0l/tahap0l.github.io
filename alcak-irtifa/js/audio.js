@@ -200,6 +200,8 @@ const Sfx = (() => {
       burst({ dur: 0.3, f0: 1900, f1: 800, type: 'bandpass', q: 5, gain: 0.18, attack: 0.01, delay: 0.16 });
       tone({ f0: 70, f1: 38, dur: 0.3, type: 'sine', gain: 0.35 });
     },
+    /* takipçinin tarama sesi */
+    scan(k, hot) { if (k < 0.02) return; tone({ f0: hot ? 1660 : 1120, f1: hot ? 1240 : 1060, dur: 0.09, type: 'triangle', gain: 0.05 * k, wet: 1 }); tone({ f0: hot ? 2210 : 1680, f1: hot ? 1660 : 1590, dur: 0.07, type: 'triangle', gain: 0.034 * k, delay: 0.1, wet: 1 }); },
     deny() { tone({ f0: 170, f1: 120, dur: 0.14, type: 'square', gain: 0.06 }); },
     levelUp() {
       [523, 659, 784, 1047].forEach((f, i) => tone({ f0: f, dur: 0.14, type: 'triangle', gain: 0.07, delay: i * 0.09 }));
