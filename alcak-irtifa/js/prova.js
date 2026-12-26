@@ -14,7 +14,7 @@ const Prova = (() => {
   /* Menüde beklerken küçük parçalar halinde; derleme arka planda sürer */
   function warm() {
     if (done || busy || Gfx.wall < next) return; Hud3D.warm();
-    if (step < ORDER.length) { const F = Forms.impl[ORDER[step]]; if (F && F.prep && !F.prep(6)) return; Forms.get(ORDER[step++]); next = Gfx.wall + 0.15; }      // gövdesi uzun süren makine karelere bölünerek kurulur else if (!extra) { extra = true; Polis.build(); next = Gfx.wall + 0.15; } else if (!kicked) { kick(); next = Gfx.wall + 0.3; }
+    if (step < ORDER.length) { const F = Forms.impl[ORDER[step]]; if (F && F.prep && !F.prep(6)) return; Forms.get(ORDER[step++]); next = Gfx.wall + 0.15; }      /* gövdesi uzun süren makine karelere bölünerek kurulur */ else if (!extra) { extra = true; Polis.build(); next = Gfx.wall + 0.15; } else if (!kicked) { kick(); next = Gfx.wall + 0.3; }
   }
   /* Göstergelerin renk değiştiren halleri: her biri tarayıcı için ayrı bir ilk çizimdir */
   const LOOK = { hudFuel: ['burn'], hudHull: ['low'], hudMission: ['flash'], slotGun: ['fire', 'empty'], slotRocket: ['empty'], slotMissile: ['off'], slotBomb: ['empty'], chipCombo: ['on'], chipLow: ['on'], chipCloud: ['on'], chipBase: ['on', 'bad'], hudBanner: ['on', 'warn'], btnDrift: ['on'], drBox: ['hot'] };
