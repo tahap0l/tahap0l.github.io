@@ -72,14 +72,19 @@ const Fx = (() => {
   }
 
   /* Mermi isabeti: birkaç kıvılcım + toz */
-  /* Işık okunun patlaması: mor-mavi küre, dışa fırlayan ışık iğneleri, yayılan halka */
-  function nova(x, y, z, size) {
-    const F = Gfx.fire, s = size * near(x, y, z, size), sq = Math.sqrt(s), C = [[3, 0.42, 7.5], [0.3, 1.1, 7.5], [0.35, 2.6, 6.5]];
-    F.emit(x, y, z, 0, 0, 0, 0.12, 8 * s, 19 * s, 5, 4, 12, 1, 0, 0); F.emit(x, y, z, 0, 0, 0, 0.34, 5 * s, 16 * s, 1.9, 0.35, 5.5, 0.8, 0, 0);
+  /* Işık okunun patlaması: ışık küresi, dışa fırlayan ışık iğneleri, yayılan halka. L: okçunun ışık renkleri (Look.neon), yoksa mor-mavi */
+  const NOVA = { C: [[3, 0.42, 7.5], [0.3, 1.1, 7.5], [0.35, 2.6, 6.5]], a: [5, 4, 12], b: [1.9, 0.35, 5.5], h: 0x7d5cff };
+  function hues(L) {
+    if (!L || L === Look.neon(0)) return NOVA; if (L.V) return L.V; const [A, B, W] = L, m = A.map((v, i) => (v + B[i]) * 0.5), M = Math.max(...m);
+    return (L.V = { C: [B.map(v => v * 7.5), A.map(v => v * 7.5), m.map(v => v * 7.5)], a: W.map(v => v * 12), b: B.map(v => v * 5.5), h: new THREE.Color(m[0] / M, m[1] / M, m[2] / M).getHex() });
+  }
+  function nova(x, y, z, size, L) {
+    const F = Gfx.fire, s = size * near(x, y, z, size), sq = Math.sqrt(s), V = hues(L), C = V.C;
+    F.emit(x, y, z, 0, 0, 0, 0.12, 8 * s, 19 * s, V.a[0], V.a[1], V.a[2], 1, 0, 0); F.emit(x, y, z, 0, 0, 0, 0.34, 5 * s, 16 * s, V.b[0], V.b[1], V.b[2], 0.8, 0, 0);
     for (let i = 0, n = Math.round(9 + 8 * s); i < n; i++) { const a = rnd(0, TAU), u = rnd(-0.7, 1), k = Math.sqrt(Math.max(0, 1 - u * u)), v = rnd(8, 24) * sq, c = C[i % 3], w = rnd(0.5, 1); F.emit(x, y, z, Math.cos(a) * k * v, u * v, Math.sin(a) * k * v, rnd(0.3, 0.7), rnd(2.2, 4.4) * s, 0.4 * s, c[0] * w, c[1] * w, c[2] * w, 0.85, 3, 0); }
     for (let i = 0, n = Math.round(12 + 10 * s); i < n; i++) { const a = rnd(0, TAU), u = rnd(-0.6, 1), k = Math.sqrt(Math.max(0, 1 - u * u)), v = rnd(45, 120) * (0.7 + 0.15 * s), c = C[i % 3]; F.emit(x, y, z, Math.cos(a) * k * v, u * v, Math.sin(a) * k * v, rnd(0.25, 0.6), 0.6 + 0.2 * s, 0.08, c[0] * 2, c[1] * 2 + 1, c[2] * 1.6, 1, 1.5, -10); }
     for (let i = 0, n = Math.round(18 + 5 * s); i < n; i++) { const a = i / n * TAU, v = 32 * sq, c = C[i & 1]; F.emit(x, y, z, Math.cos(a) * v, 0, Math.sin(a) * v, 0.42, 1.5 * s, 0.25, c[0], c[1], c[2], 0.9, 1.7, 0); }
-    Gfx.flash(x, y + 1, z, 17000 * s * s * (0.3 + 0.6 * Sky.st.night), 0.28 + 0.05 * s, 0x7d5cff);
+    Gfx.flash(x, y + 1, z, 17000 * s * s * (0.3 + 0.6 * Sky.st.night), 0.28 + 0.05 * s, V.h);
   }
   function sparks(x, y, z, n, dusty) {
     const F = Gfx.fire;

@@ -12,7 +12,7 @@ const Gfx = (() => {
   let fire = null, smoke = null;
   let farX = 1e9, farZ = 0, farT = 0; let focusX = 0, focusZ = 0, focusY = 0, nearHalf = 70;
   let ambRT = null, mAmb = null, hTex = null, ambInfo = null;
-  let cityRT = null, cityReady = false, localRT = null, localCam = null, localFace = 0, localOn = false;
+  let cityRT = null, cityReady = false;
   let reflRT = null, reflCam = null, reflOn = false, reflY = WATER_Y;
   let exposureNow = 1, lumA = null, lumB = null, lumFirst = true;
   let inner = null;                                         // iç kamera sahnesi: { scene, camera, on }
@@ -257,20 +257,17 @@ const Gfx = (() => {
     }`;
 
   const allMats = new Set(), nearOnly = new Set(), proxies = new Set(), depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 0.6, polygonOffsetUnits: 2 }); let farMode = false, lite = false, mid = false, plain = false, aniso = 12;
-  /* opt: { env: gök yansıması, city: yakın çevre (şehir) yansıması, glow: köşe ışıması katsayısı, lambert: mat yüzeyler için ucuz ışıklandırma, local: aracın çevresinden canlı yansıma, key, hook(sh) } */
+  /* opt: { env: gök yansıması, city: yakın çevre (şehir) yansıması, glow: köşe ışıması katsayısı, lambert: mat yüzeyler için ucuz ışıklandırma, local: araç gövdesi, şehrin çekilmiş görüntüsünü yansıtır, key, hook(sh) } */
   function std(params, opt) {
     const o = opt || {}, lambert = !!o.lambert; if (lambert) { delete params.roughness; delete params.metalness; }
     const mat = lambert ? new THREE.MeshLambertMaterial(params) : new THREE.MeshStandardMaterial(params);
     const env = !!o.env && !lambert, glow = o.glow !== undefined, uni = glow ? { value: o.glow } : null;
     if (glow) mat.userData.glowK = uni;
-    const envU = o.local ? { value: null } : shared.uSkyEnv;
-    if (o.local) { mat.userData.envU = envU; envU.value = shared.uSkyEnv.value; locals.add(envU); }
     mat.onBeforeCompile = (sh) => {
       for (const k in shared) sh.uniforms[k] = shared[k];
       let decl = (lite ? '#define AI_LITE\n' : '') + (lite && !mid ? '' : '#define AI_SHOP\n') + DECL + (o.city ? '\n#define AI_CITYENV' : ''), f = sh.fragmentShader;
       if (env) {
-        f = f.replace('#include <lights_fragment_maps>', o.local ? ENV_CODE.replace('textureLod( uSkyEnv, sR', 'textureLod( uLocEnv, sR').replace('radiance += mix( uBounce * 0.8, sE, sO )', 'radiance += sE') : ENV_CODE);
-        if (o.local) { sh.uniforms.uLocEnv = envU; decl += '\nuniform samplerCube uLocEnv;'; }
+        f = f.replace('#include <lights_fragment_maps>', o.local ? ENV_CODE.replace('textureLod( uSkyEnv, sR', 'textureLod( uCityEnv, sR').replace('radiance += mix( uBounce * 0.8, sE, sO )', 'radiance += sE') : ENV_CODE);
       }
       f = f.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_CODE);
       if (glow) {
@@ -285,7 +282,6 @@ const Gfx = (() => {
     mat.customProgramCacheKey = () => (lite ? mid ? 'am' : 'al' : 'ai') + (lambert ? 'L' : 'S') + (env ? 'E' : '') + (o.city ? 'C' : '') + (o.local ? 'Y' : '') + (glow ? 'G' : '') + (o.key || '');
     return mat;
   }
-  const locals = new Set();
   function glowMaterial(params, k, env) { return std(params, { glow: k === undefined ? 1 : k, env: !!env }); }
 
   /* ---------------- Parçacıklar (hareket köşe gölgelendiricisinde hesaplanır) ---------------- */
@@ -799,7 +795,7 @@ const Gfx = (() => {
     renderer.getContext().flush(); const t0 = performance.now(), L = renderer.info.programs;
     for (;;) { let n = 0; for (const p of L) if (p.isReady()) n++; if (cb) cb(n, L.length); if (n >= L.length || performance.now() - t0 > 45000) return; await new Promise(r => setTimeout(r, 40)); }
   }
-  function setDry(v) { if (v === dry || (v && !canDry)) return; dry = v; if (!v) { lumFirst = true; shadowTick = 0; localFace = -6; mirN = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true; } }
+  function setDry(v) { if (v === dry || (v && !canDry)) return; dry = v; if (!v) { lumFirst = true; shadowTick = 0; mirN = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true; } }
   /* Beklenmesi gereken çizim (bir kez pişirilip saklanan görüntüler) */
   function firm(fn) { const s = soft; soft = false; try { return fn(); } finally { soft = s; } }
   /* Bir sahnedeki her şeyin, gizli duranların da, derlemesini başlatır; beklemez ve ekrana bir şey çizmez */
@@ -818,7 +814,7 @@ const Gfx = (() => {
       for (let k = 0; k < 2; k++) { shadowTick = 0; updateSun(focusX, focusZ); if (k && inner) { inner.camera.position.copy(camera.position); inner.camera.quaternion.copy(camera.quaternion); inner.camera.updateMatrixWorld(); } const on = inner && inner.on; if (inner) inner.on = k === 1; render(0); if (inner) inner.on = on; }
       renderer.getContext().flush();
     } catch (e) { console.error(e); }
-    soft = s; reflOn = ro; inner = ib; mv.warm = false; for (const o of vis) o.visible = false; for (const o of cul) o.frustumCulled = true; for (const c of cnt) c[0][c[1]] = c[2]; renderer.setRenderTarget(null); shadowTick = 0; localFace = -6; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true;
+    soft = s; reflOn = ro; inner = ib; mv.warm = false; for (const o of vis) o.visible = false; for (const o of cul) o.frustumCulled = true; for (const c of cnt) c[0][c[1]] = c[2]; renderer.setRenderTarget(null); shadowTick = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true;
   }
   function sweep() { for (const m of later) m.dispose(); later.length = 0; }
   /* Tek kullanımlık pişirme malzemesi: kuru çalışmada gerçek pişirmeye kadar saklanır ki derlemesi boşa gitmesin */
@@ -900,7 +896,6 @@ const Gfx = (() => {
     size(sun, q.near); size(sunFar, q.shadow);
     shared.uShP.value.set(q.taps, 0.0008, q.pcss, 0.02);
     if (reflRT) { reflRT.dispose(); reflRT = null; } if (!q.refl) { shared.uReflOn.value = 0; shared.uRefl.value = null; } if (!q.mir) dropMir();
-    if (!q.local) for (const u of locals) u.value = shared.uCityEnv.value;
     const lt = !q.local, md = lt && !!q.shop && !plain; if (lt !== lite || md !== mid) { lite = lt; mid = md; for (const m of allMats) m.needsUpdate = true; }
     aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy()); if (typeof City !== 'undefined' && City.group) { City.quality(); setAniso(aniso); }
     shadowTick = 0; resize(true);
@@ -993,13 +988,12 @@ const Gfx = (() => {
   function captureCity(x, y, z) {
     cap = null;
     if (!cityRT) cityRT = new THREE.WebGLCubeRenderTarget(Gfx.small ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    const c = new THREE.CubeCamera(1, 6000, cityRT), keep = shared.uCityEnv.value;
-    shared.uCityEnv.value = Sky.env; if (!q.local) for (const u of locals) u.value = Sky.env;      // yazılan küp aynı anda okunmasın
+    const c = new THREE.CubeCamera(1, 6000, cityRT);
+    shared.uCityEnv.value = Sky.env;      // yazılan küp aynı anda okunmasın
     const rf = shared.uReflOn.value; shared.uReflOn.value = 0; fire.points.visible = smoke.points.visible = false;
     c.position.set(x, y, z); updateSun(x, z); sunFar.shadow.needsUpdate = true; const vc = new THREE.PerspectiveCamera(90, 1, 1, 6000); vc.position.set(x, y, z); vc.updateMatrixWorld(); Scatter.update(vc, true); firm(() => c.update(renderer, scene));
     fire.points.visible = smoke.points.visible = true; shared.uReflOn.value = rf; shared.uCityEnv.value = cityRT.texture; cityReady = true;
-    renderer.setRenderTarget(null); shadowTick = 0; void keep;
-    if (!q.local) for (const u of locals) u.value = shared.uCityEnv.value;
+    renderer.setRenderTarget(null); shadowTick = 0;
   }
   /* Oyun sürerken (hava değişince) aynı küp, yüzleri karelere dağıtılarak ikinci bir hedefe çekilir; bitince ikisi yer değiştirir */
   let cap = null, cityRT2 = null;
@@ -1009,33 +1003,11 @@ const Gfx = (() => {
     const c = new THREE.CubeCamera(1, 6000, cityRT2); c.coordinateSystem = renderer.coordinateSystem; c.updateCoordinateSystem(); c.position.set(x, y, z); c.updateMatrixWorld(true); cap = { c, n: 0 };
   }
   function capStep() {
-    if (cap.n++ & 1) return; const f = cap.n >> 1, old = shared.uCityEnv.value, lo = Array.from(locals, u => u.value); shared.uCityEnv.value = Sky.env; if (!q.local) for (const u of locals) u.value = Sky.env;
+    if (cap.n++ & 1) return; const f = cap.n >> 1, old = shared.uCityEnv.value; shared.uCityEnv.value = Sky.env;
     const sv = sun.shadow.needsUpdate, sf = sunFar.shadow.needsUpdate, fo = shared.uFlashOn.value, hw = shared.uHeadP.value.w, rf = shared.uReflOn.value; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = false; shared.uFlashOn.value = 0; shared.uHeadP.value.w = 0; shared.uReflOn.value = 0; fire.points.visible = smoke.points.visible = false; const hv = hideRefl.map(m => m.visible); for (const m of hideRefl) m.visible = false; Scatter.around(true);
     cityRT2.texture.generateMipmaps = f === 5; renderer.setRenderTarget(cityRT2, f); renderer.render(scene, cap.c.children[f]); cityRT2.texture.generateMipmaps = true; renderer.setRenderTarget(null);
-    Scatter.around(false); hideRefl.forEach((m, i) => { m.visible = hv[i]; }); fire.points.visible = smoke.points.visible = true; sun.shadow.needsUpdate = sv; sunFar.shadow.needsUpdate = sf; shared.uFlashOn.value = fo; shared.uHeadP.value.w = hw; shared.uReflOn.value = rf; shared.uCityEnv.value = old; { let i = 0; for (const u of locals) u.value = lo[i++]; }
-    if (f === 5) { const t = cityRT; cityRT = cityRT2; cityRT2 = t; cap = null; shared.uCityEnv.value = cityRT.texture; if (!q.local) for (const u of locals) u.value = cityRT.texture; }
-  }
-  /* Aracın çevresi: her karede küpün bir yüzü yenilenir */
-  function liveEnv(on, x, y, z, hide) {
-    localOn = on && q.local;
-    if (!localOn) return;
-    if (!localRT) {
-      localRT = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-      localCam = new THREE.CubeCamera(0.4, 2500, localRT); localCam.updateCoordinateSystem(); localCam.coordinateSystem = renderer.coordinateSystem; localFace = -6;
-      for (const u of locals) u.value = localRT.texture;
-    }
-    localCam.position.set(x, y, z); localCam.updateMatrixWorld(true);
-    const vis = hide ? hide.map(m => m.visible) : null; if (hide) for (const m of hide) m.visible = false;
-    const rf = shared.uReflOn.value; shared.uReflOn.value = 0;
-    const n = localFace < 0 ? 6 : 1; Scatter.around(true);
-    for (let k = 0; k < n; k++) {
-      const face = ((localFace % 6) + 6) % 6;
-      localRT.texture.generateMipmaps = face === 5;
-      renderer.setRenderTarget(localRT, face); renderer.render(scene, localCam.children[face]); localFace++;
-    }
-    localRT.texture.generateMipmaps = true; Scatter.around(false);
-    if (hide) hide.forEach((m, i) => { m.visible = vis[i]; });
-    shared.uReflOn.value = rf; renderer.setRenderTarget(null);
+    Scatter.around(false); hideRefl.forEach((m, i) => { m.visible = hv[i]; }); fire.points.visible = smoke.points.visible = true; sun.shadow.needsUpdate = sv; sunFar.shadow.needsUpdate = sf; shared.uFlashOn.value = fo; shared.uHeadP.value.w = hw; shared.uReflOn.value = rf; shared.uCityEnv.value = old;
+    if (f === 5) { const t = cityRT; cityRT = cityRT2; cityRT2 = t; cap = null; shared.uCityEnv.value = cityRT.texture; }
   }
   /* Düzlem yansıması: sahne, su yüzeyine göre aynalanmış kameradan küçük çözünürlükte bir kez daha çizilir */
   const _pl = new THREE.Plane(), _cp = new THREE.Vector4(), _qv = new THREE.Vector4(), hideRefl = [];
@@ -1201,7 +1173,7 @@ const Gfx = (() => {
 
   return {
     settle, setDry, sweep, drop, firm, kick, prime, gpuName, get dry() { return dry; }, get soft() { return soft; }, set soft(v) { soft = v && canDry; }, get missed() { return missed; }, get canDry() { return canDry; }, bakeCloudShadow, redoAmbient, init, resize, render, tick, applySky, updateSun, flash, flood, headlight, setQuality, setScale, tune, bench, makeDots, Bolts, std, glowMaterial, pass, fsMat, puff: puffTexture,
-    nearOnly, proxies, depthMat, get lite() { return lite; }, get shops() { return !lite || mid; }, set plain(v) { plain = v; }, get head() { return head; }, setAmbient, refreshAmbient, captureCity, recaptureCity, syncSky, liveEnv, shared, fx, QUALITY, hideRefl,
+    nearOnly, proxies, depthMat, get lite() { return lite; }, get shops() { return !lite || mid; }, set plain(v) { plain = v; }, get head() { return head; }, setAmbient, refreshAmbient, captureCity, recaptureCity, syncSky, shared, fx, QUALITY, hideRefl,
     mir, mirrorMat, mirrorUV, get mirRT() { return mirRT; }, setRefl(on, y) { reflOn = on; if (y !== undefined) reflY = y; }, set inner(v) { inner = v; }, get inner() { return inner; }, get q() { return q; },
     get renderer() { return renderer; }, get scene() { return scene; }, get camera() { return camera; },
     get fire() { return fire; }, get smoke() { return smoke; }, get time() { return time; }, get wall() { return wall; },

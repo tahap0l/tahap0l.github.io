@@ -106,8 +106,8 @@ const Pads = (() => {
     if (dx || dy) { if (key !== navD || navT <= 0) { navT = key !== navD ? 0.38 : 0.13; move(dx, dy); } } navD = key;
     const ok = prof.kind === 'pad' ? 0 : 0, back = prof.kind === 'pad' ? 1 : 2, start = 9;
     if (edge[ok] || (prof.kind === 'wheel' && edge[23])) { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.click(); else if (a && a.type === 'checkbox') a.click(); }
-    if (edge[back]) { if (UI.panelOpen) UI.closePanel(); else if (Game.state === 'paused') Game.resume(); }
-    if (edge[start]) { if (Game.state === 'paused') Game.resume(); else if (Game.state === 'menu' && !UI.panelOpen) { const b = $('btnTakeoff'); if (b) b.click(); } }
+    if (edge[back]) { if (UI.panelOpen) UI.closePanel(); else if (Tune.on) Game.tune(); else if (Game.state === 'paused') Game.resume(); }
+    if (edge[start]) { if (Game.state === 'paused') Game.resume(); else if (Tune.on) Game.tune(); else if (Game.state === 'menu' && !UI.panelOpen) { const b = $('btnTakeoff'); if (b) b.click(); } }
   }
   function move(dx, dy) {
     const l = focusables(); if (!l.length) return; const a = document.activeElement;
@@ -115,7 +115,7 @@ const Pads = (() => {
     if (dx && a.type === 'range') { a.value = String(Number(a.value) + dx * Number(a.step || 1)); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
     if (dx && a.tagName === 'SELECT') { const n = clamp(a.selectedIndex + dx, 0, a.options.length - 1); if (n !== a.selectedIndex) { a.selectedIndex = n; a.dispatchEvent(new Event('change', { bubbles: true })); } return; }
     const r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2; let best = null, bs = 1e9;
-    for (const e of l) { if (e === a) continue; const q = e.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy, al = ex * dx + ey * dy, off = Math.abs(ex * dy) + Math.abs(ey * dx); if (al < 4) continue; const s = al + off * 2.4; if (s < bs) { bs = s; best = e; } }
+    for (const e of l) { if (e === a) continue; const q = e.getBoundingClientRect(), ex = q.left + q.width / 2 - cx, ey = q.top + q.height / 2 - cy, al = ex * dx + ey * dy, off = Math.abs(ex * dy) + Math.abs(ey * dx); if (al < 4 || (off > al * 2.2 && off > (dx ? q.height + r.height : q.width + r.width) * 0.5)) continue; const s = al + off * 2.4; if (s < bs) { bs = s; best = e; } }
     if (best) { UI.focusOn(best); best.scrollIntoView({ block: 'nearest' }); Sfx.ui(); }
   }
 

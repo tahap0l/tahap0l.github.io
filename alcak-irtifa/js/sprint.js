@@ -49,7 +49,7 @@ const Sprint = (() => {
   let met = false;
   function go(m) {
     const K = kindOf(m.k), mine = !!(S.call && S.call.in.has(N.slot)); S.call = null; if (!K || !Array.isArray(m.g) || !Array.isArray(m.d) || m.d.length < 7) return; const g = m.g.map(v => num(v, -1)).filter(v => v >= 0).slice(0, 8), base = Net.now() - T(), t0 = clamp(num(m.s) - base, T() - 5000, T() + 20000); S.id = num(m.i); S.watch = { grid: g, t0, t1: 0, done: new Map(), over: false }; O.sync(); if (!g.includes(N.slot) || !O.on || !mine || S.on) return;
-    if (Game.state === 'map') Game.map(); if (Game.state === 'photo') Game.photo(); if (Game.state === 'paused') Game.resume(); if (Game.state !== 'play') return;
+    if (Game.state === 'map') Game.map(); if (Game.state === 'photo') Game.photo(); if (Game.state === 'tune') Game.tune(); if (Game.state === 'paused') Game.resume(); if (Game.state !== 'play') return;
     const men = []; g.forEach((s, i) => { const p = Net.at(s); if (s !== N.slot && p) men.push({ slot: s, at: i, name: O.nameOf(p).toLocaleUpperCase('tr'), hex: O.COLORS[p.c] }); }); if (!S.on) S.back = O.S.form;
     Object.assign(S, { on: true, kind: m.k, grid: g, t0, base, gen: 1, owner: g[0], own: g[0] === N.slot, end: 0, t1: 0 }); if (!Player.alive) Player.spawn();
     const ids = m.d.map(v => clamp(Math.floor(num(v)), 0, 10)), link = { ids, men, at: g.indexOf(N.slot), get own() { return S.own; }, time: () => Math.max(0, (O.clk - S.t0) / 1000), near, follow, hit }; Game.veil('Yarış hazırlanıyor…', met ? 0.35 : 0.9); met = true;

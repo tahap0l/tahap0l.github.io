@@ -548,7 +548,7 @@ const World = (() => {
     if (!(Math.abs(x) < 2e4 && Math.abs(y) < 2e4 && Math.abs(z) < 2e4)) return;
     const d = playerDist(x, z);
     const land = City.isLand(x, z);
-    if (ark) { if (!land && y < 3) Fx.splash(x, z, size); Fx.nova(x, y + 0.5, z, size); }
+    if (ark) { if (!land && y < 3) Fx.splash(x, z, size); Fx.nova(x, y + 0.5, z, size, ark); }
     else if (!land && y < 3) { Fx.splash(x, z, size); Fx.explosion(x, y + 1, z, size * 0.6, { noSmoke: true }); }
     else Fx.explosion(x, y, z, size);
     if (ark) Sfx.nova(size, d); else Sfx.explosion(size * 0.55, d);
@@ -620,6 +620,8 @@ const World = (() => {
     for (let i = 0; i < 5; i++) { const a = rnd(0, TAU), u = rnd(-1, 1), k = Math.sqrt(1 - u * u), s = rnd(24, 60); Gfx.fire.emit(x, y, z, Math.cos(a) * k * s, u * s, Math.sin(a) * k * s, rnd(0.15, 0.35), 0.5, 0.1, 9, 6, 2, 1, 2, -10); }
     Sfx.airburst(playerDist(x, z)); for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (!e.alive || !e.K.air) continue; caps(e); const d = Math.sqrt(segSeg2(x, y, z, x, y, z, A0x, A0y, A0z, A1x, A1y, A1z)) - e.r; if (d < 11) { hurt(e, b.dmg * (d <= 2 ? 1.6 : 1.6 - d * 0.09)); if (!GH) Hud.hitMark(); } }
   }
+  /* Işık renkleri atanın temasından: NA mor yan, NB mavi yan, NW öz */
+  let NA = null, NB = null, NW = null; function neon(g) { const L = Look.neon(g ? g.neo || 0 : -1); [NA, NB, NW] = L; return L; }
   /* Işık oku. k: yayın gerginliği. target ya da pt varsa avcı oktur: önce açılır, sonra döner. dmg'yi yalnızca atan yazar */
   function arrow(x, y, z, dx, dy, dz, v, dmg, rad, k, target, pt) { return { type: 5, x, y, z, ox: x, oy: y, oz: z, dx, dy, dz, vx: 0, vy: 0, vz: 0, speed: v, life: 5, dmg, rad, k, target: target || null, pt: pt || null, seek: !!(target || pt), h: [], n: 0, t: 0, acc: 0 }; }
   function fireArrow(x, y, z, dx, dy, dz, v, dmg, rad, k, target, pt) { if (Online.on) { if (pt && !target) Online.shot(8, x, y, z, pt.x - x, pt.y - y, pt.z - z, v, rad); else Online.shot(8, x, y, z, dx, dy, dz, v, rad, target); } ords.push(arrow(x, y, z, dx, dy, dz, v, dmg, rad, k, target, pt)); }
@@ -632,56 +634,57 @@ const World = (() => {
       }
       const e = o.h[o.h.length - 1]; if (!e || Math.hypot(e[0] - o.x, e[1] - o.y, e[2] - o.z) > 4.5) { o.h.push([o.x, o.y, o.z]); if (o.h.length > 15) o.h.shift(); }
     } else if (!o.rain) o.dy -= 5 * dt / o.speed;
-    o.acc += dt; if (!o.rain && o.acc > 0.03) { o.acc = 0; const c = Math.random() < 0.5; Gfx.fire.emit(o.x, o.y, o.z, rnd(-3, 3), rnd(-3, 3), rnd(-3, 3), 0.45, 0.5 + 0.5 * o.k, 0.06, c ? 2.4 : 0.3, c ? 0.4 : 1.8, 7, 1, 1, 0); }
+    o.acc += dt; if (!o.rain && o.acc > 0.03) { o.acc = 0; neon(o.g); const c = Math.random() < 0.5 ? NA : NB; Gfx.fire.emit(o.x, o.y, o.z, rnd(-3, 3), rnd(-3, 3), rnd(-3, 3), 0.45, 0.5 + 0.5 * o.k, 0.06, c[0] * 7, c[1] * 7, c[2] * 7, 1, 1, 0); }
   }
   function near3(x, y, z, r, skip) { let b = null, bd = r * r; for (const e of ents) { if (!e.alive || e === SKIP || e.pal || (skip && skip.includes(e))) continue; const dx = e.x - x, dy = aimY(e) - y, dz = e.z - z, d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; b = e; } } return b; }
   /* Şimşek çizgisi: dur saniye boyunca titreşir (0: yalnız bu kare) */
-  const arcs = [], rains = [], streaks = []; function zapLine(ax, ay, az, bx, by, bz, dur, w) { if (arcs.length < 60) arcs.push({ ax, ay, az, bx, by, bz, t: dur || 0, d: dur || 0.001, w: w || 0.42 }); }
+  const arcs = [], rains = [], streaks = []; function zapLine(ax, ay, az, bx, by, bz, dur, w, g) { if (arcs.length < 60) arcs.push({ ax, ay, az, bx, by, bz, t: dur || 0, d: dur || 0.001, w: w || 0.42, g: g || null }); }
   /* İsabet noktasından yakındaki hedeflere sıçrar; yakında hedef yoksa yere ve duvarlara çakar */
-  function chain(x, y, z, dmg, n, reach, first) {
-    const used = first ? [first] : []; let px = x, py = y, pz = z, k = 0; if (GH) { const m = Online.me; if (m.alive && Math.hypot(m.x - x, m.y - y, m.z - z) < reach) zapLine(x, y, z, m.x, m.y + m.K.h * 0.5, m.z, 0.26); }
-    for (; k < n; k++) { const e = near3(px, py, pz, reach, used); if (!e) break; used.push(e); const ty = aimY(e); zapLine(px, py, pz, e.x, ty, e.z, 0.26, 0.5); Fx.glow(e.x, ty, e.z, 6, 0.2, 1.8, 1.1, 8); px = e.x; py = ty; pz = e.z; hurt(e, dmg * Math.pow(0.82, k)); if (!GH) Hud.hitMark(); }
-    if (k < 2) for (let i = 0; i < 3 - k; i++) { const a = rnd(0, TAU), r = rnd(9, 22), gx = x + Math.cos(a) * r, gz = z + Math.sin(a) * r, gy = Math.max(City.groundY(gx, gz), WATER_Y), up = y - gy > 30; zapLine(x, y, z, gx, up ? y + rnd(-14, 10) : gy, gz, 0.2, 0.3); }
+  function chain(x, y, z, dmg, n, reach, first, g) {
+    const L = neon(g), used = first ? [first] : []; let px = x, py = y, pz = z, k = 0; if (GH) { const m = Online.me; if (m.alive && Math.hypot(m.x - x, m.y - y, m.z - z) < reach) zapLine(x, y, z, m.x, m.y + m.K.h * 0.5, m.z, 0.26, 0, g); }
+    for (; k < n; k++) { const e = near3(px, py, pz, reach, used); if (!e) break; used.push(e); const ty = aimY(e); zapLine(px, py, pz, e.x, ty, e.z, 0.26, 0.5, g); Fx.glow(e.x, ty, e.z, 6, 0.2, L[2][0] * 6, L[2][1] * 5, L[2][2] * 8); px = e.x; py = ty; pz = e.z; hurt(e, dmg * Math.pow(0.82, k)); if (!GH) Hud.hitMark(); }
+    if (k < 2) for (let i = 0; i < 3 - k; i++) { const a = rnd(0, TAU), r = rnd(9, 22), gx = x + Math.cos(a) * r, gz = z + Math.sin(a) * r, gy = Math.max(City.groundY(gx, gz), WATER_Y), up = y - gy > 30; zapLine(x, y, z, gx, up ? y + rnd(-14, 10) : gy, gz, 0.2, 0.3, g); }
     Sfx.zap(0.7, playerDist(x, z));
   }
   /* Ok yağmuru: gösterilen yerin üstünde ışık çemberi açılır, otuz ok iner (altın açıyla dizilir, herkeste aynı yere düşer) */
   const RAIN = 34, RAIN_R = 27, RAIN_H = 92; function arrowRain(x, y, z, dmg, g) { if (!g && Online.on) Online.shot(9, x, y, z, 0, -1, 0, 0, RAIN_R); if (rains.length < 12) rains.push({ x, y, z, dmg, t: 0, n: 0, g: g || null }); Sfx.zap(0.8, playerDist(x, z)); }
   function drawRain(r) {
-    const k = clamp(r.t * 3, 0, 1) * clamp((2.5 - r.t) * 2, 0, 1);
+    const k = clamp(r.t * 3, 0, 1) * clamp((2.5 - r.t) * 2, 0, 1); neon(r.g);
     /* açılışta gökten inen ışık sütunu, sonra dönen kapı çemberleri */
-    if (r.t < 0.55) { const q = 1 - r.t / 0.55; laser(r.x, r.y, r.z, 0.15, 0.9866, -0.064, RAIN_H * 1.02, 5.5 * q, 0.9 * q, 0.5 * q, 4.2 * q); laser(r.x, r.y, r.z, 0.15, 0.9866, -0.064, RAIN_H * 1.02, 1.7 * q, 5 * q, 4 * q, 11 * q); }
-    for (const [up, R, w, sp] of [[0.7, RAIN_R, 0.7, 0.7], [0.7, RAIN_R * 0.62, 0.45, -1.2], [RAIN_H, RAIN_R * 1.12, 1.9, -1.1], [RAIN_H, RAIN_R * 0.78, 1.1, 1.6], [RAIN_H + 7, RAIN_R * 0.5, 1.3, -2.1]]) { const N = up > 1 ? 18 : 26; for (let j = 0; j < N; j++) { if (up < 1 && j % 4 === 3) continue; const a0 = j / N * TAU + r.t * sp, a1 = a0 + TAU / N * (up < 1 ? 0.8 : 0.72), cx = up > 1 ? 14 : 0, cz = up > 1 ? -6 : 0, x0 = r.x + cx + Math.cos(a0) * R * k, z0 = r.z + cz + Math.sin(a0) * R * k, x1 = r.x + cx + Math.cos(a1) * R * k, z1 = r.z + cz + Math.sin(a1) * R * k, l = Math.hypot(x1 - x0, z1 - z0) || 1, m = j & 1; laser(x0, r.y + up, z0, (x1 - x0) / l, 0, (z1 - z0) / l, l, w, (m ? 2.6 : 0.3) * k, (m ? 0.4 : 1.7) * k, 7 * k); } }
+    if (r.t < 0.55) { const q = 1 - r.t / 0.55; laser(r.x, r.y, r.z, 0.15, 0.9866, -0.064, RAIN_H * 1.02, 5.5 * q, (NA[0] + NB[0]) * 2.1 * q, (NA[1] + NB[1]) * 2.1 * q, (NA[2] + NB[2]) * 2.1 * q); laser(r.x, r.y, r.z, 0.15, 0.9866, -0.064, RAIN_H * 1.02, 1.7 * q, NW[0] * 11 * q, NW[1] * 11 * q, NW[2] * 11 * q); }
+    for (const [up, R, w, sp] of [[0.7, RAIN_R, 0.7, 0.7], [0.7, RAIN_R * 0.62, 0.45, -1.2], [RAIN_H, RAIN_R * 1.12, 1.9, -1.1], [RAIN_H, RAIN_R * 0.78, 1.1, 1.6], [RAIN_H + 7, RAIN_R * 0.5, 1.3, -2.1]]) { const N = up > 1 ? 18 : 26; for (let j = 0; j < N; j++) { if (up < 1 && j % 4 === 3) continue; const a0 = j / N * TAU + r.t * sp, a1 = a0 + TAU / N * (up < 1 ? 0.8 : 0.72), cx = up > 1 ? 14 : 0, cz = up > 1 ? -6 : 0, x0 = r.x + cx + Math.cos(a0) * R * k, z0 = r.z + cz + Math.sin(a0) * R * k, x1 = r.x + cx + Math.cos(a1) * R * k, z1 = r.z + cz + Math.sin(a1) * R * k, l = Math.hypot(x1 - x0, z1 - z0) || 1, c = j & 1 ? NA : NB; laser(x0, r.y + up, z0, (x1 - x0) / l, 0, (z1 - z0) / l, l, w, c[0] * 7 * k, c[1] * 7 * k, c[2] * 7 * k); } }
     /* kapıdan süzülen ışık yağmuru: yalnızca görüntü, asıl okların arasını doldurur */
     const f = clamp((r.t - 0.4) * 5, 0, 1) * clamp((2.4 - r.t) * 3, 0, 1); if (f <= 0) return; const N = Gfx.quality === 'low' ? 18 : rains.length > 3 ? 14 : 46;
-    for (let j = 0; j < N; j++) { const s = r.t * 2.2 + j * 0.618034, p = s % 1, a = j * 2.39996 + Math.floor(s) * 1.7, q = Math.sqrt((j + 0.5) / N) * RAIN_R * 1.08, h = RAIN_H * (1 - p), e = Math.min(1, p * 6) * Math.min(1, (1 - p) * 5) * f, m = j & 1; laser(r.x + Math.cos(a) * q + 14 * (1 - p), r.y + h, r.z + Math.sin(a) * q - 6 * (1 - p), 0.15, 0.9866, -0.064, Math.min(12 + (j % 5) * 3, RAIN_H - h + 2), 0.36, (m ? 2.3 : 0.3) * e, (m ? 0.4 : 1.7) * e, 6.5 * e); }
+    for (let j = 0; j < N; j++) { const s = r.t * 2.2 + j * 0.618034, p = s % 1, a = j * 2.39996 + Math.floor(s) * 1.7, q = Math.sqrt((j + 0.5) / N) * RAIN_R * 1.08, h = RAIN_H * (1 - p), e = Math.min(1, p * 6) * Math.min(1, (1 - p) * 5) * f * 6.5, c = j & 1 ? NA : NB; laser(r.x + Math.cos(a) * q + 14 * (1 - p), r.y + h, r.z + Math.sin(a) * q - 6 * (1 - p), 0.15, 0.9866, -0.064, Math.min(12 + (j % 5) * 3, RAIN_H - h + 2), 0.36, c[0] * e, c[1] * e, c[2] * e); }
   }
   function updRains(dt) {
     for (let i = rains.length - 1; i >= 0; i--) {
       const r = rains[i]; r.t += dt; while (r.n < RAIN && r.t > 0.45 + r.n * 0.048) { const a = r.n * 2.39996, q = Math.sqrt((r.n * 7 % RAIN + 0.5) / RAIN) * RAIN_R, o = arrow(r.x + Math.cos(a) * q + 14, r.y + RAIN_H, r.z + Math.sin(a) * q - 6, -0.15, -0.9866, 0.064, 230, r.dmg, 7.5, 0.35); o.rain = true; o.life = 1.6; o.g = r.g; ords.push(o); r.n++; }
       if (r.t > 2.5) { rains.splice(i, 1); continue; }
-      if (r.n < RAIN && Math.random() < dt * 9) { const a = rnd(0, TAU), q = rnd(0, RAIN_R); zapLine(r.x + 14 + Math.cos(a) * q, r.y + RAIN_H, r.z - 6 + Math.sin(a) * q, r.x + 14 - Math.cos(a) * q, r.y + RAIN_H + rnd(-6, 6), r.z - 6 - Math.sin(a) * q, 0.14, 0.9); }
+      if (r.n < RAIN && Math.random() < dt * 9) { const a = rnd(0, TAU), q = rnd(0, RAIN_R); zapLine(r.x + 14 + Math.cos(a) * q, r.y + RAIN_H, r.z - 6 + Math.sin(a) * q, r.x + 14 - Math.cos(a) * q, r.y + RAIN_H + rnd(-6, 6), r.z - 6 - Math.sin(a) * q, 0.14, 0.9, r.g); }
     }
     for (let i = arcs.length - 1; i >= 0; i--) { arcs[i].t -= dt; if (arcs[i].t < -dt * 1.5) arcs.splice(i, 1); }
     for (let i = streaks.length - 1; i >= 0; i--) { streaks[i].t += dt; if (streaks[i].t > 0.32 + 0.4 * streaks[i].k) streaks.splice(i, 1); }
   }
   /* Kırık şimşek çizgisi: her karede yeniden kırılır, bir iki dalı olur */
   function drawArc(a) {
-    const dx = a.bx - a.ax, dy = a.by - a.ay, dz = a.bz - a.az, l = Math.hypot(dx, dy, dz); if (l < 0.5) return; const n = clamp(Math.round(l / 5), 3, 14), k = clamp(a.t / a.d, 0.25, 1), j = Math.min(4, l * 0.07); let x = a.ax, y = a.ay, z = a.az;
-    for (let i = 1; i <= n; i++) { const u = i / n, s = i === n ? 0 : j, X = a.ax + dx * u + rnd(-s, s), Y = a.ay + dy * u + rnd(-s, s), Z = a.az + dz * u + rnd(-s, s), q = Math.hypot(X - x, Y - y, Z - z) || 1, ux = (X - x) / q, uy = (Y - y) / q, uz = (Z - z) / q; laser(x, y, z, ux, uy, uz, q * 1.03, a.w, 3.4 * k, 2.4 * k, 11 * k); if (Math.random() < 0.22) { const bx = ux + rnd(-1, 1), by = uy + rnd(-1, 1), bz = uz + rnd(-1, 1), bl = Math.hypot(bx, by, bz) || 1; laser(X, Y, Z, bx / bl, by / bl, bz / bl, rnd(1.5, 5), a.w * 0.5, 1.8 * k, 0.6 * k, 6 * k); } x = X; y = Y; z = Z; }
+    const dx = a.bx - a.ax, dy = a.by - a.ay, dz = a.bz - a.az, l = Math.hypot(dx, dy, dz); if (l < 0.5) return; const n = clamp(Math.round(l / 5), 3, 14), k = clamp(a.t / a.d, 0.25, 1), j = Math.min(4, l * 0.07); let x = a.ax, y = a.ay, z = a.az; neon(a.g);
+    for (let i = 1; i <= n; i++) { const u = i / n, s = i === n ? 0 : j, X = a.ax + dx * u + rnd(-s, s), Y = a.ay + dy * u + rnd(-s, s), Z = a.az + dz * u + rnd(-s, s), q = Math.hypot(X - x, Y - y, Z - z) || 1, ux = (X - x) / q, uy = (Y - y) / q, uz = (Z - z) / q; laser(x, y, z, ux, uy, uz, q * 1.03, a.w, NW[0] * 9 * k, NW[1] * 7.5 * k, NW[2] * 11 * k); if (Math.random() < 0.22) { const bx = ux + rnd(-1, 1), by = uy + rnd(-1, 1), bz = uz + rnd(-1, 1), bl = Math.hypot(bx, by, bz) || 1; laser(X, Y, Z, bx / bl, by / bl, bz / bl, rnd(1.5, 5), a.w * 0.5, NA[0] * 6 * k, NA[1] * 6 * k, NA[2] * 6 * k); } x = X; y = Y; z = Z; }
   }
   /* Okun gövdesi ve izi: düz giden okun çevresinde iki ışık sarmalı, avcı okun arkasında kıvrılan şerit */
   function drawArrow(o) {
-    const k = o.k, c = Gfx.camera.position, far = Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z); laser(o.x - o.dx * (7 + 6 * k), o.y - o.dy * (7 + 6 * k), o.z - o.dz * (7 + 6 * k), o.dx, o.dy, o.dz, 8 + 8 * k, 0.34 + 0.4 * k, 6, 5, 13);
-    if (o.rain) { const L = Math.min(46, o.t * o.speed), m = o.x + o.z & 1; if (L > 2) { laser(o.x - o.dx * L, o.y - o.dy * L, o.z - o.dz * L, o.dx, o.dy, o.dz, L, 0.75, m ? 2.4 : 0.4, m ? 0.4 : 1.6, 6.5); laser(o.x - o.dx * L * 0.5, o.y - o.dy * L * 0.5, o.z - o.dz * L * 0.5, o.dx, o.dy, o.dz, L * 0.5, 0.4, 3.5, 3, 9); } return; }
-    if (o.seek) { let e = [o.x, o.y, o.z]; for (let i = o.h.length - 1, m = 0; i >= 0; i--, m++) { const p = o.h[i], dx = e[0] - p[0], dy = e[1] - p[1], dz = e[2] - p[2], l = Math.hypot(dx, dy, dz); if (l > 0.3) { const f = 1 - m / 15; laser(p[0], p[1], p[2], dx / l, dy / l, dz / l, l * 1.03, 0.5 * f + 0.1, lerp(0.3, 2.6, 1 - f) * f, lerp(1.6, 0.35, 1 - f) * f, 7 * f); } e = p; } return; }
-    if (far < 2600) streak(o.ox, o.oy, o.oz, o.x, o.y, o.z, k, o.speed, 0);
+    neon(o.g); const k = o.k, c = Gfx.camera.position, far = Math.hypot(o.x - c.x, o.y - c.y, o.z - c.z); laser(o.x - o.dx * (7 + 6 * k), o.y - o.dy * (7 + 6 * k), o.z - o.dz * (7 + 6 * k), o.dx, o.dy, o.dz, 8 + 8 * k, 0.34 + 0.4 * k, NW[0] * 13, NW[1] * 13, NW[2] * 13);
+    if (o.rain) { const L = Math.min(46, o.t * o.speed), m = o.x + o.z & 1 ? NA : NB; if (L > 2) { laser(o.x - o.dx * L, o.y - o.dy * L, o.z - o.dz * L, o.dx, o.dy, o.dz, L, 0.75, m[0] * 6.5, m[1] * 6.5, m[2] * 6.5); laser(o.x - o.dx * L * 0.5, o.y - o.dy * L * 0.5, o.z - o.dz * L * 0.5, o.dx, o.dy, o.dz, L * 0.5, 0.4, NW[0] * 9, NW[1] * 9, NW[2] * 9); } return; }
+    if (o.seek) { let e = [o.x, o.y, o.z]; for (let i = o.h.length - 1, m = 0; i >= 0; i--, m++) { const p = o.h[i], dx = e[0] - p[0], dy = e[1] - p[1], dz = e[2] - p[2], l = Math.hypot(dx, dy, dz); if (l > 0.3) { const f = 1 - m / 15, q = 7 * f; laser(p[0], p[1], p[2], dx / l, dy / l, dz / l, l * 1.03, 0.5 * f + 0.1, lerp(NA[0], NB[0], f) * q, lerp(NA[1], NB[1], f) * q, lerp(NA[2], NB[2], f) * q); } e = p; } return; }
+    if (far < 2600) streak(o.ox, o.oy, o.oz, o.x, o.y, o.z, k, o.speed, 0, o.g);
   }
   /* Okun geçtiği yerde birkaç an asılı kalan ışık sarmalı: gerideki kısmı genişler ve söner. age: ok saplandıktan sonra geçen süre */
-  function streak(x0, y0, z0, x1, y1, z1, k, v, age) {
+  function streak(x0, y0, z0, x1, y1, z1, k, v, age, g) {
+    neon(g);
     let dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; const D = Math.hypot(dx, dy, dz); if (D < 4) return; dx /= D; dy /= D; dz /= D; const R = v * (0.32 + 0.4 * k), a = Math.max(0, D + age * v - R), L = D - a; if (L < 1) return;
     const n = clamp(Math.ceil(L / 5.2), 3, 44), f = (d) => clamp(1 - (D - d + age * v) / R, 0, 1); let ax = dz, az = -dx; const al = Math.hypot(ax, az); if (al > 0.01) { ax /= al; az /= al; } else { ax = 1; az = 0; } const bx = -dy * az, by = dx * az - dz * ax, bz = dy * ax;
-    for (let i = 0, m = Math.max(1, n >> 2); i < m; i++) { const d = a + L * i / m, q = f(d + L / m * 0.5); laser(x0 + dx * d, y0 + dy * d, z0 + dz * d, dx, dy, dz, L / m * 1.02, (0.14 + 0.36 * k) * (0.4 + 0.6 * q), 1.5 * q * q, 0.8 * q * q, 6.5 * q * q); }
-    if (k < 0.3) return; for (const s of [0, Math.PI]) { let X = 0, Y = 0, Z = 0; for (let i = 0; i <= n; i++) { const d = a + L * i / n, q = f(d), r = 0.22 + (0.4 + 1.9 * k) * Math.pow(1 - q, 0.6), p = d * 0.135 - Gfx.time * 9 + s, cs = Math.cos(p) * r, sn = Math.sin(p) * r, x = x0 + dx * d + ax * cs + bx * sn, y = y0 + dy * d + by * sn, z = z0 + dz * d + az * cs + bz * sn; if (i) { const ex = x - X, ey = y - Y, ez = z - Z, l = Math.hypot(ex, ey, ez) || 1, b = Math.pow(q, 1.3); if (b > 0.02) laser(X, Y, Z, ex / l, ey / l, ez / l, l * 1.05, 0.18 + 0.2 * k, (s ? 3.2 : 0.25) * b, (s ? 0.3 : 2.2) * b, 8 * b); } X = x; Y = y; Z = z; } }
+    for (let i = 0, m = Math.max(1, n >> 2); i < m; i++) { const d = a + L * i / m, q = f(d + L / m * 0.5); laser(x0 + dx * d, y0 + dy * d, z0 + dz * d, dx, dy, dz, L / m * 1.02, (0.14 + 0.36 * k) * (0.4 + 0.6 * q), (NA[0] + NB[0]) * 3.4 * q * q, (NA[1] + NB[1]) * 3.4 * q * q, (NA[2] + NB[2]) * 3.4 * q * q); }
+    if (k < 0.3) return; for (const s of [0, Math.PI]) { const C = s ? NA : NB; let X = 0, Y = 0, Z = 0; for (let i = 0; i <= n; i++) { const d = a + L * i / n, q = f(d), r = 0.22 + (0.4 + 1.9 * k) * Math.pow(1 - q, 0.6), p = d * 0.135 - Gfx.time * 9 + s, cs = Math.cos(p) * r, sn = Math.sin(p) * r, x = x0 + dx * d + ax * cs + bx * sn, y = y0 + dy * d + by * sn, z = z0 + dz * d + az * cs + bz * sn; if (i) { const ex = x - X, ey = y - Y, ez = z - Z, l = Math.hypot(ex, ey, ez) || 1, b = Math.pow(q, 1.3); if (b > 0.02) laser(X, Y, Z, ex / l, ey / l, ez / l, l * 1.05, 0.18 + 0.2 * k, C[0] * 8 * b, C[1] * 8 * b, C[2] * 8 * b); } X = x; Y = y; Z = z; } }
   }
   /* Torpido: su yüzeyinin hemen altında gider, deniz hedefine döner */
   function fireTorpedo(x, z, dx, dz, dmg, rad, target, y) { const l = Math.hypot(dx, dz) || 1; if (Online.on) Online.shot(6, x, y === undefined ? WATER_Y - 1.4 : y, z, dx / l, 0, dz / l, 26, rad, target); ords.push({ type: 4, x, y: y === undefined ? WATER_Y - 1.4 : y, z, dx: dx / l, dy: 0, dz: dz / l, vx: 0, vy: 0, vz: 0, speed: 26, life: 16, dmg, rad, target: target || null, t: 0, acc: 0 }); }
@@ -991,13 +994,13 @@ const World = (() => {
         const e = segEnts(o.x, o.y, o.z, nx, ny, nz, 1.4);
         const es = hitS;
         const cityHit = City.segmentHit(o.x, o.y, o.z, nx, ny, nz);
-        if (GH && mine(o.x, o.y, o.z, nx, ny, nz, 1.2)) boom = true; else if (e && (!cityHit || es <= City.hit.t)) { boom = true; hitE = e; hx = o.x + (nx - o.x) * es; hy = o.y + (ny - o.y) * es; hz = o.z + (nz - o.z) * es; if (o.type === 5 && !GH) Hud.hitMark(); if (o.type === 5 && o.k > 0.95 && o.n < 3 && e.kind !== 'oyuncu' && e.hp <= o.dmg * (e.weak ? 2 : 1)) { o.n++; hurt(e, o.dmg); Fx.nova(hx, hy, hz, 1.1); chain(hx, hy, hz, o.dmg * 0.4, 2, 60, e); boom = false; } }
+        if (GH && mine(o.x, o.y, o.z, nx, ny, nz, 1.2)) boom = true; else if (e && (!cityHit || es <= City.hit.t)) { boom = true; hitE = e; hx = o.x + (nx - o.x) * es; hy = o.y + (ny - o.y) * es; hz = o.z + (nz - o.z) * es; if (o.type === 5 && !GH) Hud.hitMark(); if (o.type === 5 && o.k > 0.95 && o.n < 3 && e.kind !== 'oyuncu' && e.hp <= o.dmg * (e.weak ? 2 : 1)) { o.n++; hurt(e, o.dmg); Fx.nova(hx, hy, hz, 1.1, neon(o.g)); chain(hx, hy, hz, o.dmg * 0.4, 2, 60, e, o.g); boom = false; } }
         else if (cityHit) { boom = true; hx = City.hit.x + City.hit.nx * 0.5; hy = City.hit.y + City.hit.ny * 0.5; hz = City.hit.z + City.hit.nz * 0.5; }
         else if (ny < City.groundY(nx, nz) + 0.3) { boom = true; hy = City.groundY(nx, nz) + 0.4; }
       }
       o.x = nx; o.y = ny; o.z = nz;
       if (boom) {
-        if (o.type === 5) { if (!o.seek && !o.rain && streaks.length < 14) streaks.push({ x: o.ox, y: o.oy, z: o.oz, X: hx, Y: hy, Z: hz, k: o.k, v: o.speed, t: 0 }); explode(hx, hy, hz, o.rad, o.dmg, o.rain ? 1.05 : 0.6 + 1.5 * o.k, false, true); if (o.k > 0.6) chain(hx, hy, hz, o.dmg * 0.4, 3, 70, hitE); }
+        if (o.type === 5) { if (!o.seek && !o.rain && streaks.length < 14) streaks.push({ x: o.ox, y: o.oy, z: o.oz, X: hx, Y: hy, Z: hz, k: o.k, v: o.speed, t: 0, g: o.g }); explode(hx, hy, hz, o.rad, o.dmg, o.rain ? 1.05 : 0.6 + 1.5 * o.k, false, neon(o.g)); if (o.k > 0.6) chain(hx, hy, hz, o.dmg * 0.4, 3, 70, hitE, o.g); }
         else explode(hx, hy, hz, o.rad, o.dmg, o.type === 2 ? 4.5 : (o.type === 1 ? 2.2 : o.type === 3 ? 2.1 : 2.0), false);
         ords[i] = ords[ords.length - 1]; ords.pop();
       } else if (o.life <= 0) { ords[i] = ords[ords.length - 1]; ords.pop(); }
@@ -1171,7 +1174,7 @@ const World = (() => {
       if (o.type === 2) B.ord.put(o.x, o.y, o.z, _q.x, _q.y, _q.z, _q.w, w, w, s, 0.45, 0.5, 0.42);
       else B.ord.put(o.x, o.y, o.z, _q.x, _q.y, _q.z, _q.w, w, w, s, 1, 1, 1);
     }
-    for (const k in B) B[k].end(); for (const a of arcs) drawArc(a); for (const r of rains) drawRain(r); for (const s of streaks) streak(s.x, s.y, s.z, s.X, s.Y, s.Z, s.k, s.v, s.t);
+    for (const k in B) B[k].end(); for (const a of arcs) drawArc(a); for (const r of rains) drawRain(r); for (const s of streaks) streak(s.x, s.y, s.z, s.X, s.Y, s.Z, s.k, s.v, s.t, s.g);
 
     bolts.begin();
     for (const b of bullets) if (b.flak) bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 16, 0.42, 9, 3.6, 1.0); else bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 20, 0.34, 7, 5, 1.6);

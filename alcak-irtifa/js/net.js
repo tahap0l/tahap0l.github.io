@@ -115,7 +115,7 @@ const Net = (() => {
     K = link(o.f, o.c); K.host = true; pend.set(o.c, K); setTimeout(() => { pend.delete(o.c); if (!K.open) cut(K); }, 25000);
     try { await K.pc.setRemoteDescription({ type: 'offer', sdp: o.s }); await K.pc.setLocalDescription(await K.pc.createAnswer()); await gather(K.pc, (k) => ear && ear.send(o.f, R, { t: 'cand', c: o.c, k })); K.answer = K.pc.localDescription.sdp; if (N.on && ear) ear.send(o.f, R, { t: 'answer', c: o.c, s: K.answer }); } catch (e) { pend.delete(o.c); cut(K); }
   }
-  const clean = (o) => ({ c: num(o && o.c, 0, 7), n: [0, 1, 2].map(i => num(o && o.n && o.n[i], 0, 99)) });
+  const clean = (o) => ({ c: num(o && o.c, 0, 7), n: [0, 1, 2].map(i => num(o && o.n && o.n[i], 0, 99)), l: o && typeof o.l === 'string' ? o.l.replace(/[^0-9a-z]/g, '').slice(0, 40) : '' });
   const num = (v, a, b) => (typeof v === 'number' && v >= a && v <= b ? Math.floor(v) : a);
   function fromGuest(K, m) {
     if (m.t === 'join') {
@@ -124,14 +124,14 @@ const Net = (() => {
         if (N.list.length >= MAX) { K.say({ t: 'full' }); setTimeout(() => cut(K), 400); return; }
         let s = m.old && typeof m.old.s === 'number' ? num(m.old.s, 0, MAX - 1) : 0; if (N.list.some(q => q.s === s)) { s = 0; while (N.list.some(q => q.s === s)) s++; }      // kopup dönen eski sırasını alır: yarıştaki yeri kaybolmaz
         if (N.list.some(q => q.c === me.c)) { let c = 0; while (N.list.some(q => q.c === c)) c++; me.c = c; }
-        p = { s, u: m.u, o: ++ord, c: me.c, n: me.n, k: 0, d: 0, w: 0, r: 0 }; if (m.old) { p.k = num(m.old.k, 0, 9999); p.d = num(m.old.d, 0, 9999); p.w = num(m.old.w, 0, 999); } N.list.push(p);
+        p = { s, u: m.u, o: ++ord, c: me.c, n: me.n, l: me.l, k: 0, d: 0, w: 0, r: 0 }; if (m.old) { p.k = num(m.old.k, 0, 9999); p.d = num(m.old.d, 0, 9999); p.w = num(m.old.w, 0, 999); } N.list.push(p);
       }
       K.slot = p.s; links.set(p.s, K); K.say({ t: 'welcome', s: p.s, g: N.gen, list: pub(), w: H.world(), h: T() }); share(); if (!was) H.join(p); return;
     }
     if (K.slot < 0) return; if (m.t === 'bye') { drop(K); return; }
     if (m.t === 'x' && m.m && typeof m.m.t === 'string') { const f = K.slot, o = { t: 'y', f, m: m.m }; if (m.o === undefined || m.o === -1) { for (const [s, q] of links) if (s !== f) q.say(o); H.msg(f, m.m); } else if (m.o === N.slot) H.msg(f, m.m); else { const q = links.get(m.o); if (q) q.say(o); } }
   }
-  const pub = () => N.list.map(p => ({ s: p.s, u: p.u, o: p.o, c: p.c, n: p.n, k: p.k, d: p.d, w: p.w, r: p.r }));
+  const pub = () => N.list.map(p => ({ s: p.s, u: p.u, o: p.o, c: p.c, n: p.n, l: p.l, k: p.k, d: p.d, w: p.w, r: p.r }));
   function share() { if (!N.host) return; const o = { t: 'list', list: pub(), g: N.gen }; for (const K of links.values()) K.say(o); }
   function drop(K) {
     if (K.gone) return; const s = K.slot; cut(K); if (!N.on) { if (K.fail) K.fail(); return; }
@@ -233,7 +233,7 @@ const Net = (() => {
   function fail(text) { stop(); H.lost(text); }
   function begin() { stop(); mute.clear(); const me = ++run; N.busy = true; return me; }
   async function safe(me, f) { try { if (!able()) throw Error('eski'); await ident(); if (me !== run) return; await f(); if (me === run) done(); } catch (e) { if (me !== run) return; const k = e && e.message; if (!WHY[k] && k !== 'eski') console.error(e); fail(k === 'eski' ? 'Bu tarayıcı çevrimiçi oyunu desteklemiyor.' : WHY[k] || 'Bağlantı kurulamadı. Yeniden dene.'); } }
-  function openAs(q) { R = q; N.on = true; N.slot = 0; N.code = q.open ? '' : q.code; N.open = q.open; N.calm = q.code.startsWith('#gezi'); N.off = 0; N.rtt = 0; ord = 1; const c = clean(H.me()); N.list = [{ s: 0, u: uid, o: 1, c: c.c, n: c.n, k: 0, d: 0, w: 0, r: 0 }]; takeHost(1); H.ready(null); beat(); }
+  function openAs(q) { R = q; N.on = true; N.slot = 0; N.code = q.open ? '' : q.code; N.open = q.open; N.calm = q.code.startsWith('#gezi'); N.off = 0; N.rtt = 0; ord = 1; const c = clean(H.me()); N.list = [{ s: 0, u: uid, o: 1, c: c.c, n: c.n, l: c.l, k: 0, d: 0, w: 0, r: 0 }]; takeHost(1); H.ready(null); beat(); }
   const code = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => ABC[x & 31]).join('');
   const tidy = (s) => String(s || '').toUpperCase().replace(/İ/g, 'I').replace(/[^A-Z0-9]/g, '').replace(/[O0]/g, 'Q').replace(/[I1]/g, 'L').slice(0, 6);
   /* Yeni özel oda */

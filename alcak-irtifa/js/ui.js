@@ -183,7 +183,7 @@ const UI = (() => {
   function showPause() {
     const S = World.S, ev = Events.on; const on = Online.on; $('btnEvAgain').hidden = !ev || on; $('btnEvQuit').hidden = !ev; $('btnEvQuit').textContent = on ? 'Yarıştan çık' : 'Etkinliği bırak'; $('btnQuit').hidden = ev && !on; $('btnPauseEvents').hidden = ev || on; $('btnQuit').textContent = on ? 'Odadan ayrıl' : World.free ? 'Hangara dön' : 'Sortiyi bitir'; $('btnPauseFree').hidden = ev || on; $('btnPauseFree').textContent = World.free ? 'Sortiye dön' : 'Serbest dolaşmaya geç'; $('btnPauseRole').hidden = ev || on; $('btnPauseRole').textContent = World.free && Save.opt.role ? 'Polisliği bırak' : 'Polis ol'; $('pzTgs').hidden = ev || on || !World.free; toggles(); $('btnPauseOnline').hidden = ev && !on; $('btnPauseOnline').textContent = on ? 'Oda' : 'Çevrimiçi';
     $('pauseInfo').textContent = on && ev ? 'Yarış ötekiler için sürüyor. Çıkarsan şehre, düelloya dönersin.' : on ? (Online.N.open ? 'Açık oda' : 'Oda ' + Online.N.code) + ' · ' + Online.N.list.length + ' oyuncu. Oyun ötekiler için sürüyor; makinen birkaç saniye sonra korumaya alınır.' : ev ? Events.E.def.name + ' · ' + Events.E.def.goal + '. ' + Events.tier(Events.E.def) : World.free ? Save.opt.role ? 'Polis: ihbar gelince kaçağı bul, motorunu durdur, yanına gidip teslim al. Yakalanan araç: ' + fmtNum((Save.data.cop || {}).n || 0) + ', en uzun seri: ' + ((Save.data.cop || {}).b || 0) + '.' : 'Serbest dolaşma: düşman yok, cephane ve nitro bitmez. Drift ve uçuş puanları kasana yazılır, yıkım puan kazandırmaz.' : S ? 'Bu sortide ' + fmtNum(S.score) + ' puan · tehdit seviyesi ' + S.threat + '. Kazandığın puanlar kaydedildi.' : '';
-    $('btnPauseBook').textContent = Defter.label(); $('pause').hidden = false;
+    $('btnPauseBook').textContent = Defter.label(); $('btnPauseTune').hidden = !Tune.able(); $('pause').hidden = false;
     focusOn('btnResume');
   }
 
@@ -205,6 +205,7 @@ const UI = (() => {
   }
 
   function hideAll() {
+    Tune.end();
     for (const id of ['hangar', 'service', 'pause', 'summary', 'evEnd', 'panelControls', 'panelSettings', 'panelPads', 'panelEvents', 'panelOnline', 'panelDefter', 'panelFull']) $(id).hidden = true;
     openPanel = null;
   }
@@ -230,7 +231,7 @@ const UI = (() => {
     $('btnControls').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelControls'); });
     $('btnSettings').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelSettings'); });
     $('btnPads').addEventListener('click', () => { Sfx.init(); Sfx.ui(); panel('panelPads'); }); $('btnPausePads').addEventListener('click', () => panel('panelPads')); $('btnPadsClose').addEventListener('click', closePanel); $('btnFfOpen').addEventListener('click', () => { Sfx.ui(); panel('panelPads'); });
-    Lobby.init(panel, closePanel); Garage.init(); Vitrin.init(); Panels.init(); Defter.init();
+    Lobby.init(panel, closePanel); Tune.init(); Garage.init(); Vitrin.init(); Panels.init(); Defter.init();
     $('btnPauseControls').addEventListener('click', () => panel('panelControls'));
     $('btnPauseSettings').addEventListener('click', () => panel('panelSettings'));
     $('btnControlsClose').addEventListener('click', closePanel);

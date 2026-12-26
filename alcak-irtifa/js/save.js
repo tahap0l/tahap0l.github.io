@@ -56,7 +56,7 @@ const Save = (() => {
   }
 
   let data = fresh(), net = null, lend = false;                       // net: çevrimiçi sortide herkes için aynı yükseltmeler
-  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, blur: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false, net: null, brakeK: 1, brakeSens: 1.2, abs: true, free: false, cop: true, hurt: false, role: '', fs: true, tel: null };
+  const opt = { v: 2, quality: 'auto', invertY: false, mouse: true, expert: false, vol: 0.8, mute: false, seenHelp: false, seenForms: false, music: 0.5, radio: '', start: 0, paint: 0, hud3: true, blur: true, time: '', weather: '', rumble: true, ffb: false, ff: null, wheelGain: 2.2, pads: null, perf: null, crash: null, drift: false, net: null, look: null, brakeK: 1, brakeSens: 1.2, abs: true, free: false, cop: true, hurt: false, role: '', fs: true, tel: null };
 
   function load() {
     for (const k of [OLD_KEY, KEY]) { const o = stored(k); if (o && !beats(data, o)) data = o; }      // hangisi daha ilerideyse o
@@ -78,7 +78,7 @@ const Save = (() => {
           { const p = o.perf; if (p && typeof p === 'object' && (p.v === 3 || p.v === 4) && ['ultra', 'high', 'medium', 'low'].includes(p.t) && p.p > 0 && p.s > 0) opt.perf = { v: p.v, g: String(p.g).slice(0, 200), p: Number(p.p), t: p.t, s: clamp(Number(p.s), 0.4, 1), e: clamp(Math.round(Number(p.e) || 0), 0, 3) }; }      // son kalite ölçümü: sonraki açılış buradan başlar
           { const c = o.crash; if (c && typeof c === 'object' && c.l >= 0) opt.crash = { g: String(c.g).slice(0, 200), l: clamp(Math.floor(c.l), 0, 3) }; }      // açılışta ekran kartını çökerten kademe: bir altından başlanır
           { const n = o.net; if (n && typeof n === 'object' && Array.isArray(n.n) && n.n.length === 3 && n.n.every(v => v >= 0 && v < 100)) opt.net = { c: clamp(Math.floor(n.c) || 0, 0, 7), n: n.n.map(v => Math.floor(v)) }; }      // çevrimiçi ad ve renk
-          if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads;
+          if (o.pads && typeof o.pads === 'object' && !Array.isArray(o.pads)) opt.pads = o.pads; opt.look = Look.clean(o.look, opt.paint);
         }
       }
     } catch (e) { /* varsayılan ayarlar */ }

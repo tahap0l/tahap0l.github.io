@@ -8,7 +8,7 @@ const Input = (() => {
     yl: ['KeyQ'], yr: ['KeyE'], boost: ['ShiftLeft', 'ShiftRight'], brake: ['KeyX'], fire: ['Space'],
     rocket: ['KeyR'], missile: ['KeyF'], bomb: ['KeyB'], mg: ['KeyB'], base: ['KeyG'], cam: ['KeyC'], pause: ['KeyP', 'Escape'], mute: ['KeyM'],
     hand: ['Space'], gearUp: ['KeyE'], gearDn: ['KeyQ'], horn: ['KeyH'], lights: ['KeyL'], time: ['KeyT'], weather: ['KeyN'], photo: ['KeyO'], flip: ['KeyK'],
-    event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], drift: ['KeyX'], map: ['Tab'], radio: ['KeyY'], book: ['KeyJ']
+    event: ['Enter', 'NumpadEnter'], fnext: ['KeyV'], fprev: [], back: ['KeyZ'], drift: ['KeyX'], map: ['Tab'], radio: ['KeyY'], book: ['KeyJ'], tune: ['KeyU']
   };
   for (let i = 1; i <= 10; i++) ACT['f' + i] = ['Digit' + i % 10, 'Numpad' + i % 10];
   ACT.f11 = ['Minus', 'Equal'];                                             // 0'ın sağındaki iki tuş (Türkçe klavyede * ve -)

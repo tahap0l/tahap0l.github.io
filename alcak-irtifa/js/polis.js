@@ -183,10 +183,11 @@ const Polis = (() => {
     /* arama ışığı: uca doğru genişleyen, kenarları yumuşak huzme */
     const g = new THREE.CylinderGeometry(0.05, 1, 1, 30, 1, true).translate(0, -0.5, 0); cone = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0.3 } }, vertexShader: 'varying float vT; varying vec3 vN, vV; void main() { vT = -position.y; vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * vec3(normal.x, 0.0, normal.z)); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }', fragmentShader: 'varying float vT; varying vec3 vN, vV; uniform float uK; void main() { float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 2.2) * pow(1.0 - vT, 1.15) * smoothstep(0.0, 0.03, vT) * uK; gl_FragColor = vec4(vec3(0.82, 0.92, 1.0) * a, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); cone.frustumCulled = false; cone.renderOrder = 7; cone.visible = false; grp.add(cone);
     H.m = Twin.make(9, 3); const L = H.m.mat.userData.L; L.uPaint.value.copy(_c.setRGB(...lin('#eef1f2'))); L.uCamA.value.copy(_c.setRGB(...lin('#0a1c46'))); L.uCamB.value.copy(_c.setRGB(...lin('#dfe5e8'))); H.r = { x: 0, y: 0, z: 0, q: new THREE.Quaternion(), f: [1, 0, 0, 0, 0], lit: true, slot: 3, far: 0, sp: 0, ux: 0, uy: 1, uz: 0 };
-    const p = Car.parts(), b = rig(new GeoBuilder(true), 'hero', true); barM = Veh.material({ local: true }); bar = new THREE.Mesh(b.build(false), barM); bar.castShadow = true; bar.visible = false; p.grp.add(bar);
+    const p = Car.parts(), b = rig(new GeoBuilder(true), 'hero', true); barM = Veh.material({ local: true }); bar = new THREE.Mesh(b.build(false), barM); bar.castShadow = true; bar.visible = false; bar.userData.solo = true; p.grp.add(bar);
   }
   /* Görevdeyken araba polis kaplamasını giyer */
-  function dress() { if (!Car.ready) return; const on = role() || (Save.opt.free && Save.opt.role === 'polis' && !Online.on && !Events.on && Game.state === 'menu'); if (dress.on === on) return; dress.on = on; Wrap.dress(Car.parts().mat.userData.L, on ? skin('hero') : null); if (bar) bar.visible = on; }
+  const badge = () => role() || (Save.opt.free && Save.opt.role === 'polis' && !Online.on && !Events.on && Game.state === 'menu');
+  function dress() { if (!Car.ready) return; const on = badge(); if (dress.on === on) return; dress.on = on; Look.apply(1); if (bar) bar.visible = on; }
   function show(on) { if (H.m) H.m.root.visible = on; if (cone) cone.visible = false; }
 
   /* ---------------- çizim ---------------- */
@@ -227,7 +228,7 @@ const Polis = (() => {
 
   /* ---------------- gösterge ---------------- */
   function hud(K, small) {
-    if (!role() || Game.state !== 'play') return; const W = K.W, y = (small || Input.touch ? 52 : 66) + (W < 600 ? 42 : 0), g = K.g, w = 250; K.rect(W / 2 - w / 2, y - 17, w, J.st === 'wait' ? 40 : 52, 'rgba(8,10,12,.66)'); const bar = (k, c) => { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W / 2 - 100, y + 27, 200, 4); g.fillStyle = c; g.fillRect(W / 2 - 100, y + 27, 200 * clamp(k, 0, 1), 4); };
+    if (!role() || Game.state !== 'play') return; const dik = Input.touch && K.W < 600, w = dik ? 214 : 250, W = dik ? 28 + w : K.W, y = dik ? 162 : (small || Input.touch ? 52 : 66) + (W < 600 ? 42 : 0), g = K.g; K.rect(W / 2 - w / 2, y - 17, w, J.st === 'wait' ? 40 : 52, 'rgba(8,10,12,.66)'); const bar = (k, c) => { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(W / 2 - 100, y + 27, 200, 4); g.fillStyle = c; g.fillRect(W / 2 - 100, y + 27, 200 * clamp(k, 0, 1), 4); };
     if (S.siren) { const q = Math.sin(K.time * 14) > 0; for (const s of [-1, 1]) { g.fillStyle = (s < 0) === q ? (s < 0 ? '#ff3a28' : '#2f74ff') : 'rgba(0,0,0,.55)'; g.fillRect(W / 2 + s * (w / 2 - 9) - 6, y - 11, 12, 22); } } else if (!Input.touch && Player.alive) { K.txt('H · SİREN', W / 2 + w / 2 - 34, y - 28, K.COL.line, K.F_TXT); }
     if (J.st === 'wait') { K.txt('DEVRİYE', W / 2, y - 3, K.COL.line, K.F_TXT); K.txt('İhbar bekleniyor · seviye ' + S.lv, W / 2, y + 13, K.COL.sky, K.F_TXT); return; }
     let e = null, bd = 1e9; for (const o of J.L) { const d = dist(o.x, o.z, Player.x, Player.z); if (d < bd) { bd = d; e = o; } } if (!e) return; K.txt(J.call ? J.call[0] : 'KAÇAK', W / 2, y - 3, J.st === 'hunt' && Math.sin(K.time * 8) > 0 ? K.COL.red : K.COL.yellow, K.F_TXT);
@@ -238,5 +239,5 @@ const Polis = (() => {
   const text = () => (role() ? ['POLİS', J.st === 'wait' ? 'Seviye ' + S.lv + ' · üst üste ' + S.streak : 'Kaçağı durdur, teslim al'] : null);
   /* Radardaki renk: 0 düşman, 1 kaçak, 2 dost */
   const side = (e) => (e.kind === 'kacak' ? 1 : e.c && e.c.ai ? 2 : 0);
-  return { report, S, H, J, BOX, LAMP, FLY, skin, rig, build, dress, free, role, armed, want, begin, offence, caught, fly, downed, stall, blown, pre, tick, draw, hud, text, side, yields, hush, home, get loud() { return loud(); }, get eye() { return !!(H.e && H.see); }, get glows() { return GL; }, get lit() { return ng; }, get hot() { return role() && J.st === 'hunt'; } };
+  return { report, S, H, J, BOX, LAMP, FLY, skin, rig, build, dress, badge, free, role, armed, want, begin, offence, caught, fly, downed, stall, blown, pre, tick, draw, hud, text, side, yields, hush, home, get loud() { return loud(); }, get eye() { return !!(H.e && H.see); }, get glows() { return GL; }, get lit() { return ng; }, get hot() { return role() && J.st === 'hunt'; } };
 })();

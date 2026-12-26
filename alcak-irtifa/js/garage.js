@@ -49,11 +49,14 @@ const Garage = (() => {
   }
   function reset() { placed = false; }
   /* Kalkış: seçilen makineyle doğru yerden başla */
-  function launch() {
-    placed = false; const i = cur(); if (!i) return; const P = Player, d = Forms.LIST[i].dom; let x = 601.8, z = 1800, y = 0.6;
+  function launch(k) {
+    placed = false; const i = k === undefined ? cur() : k; if (!i) return; const P = Player, d = Forms.LIST[i].dom; let x = 601.8, z = 1800, y = 0.6;
     if (d === 'sea') { x = 880; z = 1900; y = WATER_Y + 1; } else if (d === 'air') { x = 600; z = 1760; y = 46; } else if (i !== 1) z = 1520;
     P.pos.set(x, y, z); P.x = x; P.y = y; P.z = z; P.fx = 0; P.fy = 0; P.fz = -1; P.speed = d === 'air' ? 24 : 0; P.vx = P.vy = 0; P.vz = -P.speed; Forms.go(i, { force: true, quiet: true }); P.inv = 4; P.phase = 'drive';
   }
+
+  /* Serbest dolaşmada yok olunca: aynı makine, patladığın yerin yakını. Jet pistten kalkar, üste patlayan üste kalır */
+  function back(i, x, z) { if (!i) return; launch(i); Forms.st.blend = 0; if (Forms.LIST[i].dom === 'land' && z > CITY_HALF + 200 && Math.abs(x - BASE.x) < 700) return; Forms.warp(x, z); }
 
   /* ---------------- arayüz ---------------- */
   function render() {
@@ -61,18 +64,17 @@ const Garage = (() => {
     L.forEach((f, k) => { if (k && !f.impl) return; h += '<button type="button" id="mk-' + k + '" class="mk' + (k === i ? ' sel' : '') + '" data-i="' + k + '" aria-pressed="' + (k === i) + '"><kbd>' + Forms.keyOf(k) + '</kbd><svg viewBox="0 0 48 20" aria-hidden="true"><path fill-rule="evenodd" d="' + ICON[f.id] + '"/></svg><b>' + (f.short || f.name) + '</b></button>'; });
     $('mkList').innerHTML = h; for (const b of $('mkList').children) Vitrin.dress(b, Number(b.dataset.i)); $('mkDesc').textContent = L[i].desc; $('goText').textContent = GO[L[i].dom];
     $('condTime').textContent = Weather.label('time'); $('condWx').textContent = Weather.label('weather');
-    $('mkPaint').hidden = i !== 1; if (i === 1) { let p = ''; Car.PAINTS.forEach((c, k) => { p += '<button type="button" class="dot' + (k === Save.opt.paint ? ' sel' : '') + '" id="pt-' + k + '" data-i="' + k + '" aria-label="Boya ' + (k + 1) + '" aria-pressed="' + (k === Save.opt.paint) + '" style="--c:#' + c.toString(16).padStart(6, '0') + '"></button>'; }); $('mkPaint').innerHTML = p; }
+    $('btnTune').hidden = !Tune.able();
   }
   /* Dar ekranda seçim sol sütunun kaydırılan bölümüne, yatık telefonda sağ sütunun başına taşınır */
   function dock() { const m = $('garage'), small = window.matchMedia('(max-width: 1180px)').matches, flat = window.matchMedia('(max-width: 900px) and (orientation: landscape), (max-height: 520px) and (orientation: landscape)').matches, to = flat ? $('hangarRight') : small ? $('hangarScroll') : $('hangarMid'); if (m.parentNode !== to) to.insertBefore(m, to.firstChild); }
   function init() {
     const keep = (id) => { render(); UI.focusOn(id); };
     $('mkList').addEventListener('click', (e) => { const b = e.target.closest('.mk'); if (!b) return; Sfx.init(); Sfx.ui(); const i = Number(b.dataset.i); pick(i); UI.focusOn('mk-' + i); });
-    $('mkPaint').addEventListener('click', (e) => { const b = e.target.closest('.dot'); if (!b) return; Sfx.init(); Sfx.ui(); Car.paint(Number(b.dataset.i)); Save.saveOpt(); keep('pt-' + b.dataset.i); });
     $('btnTime').addEventListener('click', () => { Sfx.init(); Sfx.ui(); step('time', Weather.TIMES); keep('btnTime'); }); $('btnWx').addEventListener('click', () => { Sfx.init(); Sfx.ui(); step('weather', Weather.KINDS); keep('btnWx'); });
     window.addEventListener('resize', dock); dock();
   }
   function step(k, L) { const c = L.findIndex(x => x[0] === (Save.opt[k] || '')); Weather.pick(k, L[(c + 1) % L.length][0]); }
 
-  return { init, render, show, reset, launch, pick, get shown() { return shown; }, cur, ICON };
+  return { init, render, show, reset, launch, back, pick, get shown() { return shown; }, cur, ICON };
 })();

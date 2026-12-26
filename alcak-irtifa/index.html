@@ -398,9 +398,23 @@ claude-share { --claude-color: #f4f1e8; --claude-background: transparent; --clau
 .cond { flex: 1 1 130px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 11px; background: transparent; border: 1.5px solid rgba(244,241,232,.5); border-radius: var(--r); }
 .cond:hover { border-color: var(--cizgi); background: rgba(244,241,232,.08); }
 .cond b { font-weight: 700; font-size: 14px; }
-.paints { display: flex; gap: 5px; align-items: center; padding: 0 4px; }
-.dot { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid rgba(244,241,232,.5); background: var(--c); }
-.dot.sel { border-color: var(--tabela); outline: 2px solid var(--tabela); outline-offset: 1px; }
+.cond-t { background: var(--tabela); border-color: var(--tabela); color: #111; justify-content: center; } .cond-t:hover { background: #ffd84a; border-color: #ffd84a; } .cond-t b { font: 700 17px/1 var(--f-display); letter-spacing: .07em; } .cond-t svg { width: 19px; height: 19px; fill: currentColor; flex: none; }
+/* modifiye ekranı: makine solda canlı durur, seçenekler sağdaki levhada */
+#tune { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); cursor: grab; touch-action: none; } #tune.turning { cursor: grabbing; }
+.tn-panel { margin: 18px; padding: 15px 16px 14px; min-height: 0; grid-column: 2; display: flex; flex-direction: column; gap: 11px; cursor: default; background: rgba(19,21,24,.94); border-radius: 5px; box-shadow: -1px 1px 0 #43474d, -2px 2px 0 #3a3e44, -3px 3px 0 #32353a, -4px 4px 0 #2a2d31, -5px 5px 0 #232529, -26px 30px 56px rgba(0,0,0,.4); }
+.tn-top, .tn-tabs, .tn-foot { flex: none; } .tn-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } #tnName { font: 700 17px/1 var(--f-display); letter-spacing: .06em; }
+.tn-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } .tn-tabs[hidden] { display: none; }
+.tn-tab { padding: 8px 4px 6px; background: rgba(244,241,232,.08); border: 0; border-bottom: 3px solid transparent; border-radius: 3px 3px 0 0; color: var(--cizgi); font: 700 15px/1 var(--f-display); letter-spacing: .05em; } .tn-tab:hover { background: rgba(244,241,232,.16); } .tn-tab.sel { background: var(--tabela); color: #111; }
+.tn-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; scrollbar-width: thin; scrollbar-color: var(--asfalt-3) transparent; padding: 2px 3px 2px 1px; touch-action: pan-y; }
+.tn-s { display: grid; gap: 8px; } .tn-s h3 { margin: 0; } .tn-n { margin: 0; font-size: 13.5px; line-height: 1.4; color: rgba(244,241,232,.8); }
+.tn-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 7px; } .tn-b { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tn-card { display: grid; align-content: start; gap: 3px; padding: 0 0 7px; text-align: left; color: var(--cizgi); background: linear-gradient(180deg, #454c55 0%, #2b2f35 60%, #1d2024 100%); border: 2px solid rgba(244,241,232,.16); border-radius: 4px; overflow: hidden; }
+.tn-card canvas { width: 100%; height: auto; display: block; } .tn-card b { padding: 1px 8px 0; font: 700 13.5px/1.1 var(--f-body); } .tn-card small { padding: 0 8px; font-size: 12.5px; line-height: 1.25; color: rgba(244,241,232,.78); }
+.tn-card:hover { border-color: rgba(255,201,20,.7); } .tn-card.sel { border-color: var(--tabela); box-shadow: 0 0 0 1px var(--tabela); } .tn-card.sel b { color: var(--tabela); }
+.tn-d { display: flex; flex-wrap: wrap; gap: 7px; } .tn-dot { width: 37px; height: 37px; padding: 3px; border-radius: 50%; border: 2px solid transparent; background: none; } .tn-dot i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3), inset 0 -5px 9px rgba(0,0,0,.32); } .tn-dot:hover { border-color: rgba(244,241,232,.5); } .tn-dot.sel { border-color: var(--tabela); }
+.tn-p { display: flex; flex-wrap: wrap; gap: 6px; } .tn-pill { flex: 1 1 60px; padding: 9px 4px 8px; background: rgba(244,241,232,.08); border: 1.5px solid rgba(244,241,232,.2); border-radius: 3px; color: var(--cizgi); font: 600 14px/1 var(--f-body); } .tn-pill:hover { border-color: rgba(255,201,20,.7); } .tn-pill.sel { background: var(--tabela); border-color: var(--tabela); color: #111; }
+.tn-foot { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px; } .tn-foot .btn { padding: 9px 12px; } #tnNote:empty { display: none; }
+.tn-help { position: absolute; left: 22px; bottom: 20px; padding: 6px 10px; font-size: 13.5px; font-weight: 600; background: rgba(12,13,15,.62); border-radius: 3px; pointer-events: none; }
 /* etkinlikler */
 .btn-ev { display: flex; justify-content: space-between; align-items: center; width: 100%; background: var(--levha); color: var(--tabela); border: 2px solid var(--tabela); border-radius: var(--r); padding: 9px 14px 7px 16px; font: 700 clamp(18px, 2.9vh, 24px)/1 var(--f-display); letter-spacing: .06em; }
 .btn-ev:hover { background: #1c1d1c; }
@@ -568,6 +582,11 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 #loadText, #fatalText { font-weight: 600; color: var(--tabela); letter-spacing: .06em; }
 #fatal .btn-dir { margin-top: 16px; }
 
+/* modifiye: telefonda yanda yarım, dikeyde altta yarım levha */
+@media (max-width: 900px) and (orientation: landscape), (max-height: 520px) and (orientation: landscape) { #tune { grid-template-columns: minmax(0, 1fr) minmax(300px, 47%); } .tn-panel { margin: calc(8px + var(--st)) calc(8px + var(--sr)) calc(8px + var(--sb)) 8px; padding: 9px 11px 9px; gap: 7px; } .tn-top { display: none; } .tn-tabs { grid-template-columns: repeat(8, auto); gap: 3px; } .tn-tab { padding: 9px 2px 7px; font-size: 13.5px; letter-spacing: .02em; } .tn-g { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .tn-help { display: none; } .tn-foot .btn, .tn-foot .btn-dir { padding: 8px 10px; font-size: 12.5px; } .tn-body { gap: 11px; } }
+@media (max-width: 760px) and (orientation: landscape) { .tn-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tn-tab { padding: 6px 2px 4px; } }
+@media (max-width: 900px) and (orientation: portrait) { #tune { display: flex; flex-direction: column; justify-content: flex-end; } .tn-panel { margin: 8px calc(8px + var(--sr)) calc(8px + var(--sb)) calc(8px + var(--sl)); height: 56%; padding: 11px 12px 10px; gap: 9px; } .tn-help { display: none; } .tn-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 /* dar ve dik ekran (telefon dikey): tek sütun, kaydırılır */
 @media (max-width: 900px) and (orientation: portrait) {
   #hangar, #service { display: block; overflow-y: auto; background: rgba(21,23,26,.88); }
@@ -620,7 +639,12 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   .hud-tl { max-width: calc(100vw - 118px); }
   body.touch .hud-bl { left: 14px; bottom: 250px; transform: none; width: 150px; }
   body.touch #tBoost { left: 14px; bottom: 176px; }
-  body.touch .chips { position: fixed; right: auto; left: 16px; top: 148px; align-items: flex-start; }
+  body.touch .chips { position: fixed; right: auto; left: 16px; top: 148px; align-items: flex-start; } body.touch.gezi .chips { top: 202px; }
+  #tSiren { left: 84px; bottom: 178px; width: 54px; height: 54px; }
+}
+@media (max-width: 400px) and (orientation: portrait) {
+  body.touch #tUp, body.touch[data-m="car"] #tUp { right: 98px; bottom: 150px; } body.touch #tDown { right: 160px; bottom: 178px; }
+  #tPause, #tCam, #tBase, #tFull { width: 38px; } #tPause { left: 12px; } #tCam { left: 54px; } #tBase { left: 96px; } #tForm { left: 138px; width: 58px; } #tFull { left: 200px; }
 }
 @media (max-width: 699px) and (orientation: portrait) {
   #hudBanner { top: 212px; }
@@ -760,7 +784,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <div class="gr-cond">
           <button id="btnTime" class="cond" type="button"><span class="lbl">Saat</span><b id="condTime"></b></button>
           <button id="btnWx" class="cond" type="button"><span class="lbl">Hava</span><b id="condWx"></b></button>
-          <div id="mkPaint" class="paints" role="group" aria-label="Araba boyası" hidden></div>
+          <button id="btnTune" class="cond cond-t" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 6.500a5 5 0 0 1-6.600 5.200L7 19.100a2 2 0 0 1-2.900-2.900l7.500-7.400A5 5 0 0 1 17.500 3l-2.800 2.800 3 3z"/></svg><b>MODİFİYE</b></button>
         </div>
       </div>
     </div>
@@ -810,6 +834,18 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     </section>
   </div>
 
+  <div id="tune" class="overlay" hidden>
+    <div class="tn-help" aria-hidden="true">Sürükle: döndür · tekerlek: yakınlaş</div>
+    <section id="tnPanel" class="tn-panel" aria-label="Modifiye">
+      <div class="tn-top"><h2 class="hd">MODİFİYE</h2><b id="tnName"></b></div>
+      <div id="tnTabs" class="tn-tabs" role="tablist"></div>
+      <div id="tnBody" class="tn-body"></div>
+      <p id="tnNote" class="note" role="status"></p>
+      <div class="tn-foot"><button id="tnRand" class="btn" type="button">Rastgele</button><button id="tnReset" class="btn" type="button">Fabrika</button><button id="tnDone" class="btn-dir" type="button">Tamam</button></div>
+      <input id="tnFile" type="file" accept="image/*" hidden>
+    </section>
+  </div>
+
   <div id="photo" class="overlay" hidden>
     <div id="phFrame" hidden></div>
     <div id="phFocus" aria-hidden="true"></div>
@@ -843,6 +879,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
         <button id="btnResume" class="btn-dir" type="button">Devam et</button>
         <button id="btnPauseMap" class="btn" type="button">Harita</button>
         <button id="btnPausePhoto" class="btn" type="button">Fotoğraf</button>
+        <button id="btnPauseTune" class="btn" type="button">Modifiye</button>
         <button id="btnPauseControls" class="btn" type="button">Kontroller</button>
         <button id="btnPausePads" class="btn" type="button">Direksiyon</button>
         <button id="btnPauseSettings" class="btn" type="button">Ayarlar</button>
@@ -1068,74 +1105,77 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha512-vnmn/Qqn6aG0POAc9mIGzjq0IybrvxJXYDafNvp9JSnDGxeF3pbkSqLvf+YGd5ku63pT7sa/jxHn7/d0mU8+tA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>window.THREE || document.write('<script src="lib/three.min.js"><\/script>');</script>
-<script src="js/util.js?v=12260203"></script>
-<script src="js/config.js?v=12260203"></script>
-<script src="js/save.js?v=12260203"></script>
-<script src="js/audio.js?v=12260203"></script>
-<script src="js/sky.js?v=12260203"></script>
-<script src="js/gfx.js?v=12260203"></script>
-<script src="js/clouds.js?v=12260203"></script>
-<script src="js/mats.js?v=12260203"></script>
-<script src="js/textures.js?v=12260203"></script>
-<script src="js/effects.js?v=12260203"></script>
-<script src="js/sea.js?v=12260203"></script>
-<script src="js/deep.js?v=12260203"></script>
-<script src="js/scatter.js?v=12260203"></script>
-<script src="js/wreck.js?v=12260203"></script>
-<script src="js/ramps.js?v=12260203"></script>
-<script src="js/city.js?v=12260203"></script>
-<script src="js/terrain.js?v=12260203"></script>
-<script src="js/trackside.js?v=12260203"></script>
-<script src="js/models.js?v=12260203"></script>
-<script src="js/jet.js?v=12260203"></script>
-<script src="js/base.js?v=12260203"></script>
-<script src="js/world.js?v=12260203"></script>
-<script src="js/input.js?v=12260203"></script>
-<script src="js/titre.js?v=12260203"></script>
-<script src="js/ffb.js?v=12260203"></script>
-<script src="js/pads.js?v=12260203"></script>
-<script src="js/kaplama.js?v=12260203"></script>
-<script src="js/veh.js?v=12260203"></script>
-<script src="js/dash.js?v=12260203"></script>
-<script src="js/trim.js?v=12260203"></script>
-<script src="js/forms.js?v=12260203"></script>
-<script src="js/cockpit.js?v=12260203"></script>
-<script src="js/car.js?v=12260203"></script>
-<script src="js/tank.js?v=12260203"></script>
-<script src="js/boat.js?v=12260203"></script>
-<script src="js/mech.js?v=12260203"></script>
-<script src="js/archer.js?v=12260203"></script>
-<script src="js/dragon.js?v=12260203"></script>
-<script src="js/ufo.js?v=12260203"></script>
-<script src="js/heli.js?v=12260203"></script>
-<script src="js/weather.js?v=12260203"></script>
-<script src="js/traffic.js?v=12260203"></script>
-<script src="js/chase.js?v=12260203"></script>
-<script src="js/polis.js?v=12260203"></script>
-<script src="js/twister.js?v=12260203"></script>
-<script src="js/colossus.js?v=12260203"></script>
-<script src="js/race.js?v=12260203"></script>
-<script src="js/relay.js?v=12260203"></script>
-<script src="js/events.js?v=12260203"></script>
-<script src="js/music.js?v=12260203"></script>
-<script src="js/photo.js?v=12260203"></script>
-<script src="js/map.js?v=12260203"></script>
-<script src="js/player.js?v=12260203"></script>
-<script src="js/vitrin.js?v=12260203"></script>
-<script src="js/net.js?v=12260203"></script>
-<script src="js/twin.js?v=12260203"></script>
-<script src="js/online.js?v=12260203"></script>
-<script src="js/sprint.js?v=12260203"></script>
-<script src="js/lobby.js?v=12260203"></script>
-<script src="js/hud3d.js?v=12260203"></script>
-<script src="js/garage.js?v=12260203"></script>
-<script src="js/ekran.js?v=12260203"></script>
-<script src="js/panels.js?v=12260203"></script>
-<script src="js/defter.js?v=12260203"></script>
-<script src="js/cizim.js?v=12260203"></script>
-<script src="js/hud.js?v=12260203"></script>
-<script src="js/ui.js?v=12260203"></script>
-<script src="js/prova.js?v=12260203"></script>
-<script src="js/main.js?v=12260203"></script>
+<script src="js/util.js?v=12260353"></script>
+<script src="js/config.js?v=12260353"></script>
+<script src="js/save.js?v=12260353"></script>
+<script src="js/audio.js?v=12260353"></script>
+<script src="js/sky.js?v=12260353"></script>
+<script src="js/gfx.js?v=12260353"></script>
+<script src="js/clouds.js?v=12260353"></script>
+<script src="js/mats.js?v=12260353"></script>
+<script src="js/textures.js?v=12260353"></script>
+<script src="js/effects.js?v=12260353"></script>
+<script src="js/sea.js?v=12260353"></script>
+<script src="js/deep.js?v=12260353"></script>
+<script src="js/scatter.js?v=12260353"></script>
+<script src="js/wreck.js?v=12260353"></script>
+<script src="js/ramps.js?v=12260353"></script>
+<script src="js/city.js?v=12260353"></script>
+<script src="js/terrain.js?v=12260353"></script>
+<script src="js/trackside.js?v=12260353"></script>
+<script src="js/models.js?v=12260353"></script>
+<script src="js/jet.js?v=12260353"></script>
+<script src="js/base.js?v=12260353"></script>
+<script src="js/world.js?v=12260353"></script>
+<script src="js/input.js?v=12260353"></script>
+<script src="js/titre.js?v=12260353"></script>
+<script src="js/ffb.js?v=12260353"></script>
+<script src="js/pads.js?v=12260353"></script>
+<script src="js/kaplama.js?v=12260353"></script>
+<script src="js/veh.js?v=12260353"></script>
+<script src="js/govde.js?v=12260353"></script>
+<script src="js/gorunum.js?v=12260353"></script>
+<script src="js/dash.js?v=12260353"></script>
+<script src="js/trim.js?v=12260353"></script>
+<script src="js/forms.js?v=12260353"></script>
+<script src="js/cockpit.js?v=12260353"></script>
+<script src="js/car.js?v=12260353"></script>
+<script src="js/tank.js?v=12260353"></script>
+<script src="js/boat.js?v=12260353"></script>
+<script src="js/mech.js?v=12260353"></script>
+<script src="js/archer.js?v=12260353"></script>
+<script src="js/dragon.js?v=12260353"></script>
+<script src="js/ufo.js?v=12260353"></script>
+<script src="js/heli.js?v=12260353"></script>
+<script src="js/weather.js?v=12260353"></script>
+<script src="js/traffic.js?v=12260353"></script>
+<script src="js/chase.js?v=12260353"></script>
+<script src="js/polis.js?v=12260353"></script>
+<script src="js/twister.js?v=12260353"></script>
+<script src="js/colossus.js?v=12260353"></script>
+<script src="js/race.js?v=12260353"></script>
+<script src="js/relay.js?v=12260353"></script>
+<script src="js/events.js?v=12260353"></script>
+<script src="js/music.js?v=12260353"></script>
+<script src="js/photo.js?v=12260353"></script>
+<script src="js/map.js?v=12260353"></script>
+<script src="js/player.js?v=12260353"></script>
+<script src="js/vitrin.js?v=12260353"></script>
+<script src="js/net.js?v=12260353"></script>
+<script src="js/twin.js?v=12260353"></script>
+<script src="js/online.js?v=12260353"></script>
+<script src="js/sprint.js?v=12260353"></script>
+<script src="js/lobby.js?v=12260353"></script>
+<script src="js/hud3d.js?v=12260353"></script>
+<script src="js/garage.js?v=12260353"></script>
+<script src="js/ekran.js?v=12260353"></script>
+<script src="js/modifiye.js?v=12260353"></script>
+<script src="js/panels.js?v=12260353"></script>
+<script src="js/defter.js?v=12260353"></script>
+<script src="js/cizim.js?v=12260353"></script>
+<script src="js/hud.js?v=12260353"></script>
+<script src="js/ui.js?v=12260353"></script>
+<script src="js/prova.js?v=12260353"></script>
+<script src="js/main.js?v=12260353"></script>
 </body>
 </html>

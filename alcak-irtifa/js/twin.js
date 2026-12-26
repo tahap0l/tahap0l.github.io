@@ -27,7 +27,7 @@ const Twin = (() => {
     const o = out, F = i ? Forms.impl[i] : null, S = F ? F.S : null; o.a = o.b = o.s = o.brake = false; o.lit = Sky.st.night > 0.25;
     switch (i) {
       case 0: { const p = Player.jetPose; o.f = [p.pitch, p.roll, p.yaw, p.flap, p.brake, p.gear, p.boost]; o.a = !!p.idle; break; }
-      case 1: { const p = F.parts(), y = Math.atan2(-Player.fx, -Player.fz); let sl = 0; for (const w of p.W) if (w.on) sl = Math.max(sl, w.slip * 0.55); o.f = [S.ang, ...p.wheels.map(w => w.position.y), S.turret - y, S.tp, clamp(sl, 0, 1) * clamp(Player.speed / 9, 0, 1)]; o.a = S.gear < 0; o.brake = S.brk > 0.08; o.lit = lamp(S, 0.2); break; }
+      case 1: { const p = F.parts(), y = Math.atan2(-Player.fx, -Player.fz); let sl = 0; for (const w of p.W) if (w.on) sl = Math.max(sl, w.slip * 0.55); o.f = [S.ang, ...p.wheels.map(w => w.position.y + p.P.ride - p.P.dr), S.turret - y, S.tp, clamp(sl, 0, 1) * clamp(Player.speed / 9, 0, 1)]; o.a = S.gear < 0; o.brake = S.brk > 0.08; o.lit = lamp(S, 0.2); break; }
       case 2: case 3: o.f = [S.tur, S.el]; o.lit = lamp(S, 0.25); o.brake = Input.drive().brake > 0.1; break;
       case 4: o.f = [S.tur, S.el]; o.lit = lamp(S, 0.25); break;
       case 5: o.f = [S.thr]; o.lit = S.lit === undefined ? true : S.lit; break;
@@ -43,9 +43,9 @@ const Twin = (() => {
   /* ---------------- kopyalama ---------------- */
   /* Nesne ağacını geometriyi paylaşarak kopyalar; of(asıl) kopyadaki karşılığını verir */
   function copy(src, skip, swap) {
-    const M = new Map(), mats = new Map(), mat = (m) => { let n = mats.get(m); if (!n) { n = swap && swap.get(m) || (m.userData.again ? m.userData.again() : m); if (n !== m && m.userData.L && n.userData.L) { n.userData.L.uPaint.value.copy(m.userData.L.uPaint.value); if (n.userData.L.uCut) n.userData.L.uCut.value = 0; } mats.set(m, n); } return n; };
+    const M = new Map(), mats = new Map(), mat = (m) => { let n = mats.get(m); if (!n) { n = swap && swap.get(m) || (m.userData.again ? m.userData.again() : m); if (n !== m && m.userData.L && n.userData.L) { n.userData.L.uPaint.value.copy(m.userData.L.own ? m.userData.L.own.p : m.userData.L.uPaint.value); if (n.userData.L.uCut) n.userData.L.uCut.value = 0; } mats.set(m, n); } return n; };
     const dup = (o) => {
-      if (skip && skip.includes(o)) return null; let c;
+      if (o.userData.solo || (skip && skip.includes(o))) return null; let c;
       if (o.isInstancedMesh) { c = new THREE.InstancedMesh(o.geometry, mat(o.material), o.instanceMatrix.count); c.instanceMatrix.array.set(o.instanceMatrix.array); c.instanceMatrix.setUsage(o.instanceMatrix.usage); c.count = o.count; if (o.instanceColor) c.instanceColor = new THREE.InstancedBufferAttribute(o.instanceColor.array.slice(), 3); } else if (o.isMesh) c = new THREE.Mesh(o.geometry, mat(o.material)); else c = new THREE.Group();
       c.position.copy(o.position); c.rotation.order = o.rotation.order; c.quaternion.copy(o.quaternion); c.scale.copy(o.scale); c.castShadow = o.castShadow; c.receiveShadow = o.receiveShadow; c.renderOrder = o.renderOrder; c.frustumCulled = o.frustumCulled; M.set(o, c); for (const k of o.children) { const d = dup(k); if (d) c.add(d); } return c;
     };
@@ -54,7 +54,7 @@ const Twin = (() => {
   const K = { copy };
 
   /* Oyuncu rengi: arabada gövde boyası, diğerlerinde boya ile rengin karışımı */
-  function tint(mat, c, k) { const L = mat.userData.L, w = _c.copy(WHO[c]); if (!L) { mat.color.setRGB(1, 1, 1).lerp(w, k); return; } if (!L.base) L.base = [L.uPaint.value.clone(), L.uCamA && L.uCamA.value.clone(), L.uCamB && L.uCamB.value.clone()]; L.uPaint.value.copy(L.base[0]).lerp(w, k); if (L.uCamA) { L.uCamA.value.copy(L.base[1]).lerp(w, k * 0.32); L.uCamB.value.copy(L.base[2]).lerp(w, k * 0.55); } }
+  function tint(mat, c, k) { const L = mat.userData.L, w = _c.copy(WHO[c]); if (!L || mat.map) { mat.color.setRGB(1, 1, 1).lerp(w, k); return; } if (!L.base) L.base = [L.uPaint.value.clone(), L.uCamA && L.uCamA.value.clone(), L.uCamB && L.uCamB.value.clone()]; L.uPaint.value.copy(L.base[0]).lerp(w, k); if (L.uCamA) { L.uCamA.value.copy(L.base[1]).lerp(w, k * 0.32); L.uCamB.value.copy(L.base[2]).lerp(w, k * 0.55); } }
 
   /* ---------------- makineler ---------------- */
   const lite = (m) => m.userData.L.uLite.value;
@@ -70,10 +70,10 @@ const Twin = (() => {
     },
     /* araba */
     () => {
-      const p = Forms.impl[1].parts(), out2 = p.grp.children.filter(o => o.isMesh && o.material === p.mirM), c = copy(p.grp, [p.cab, p.fire, ...out2]), fire = Veh.flame(Veh.PIPES, 0.052, 1.35), mat = c.mat(p.mat), wh = p.wheels.map(w => ({ m: c.of(w), r: c.of(w.userData.r), sk: { on: false }, front: false })), tur = c.of(p.turret), R = p.W[0].R || 0.35; let spin = 0, pf = 0; const glass = c.of(p.glassMesh); glass.material.opacity = 0.5; c.root.add(fire.mesh); p.W.forEach((w, i) => { wh[i].front = w.front; wh[i].x = w.x; wh[i].z = w.z; });
-      return { root: c.root, mat, muzzle: (s, m) => m.set(s * 0.11, 0.13, -0.95).applyMatrix4(tur.matrixWorld), draw(r, dt) {
-        const f = r.f, w = lite(mat); _v.set(0, -p.CG, 0).applyQuaternion(r.q); c.root.position.set(r.x + _v.x, r.y + _v.y, r.z + _v.z); c.root.quaternion.copy(r.q); w.set(r.lit ? 1 : 0.12, (r.lit ? 0.35 : 0.08) + (r.brake ? 1.2 : 0), r.a ? 1 : 0, 0); if (r.far > 500) return; spin = (spin + r.fv / 0.35 * dt) % TAU;
-        for (let i = 0; i < 4; i++) { const o = wh[i]; o.m.position.y = clamp(f[1 + i], 0.2, 0.56); o.m.rotation.y = o.front ? -f[0] : 0; o.r.rotation.x = -spin; } tur.rotation.set(f[6], f[5], 0, 'YXZ'); tur.position.set(0, 1.24, 0.55);
+      const p = Forms.impl[1].parts(), out2 = p.grp.children.filter(o => o.isMesh && o.material === p.mirM), c = copy(p.grp, [p.cab, p.fire, ...out2]), fire = Veh.flame(Veh.PIPES, 0.052, 1.35), mat = c.mat(p.mat), wh = p.wheels.map(w => ({ m: c.of(w), r: c.of(w.userData.r), sk: { on: false }, front: false })), tur = c.of(p.turret), R = p.W[0].R || 0.35; let spin = 0, pf = 0; const Q = p.P, P = { mat, body: c.of(Q.body), glass: c.of(Q.glass), shell: null, rims: Q.rims.map(c.of), wing: c.of(Q.wing), tubes: c.of(Q.tubes), glow: Look.glowMesh(), shade: Look.shadeMesh(), fire, tex: null, ride: 0, dr: 0 }; c.root.add(fire.mesh, P.shade, P.glow); Look.car(P, Look.BASE); p.W.forEach((w, i) => { wh[i].front = w.front; wh[i].x = w.x; wh[i].z = w.z; });
+      return { root: c.root, mat, wear(v) { Look.car(P, v); }, muzzle: (s, m) => m.set(s * 0.11, 0.13, -0.95).applyMatrix4(tur.matrixWorld), draw(r, dt) {
+        const f = r.f, w = lite(mat); _v.set(0, P.ride - p.CG, 0).applyQuaternion(r.q); c.root.position.set(r.x + _v.x, r.y + _v.y, r.z + _v.z); c.root.quaternion.copy(r.q); w.set(r.lit ? 1 : 0.12, (r.lit ? 0.35 : 0.08) + (r.brake ? 1.2 : 0), r.a ? 1 : 0, 0); P.glow.visible = P.neon > 0 && r.far < 260; P.shade.visible = r.far < 260; if (r.far > 500) return; Look.shine(P, Gfx.time, P.ride + 0.041); spin = (spin + r.fv / 0.35 * dt) % TAU;
+        for (let i = 0; i < 4; i++) { const o = wh[i]; o.m.position.y = clamp(f[1 + i], 0.2, 0.56) - P.ride + P.dr; o.m.rotation.y = o.front ? -f[0] : 0; o.r.rotation.x = -spin; } tur.rotation.set(f[6], f[5], 0, 'YXZ'); tur.position.set(0, P.roof[0], P.roof[1]);
         const sl = f[7]; pf += dt; const puff = pf > 0.03; if (puff) pf = 0; if (r.far < 260) for (let i = 2; i < 4; i++) { const o = wh[i]; _v.set(o.x, 0.02, o.z).applyQuaternion(r.q).add(c.root.position); Forms.Skid.add(o.sk, _v.x, _v.y, _v.z, 0.13, sl > 0.12 ? sl * 0.62 : 0); if (puff && sl > 0.25) Gfx.smoke.emit(_v.x, _v.y + 0.15, _v.z, r.vx * 0.22 + (Math.random() - 0.5) * 2, 0.6 + Math.random(), r.vz * 0.22 + (Math.random() - 0.5) * 2, 0.8 + Math.random() * 0.7, 0.3, 1.7 + sl * 1.9, 0.82, 0.82, 0.84, 0.07 + 0.16 * sl, 1.6, 0.5); }
         fire.set(dt, r.boost && r.far < 600 ? 1 : 0, 0);
       } };
@@ -127,9 +127,13 @@ const Twin = (() => {
 
   /* form: makine, c: oyuncu rengi. Makine henüz kurulmadıysa önce o kurulur */
   const MIX = [0.62, 1, 0.6, 0.6, 0.6, 0.6, 0.6, 0.55, 0.45, 0.6, 0.45];
-  function make(form, c) {
+  const INST = { 2: 0x5c6440, 3: 0x6b6f5a, 7: 0x3b3f49 };      // örnekli parçaların (palet tekeri, ejder boğumu) fabrika rengi
+  function make(form, c, look) {
     if (form) Forms.get(form); else Player.init(); const t = MAKE[form](), cast = []; t.form = form; t.root.visible = false; Gfx.scene.add(t.root); t.root.traverse(o => { if (o.castShadow) cast.push(o); }); let sh = true;
-    t.color = (k) => { if (t.c === k) return; t.c = k; tint(t.mat, k, MIX[form]); if (t.paint) t.paint(t.mat.userData.L.uPaint.value); }; t.color(c);
+    /* Oyuncu makinesini giydirdiyse kendi görünümü, giydirmediyse oyuncu rengi */
+    const dye = (h) => { if (t.paint) { t.paint(_c.set(h)); return; } if (INST[form]) t.root.traverse(o => { if (!o.isInstancedMesh || o.material !== t.mat || !o.instanceColor) return; for (let i = 0; i < o.count; i++) o.setColorAt(i, _c.set(h)); o.instanceColor.needsUpdate = true; }); };
+    t.dress = (l) => { if (form === 1) { t.own = !!l; t.wear(l ? l.car : Look.BASE); t.c = -1; if (!l) t.color(t.k); return; } const q = l && l.skin[form], on = !!(q && (q[0] || q[1])); if (!on && !t.own) return; t.own = on; const L = t.mat.userData.L; if (L && L.base) { L.uPaint.value.copy(L.base[0]); if (L.uCamA) { L.uCamA.value.copy(L.base[1]); L.uCamB.value.copy(L.base[2]); } L.base = null; } if (t.mat.map) t.mat.color.setRGB(1, 1, 1); Look.skin(t.mat, q || [0, 0], form); if (on) dye(0x9a9a9a); else { if (INST[form]) dye(INST[form]); t.c = -1; t.color(t.k); } };
+    t.color = (k) => { t.k = k; if (t.own || t.c === k) return; t.c = k; tint(t.mat, k, MIX[form]); if (t.paint) t.paint(t.mat.userData.L.uPaint.value); }; if (INST[form] && !t.paint) dye(INST[form]); t.color(c); if (look) t.dress(look);
     /* uzaktaki kopyanın gölgesi çizilmez */
     t.shade = (on) => { if (on === sh) return; sh = on; for (const o of cast) o.castShadow = on; }; return t;
   }

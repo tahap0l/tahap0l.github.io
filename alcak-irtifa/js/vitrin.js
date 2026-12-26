@@ -38,7 +38,7 @@ const Text3D = (() => {
 
 const Vitrin = (() => {
   const A0 = 1.02, LINES = ['ALÇAK', 'İRTİFA'], CH = 0.74, GAP = 0.2, THICK = 0.2, reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const O = { off: 0, el: 0, v: 0, zoom: 1, z: 1, idle: 9, R: 0, x: 0, y: 0, z0: 0, t: 0 }; let drag = null, sign = null, letters = [], mats = null, wide = false, mx = 0, my = 0, tx = 0, ty = 0, lastS = '', riseT = 0, key = '';
+  const O = { off: 0, el: 0, v: 0, zoom: 1, z: 1, idle: 9, R: 0, x: 0, y: 0, z0: 0, t: 0, T: null }; const fingers = new Map(); let drag = null, sign = null, letters = [], mats = null, wide = false, mx = 0, my = 0, tx = 0, ty = 0, lastS = '', riseT = 0, key = '';
 
   /* ---------------- dev harfler ---------------- */
   function build() {
@@ -62,11 +62,22 @@ const Vitrin = (() => {
   /* ---------------- vitrin kamerası ---------------- */
   /* (x, y, z): makinenin yeri; R: uzaklık; look: bakılan yükseklik; floor: kameranın inemeyeceği yer */
   function cam(dt, x, y, z, R, look, floor) {
+    if (O.T) { stand(dt, x, Player.y, z, floor); return A0; }
     if (!sign) build(); O.t += dt; O.idle += dt; const c = Gfx.camera, k = (x + '|' + R) !== key; if (k) { if (Math.abs(x - O.x) > 40 || !O.R) { O.R = R; jump(); } else hop(); key = x + '|' + R; } O.x = x; O.R = damp(O.R, R, 5, dt);
     if (!drag) { O.off += O.v * dt; O.v *= Math.exp(-2.2 * dt); if (O.idle > 6) { O.off -= Math.round(O.off / TAU) * TAU; O.off = damp(O.off, 0, 0.7, dt); O.el = damp(O.el, 0, 0.7, dt); } } O.z = damp(O.z, O.zoom, 8, dt);
     const sway = smoothstep(2, 9, O.idle), a = A0 + O.off + Math.sin(O.t * 0.16) * 0.2 * sway - mx * 0.05, el = clamp(0.2 + Math.sin(O.t * 0.23) * 0.055 * sway + O.el + my * 0.03, -0.04, 1.35), r = O.R * O.z, h = Math.cos(el) * r;
     if (Math.abs(c.fov - 44) > 0.05 || c.near !== 0.6) { c.fov = 44; c.near = 0.6; c.updateProjectionMatrix(); } const cy = Math.max(y + look + Math.sin(el) * r, floor + 0.8), aim = wide ? lerp(y + look, floor + O.R * 0.158, clamp(Math.cos(el) * 1.6 - 0.6, 0, 1) * (O.z > 0.8 ? 1 : smoothstep(0.5, 0.8, O.z))) : y + look - O.R * 0.05, sx = wide ? O.R * 0.03 : 0; c.position.set(x + Math.sin(a) * h, cy, z + Math.cos(a) * h); c.up.set(0, 1, 0); c.lookAt(x + Math.cos(a) * sx, aim, z - Math.sin(a) * sx);
     const s = O.R * 0.272, dk = O.R * 0.62; sign.visible = wide; sign.position.set(x - Math.sin(A0) * dk, floor, z - Math.cos(A0) * dk); sign.rotation.y = A0; sign.scale.setScalar(s); letterTick(dt); Thumbs.tick(dt); return a;
+  }
+  /* Makinenin boşluğa sığması için gereken uzaklık ve o yönde duvara kadar olan pay (0..1) */
+  const reach = (T, k) => { const tv = Math.tan(20 * DEG), th = tv * Gfx.camera.aspect; return Math.max(T.h / (2 * tv * T.fh), T.w / (2 * th * T.fw)) * k * 0.98 + T.w * 0.2; };
+  function clear(T, x, y, z, V) { const d = reach(T, V[2]) + 0.6, a = T.base + V[0], ce = Math.cos(V[1]), tx = x - Math.sin(T.base) * V[3], tz = z - Math.cos(T.base) * V[3], ty = y + T.dy + 0.4; return City.segmentHit(tx, ty, tz, tx + Math.sin(a) * ce * d, ty + Math.sin(V[1]) * d, tz + Math.cos(a) * ce * d) ? City.hit.t : 1; }
+  /* Modifiye ekranı: makine panelin kapatmadığı boşluğun ortasında durur; seçilen sekme kamerayı ilgili yere götürür, sürükleyince döner */
+  function stand(dt, x, y, z, floor) {
+    const T = O.T, c = Gfx.camera; if (!T) return; O.t += dt; if (sign) sign.visible = false; Thumbs.tick(dt); if (drag) T.go = false; else { T.off += O.v * dt; O.v *= Math.exp(-2.4 * dt); } if (T.go) { const V = T.to; T.off = damp(T.off, V[0], 3.6, dt); T.el = damp(T.el, V[1], 3.6, dt); T.k = damp(T.k, V[2], 3.6, dt); T.at = damp(T.at, V[3], 3.6, dt); }
+    if (Math.abs(c.fov - 40) > 0.05 || c.near !== 0.25) { c.fov = 40; c.near = 0.25; c.updateProjectionMatrix(); } const tv = Math.tan(20 * DEG), th = tv * c.aspect, a = T.base + T.off + (reduce ? 0 : Math.sin(O.t * 0.4) * 0.03), el = clamp(T.el, -0.03, 1.35), sa = Math.sin(a), ca = Math.cos(a), ce = Math.cos(el), se = Math.sin(el);
+    let d = reach(T, T.k); const tx = x - Math.sin(T.base) * T.at, tz = z - Math.cos(T.base) * T.at, ty = y + T.dy; if (Game.state !== 'menu' && City.segmentHit(tx, ty + 0.4, tz, tx + sa * ce * (d + 0.6), ty + 0.4 + se * (d + 0.6), tz + ca * ce * (d + 0.6))) d = Math.max(d * 0.35, City.hit.t * (d + 0.6) - 0.6);
+    c.position.set(tx + sa * ce * d, Math.max(ty + se * d, floor + 0.3), tz + ca * ce * d); c.up.set(0, 1, 0); const sx = -T.cx * th * d, sy = -T.cy * tv * d; c.lookAt(tx + ca * sx + sa * se * sy * -1, ty + ce * sy, tz - sa * sx + ca * se * sy * -1);
   }
   function off() { if (sign) sign.visible = false; }
   /* Makine nerede dursun: seçim değişince harfler zıplar */
@@ -112,19 +123,23 @@ const Vitrin = (() => {
     function photo(i) { if (!done[i]) return null; const c = makeCanvas(118, 52); c.getContext('2d').drawImage(canvas(i), 0, 0, 118, 52); return c; }
     /* Düz simgelerin yerine çekilen resimleri koyar */
     function fill(root) { for (const s of root.querySelectorAll('svg[data-pic]')) { const c = photo(+s.dataset.pic); if (!c) continue; s.replaceWith(c); const b = c.closest('.ev, .tab'); if (b) b.classList.add('pic'); } }
-    return { tick, dress, hover, photo, fill, all };
+    /* Görünümü değişen makinenin resmi yeniden çekilir */
+    const redo = (i) => { done[i] = false; wait = 0.3; };
+    return { tick, dress, hover, photo, fill, all, redo };
   })();
 
   /* ---------------- levhalar ve fare ---------------- */
   function tilt(dt) { const e = 1 - Math.exp(-dt * 7); mx += (tx - mx) * e; my += (ty - my) * e; const s = mx.toFixed(3) + ',' + my.toFixed(3); if (s !== lastS) { lastS = s; const st = $('stage').style; st.setProperty('--mx', mx.toFixed(3)); st.setProperty('--my', my.toFixed(3)); } }
+  /* İki parmak arası uzaklık ve yakınlaşma */
+  const gap = () => { const f = [...fingers.values()]; return f.length < 2 ? 1 : Math.hypot(f[0][0] - f[1][0], f[0][1] - f[1][1]); }, near = (q) => { const T = O.T, e = Math.exp(q); if (T) { T.go = false; T.k = clamp(T.k * e, 0.4, 1.7); } else O.zoom = clamp(O.zoom * e, 0.55, 1.7); O.idle = 0; };
   function size() { wide = window.innerWidth > 1180 && window.innerHeight > 560; document.body.classList.toggle('vitrin', wide); }
   function init() {
     size(); window.addEventListener('resize', size); if (!reduce && !Input.touch) window.addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; tx = clamp(e.clientX / innerWidth * 2 - 1, -1, 1); ty = clamp(e.clientY / innerHeight * 2 - 1, -1, 1); });
-    for (const id of ['hangar', 'service']) { const h = $(id); h.addEventListener('pointerdown', e => { if (e.target !== h && !e.target.classList.contains('hg-mid')) return; drag = { x: e.clientX, y: e.clientY, t: performance.now() }; O.v = 0; h.setPointerCapture(e.pointerId); h.classList.add('turning'); });
-      h.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y, n = performance.now(), dt = Math.max(0.004, (n - drag.t) / 1000); drag.x = e.clientX; drag.y = e.clientY; drag.t = n; O.off -= dx * 0.0062; O.el = clamp(O.el + dy * 0.0042, -0.26, 1.1); O.v = lerp(O.v, clamp(-dx * 0.0062 / dt, -6, 6), 0.4); O.idle = 0; });
-      const up = () => { if (!drag) return; if (performance.now() - drag.t > 90) O.v = 0; drag = null; O.idle = 0; h.classList.remove('turning'); }; h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
-      h.addEventListener('wheel', e => { if (e.target !== h && !e.target.classList.contains('hg-mid')) return; O.zoom = clamp(O.zoom * Math.exp(clamp(e.deltaY, -200, 200) * 0.0012), 0.55, 1.7); O.idle = 0; }, { passive: true }); }
+    for (const id of ['hangar', 'service', 'tune']) { const h = $(id); h.addEventListener('pointerdown', e => { if (e.target !== h && !e.target.classList.contains('hg-mid')) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, t: performance.now() }; O.v = 0; h.setPointerCapture(e.pointerId); h.classList.add('turning'); });
+      h.addEventListener('pointermove', e => { if (!drag) return; const Q = O.T || O; if (fingers.size > 1) { const was = gap(); if (fingers.has(e.pointerId)) fingers.set(e.pointerId, [e.clientX, e.clientY]); near(Math.log(Math.max(1, was) / Math.max(1, gap()))); drag.x = e.clientX; drag.y = e.clientY; O.v = 0; return; } const dx = e.clientX - drag.x, dy = e.clientY - drag.y, n = performance.now(), dt = Math.max(0.004, (n - drag.t) / 1000); drag.x = e.clientX; drag.y = e.clientY; drag.t = n; Q.off -= dx * 0.0062; Q.el = clamp(Q.el + dy * 0.0042, O.T ? -0.03 : -0.26, O.T ? 1.35 : 1.1); O.v = lerp(O.v, clamp(-dx * 0.0062 / dt, -6, 6), 0.4); O.idle = 0; });
+      const up = (e) => { fingers.delete(e.pointerId); if (!drag) return; if (performance.now() - drag.t > 90) O.v = 0; drag = null; O.idle = 0; h.classList.remove('turning'); }; h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+      h.addEventListener('wheel', e => { if (e.target !== h && !e.target.classList.contains('hg-mid')) return; near(clamp(e.deltaY, -200, 200) * 0.0012); }, { passive: true }); }
     $('mkList').addEventListener('pointerover', e => { const b = e.target.closest('.mk'); Thumbs.hover(b ? Number(b.dataset.i) : -1); }); $('mkList').addEventListener('pointerleave', () => Thumbs.hover(-1));
   }
-  return { init, cam, off, tilt, O, dress: Thumbs.dress, photo: Thumbs.photo, fill: Thumbs.fill, photos: Thumbs.all, get wide() { return wide; }, get sign() { return sign; } };
+  return { init, cam, off, tilt, O, dress: Thumbs.dress, photo: Thumbs.photo, fill: Thumbs.fill, photos: Thumbs.all, redo: Thumbs.redo, stand, clear, get wide() { return wide; }, get sign() { return sign; } };
 })();

@@ -30,7 +30,7 @@ const Online = (() => {
   }
   function forget(r) { r.prox.alive = false; for (const k in r.pup) { const o = r.pup[k].root; Gfx.scene.remove(o); o.traverse(m => { if (m.isInstancedMesh) m.dispose(); }); } r.pup = {}; }
   function roster() {
-    for (const p of N.list) { if (p.s === N.slot) continue; let r = them.get(p.s); if (r && r.u !== p.u) { forget(r); r = null; } if (!r) them.set(p.s, r = person(p)); if (r.c !== p.c) { r.c = p.c; r.col = r.prox.col = Twin.COLORS[p.c]; r.prox.tone.set(r.col); for (const k in r.pup) r.pup[k].color(p.c); } }
+    for (const p of N.list) { if (p.s === N.slot) continue; let r = them.get(p.s); if (r && r.u !== p.u) { forget(r); r = null; } if (!r) them.set(p.s, r = person(p)); if (r.l !== p.l) { r.l = p.l; r.look = p.l ? Look.read(p.l) : null; r.prox.neo = r.look ? r.look.skin[10][0] : 0; for (const k in r.pup) r.pup[k].dress(r.look); } if (r.c !== p.c) { r.c = p.c; r.col = r.prox.col = Twin.COLORS[p.c]; r.prox.tone.set(r.col); for (const k in r.pup) r.pup[k].color(p.c); } }
     for (const [s, r] of them) if (!N.list.some(p => p.s === s && p.u === r.u) || s === N.slot) { forget(r); them.delete(s); }
   }
 
@@ -83,7 +83,7 @@ const Online = (() => {
   }
   function fire(r, s) {
     const d = Math.hypot(s.x - Player.x, s.y - Player.y, s.z - Player.z); if (d > 3200) return; if (s.k === 7) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09 }); Fx.glow(s.x, s.y, s.z, 2.6, 0.06, 1.2, 9, 4.5); if (d < 420) Sfx.laser(); return; }
-    if (s.k > 7) { const hunt = s.v < 200, t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t); if (s.k === 9) return; Fx.glow(s.x, s.y, s.z, 4, 0.1, 2.2, 1.4, 9); Sfx.loose(hunt ? 0.3 : clamp((s.v - 250) / 250, 0, 1), Math.max(20, d)); if (o && hunt && t === me && !S.free) inc.push({ o, t: -1 }); return; }
+    if (s.k > 7) { const hunt = s.v < 200, t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t); if (s.k === 9) return; const W = Look.neon(r.prox.neo || 0)[2]; Fx.glow(s.x, s.y, s.z, 4, 0.1, W[0] * 6, W[1] * 5, W[2] * 9); Sfx.loose(hunt ? 0.3 : clamp((s.v - 250) / 250, 0, 1), Math.max(20, d)); if (o && hunt && t === me && !S.free) inc.push({ o, t: -1 }); return; }
     const t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t), big = s.k > 1; if (s.dx === undefined) Fx.glow(s.x, s.y, s.z, big ? 5 : 2, big ? 0.1 : 0.05, 8, 5, 2); else Fx.muzzle(s.x, s.y, s.z, s.dx, s.dy, s.dz, big ? 3.6 : 1.4);
     if (s.k === 5) { Gfx.flash(s.x, s.y, s.z, 1600, 0.14, 0xff9a48); Sfx.explosion(0.7, d); if (r.pup[r.form] && r.pup[r.form].kick) r.pup[r.form].kick(); } else Sfx.enemyShot(big ? d * 0.5 : d); if (o && s.k === 3 && t === me && !S.free) inc.push({ o, t: -1 });
   }
@@ -114,7 +114,7 @@ const Online = (() => {
   function turn() { if (live && S.end && S.hold <= 0) { if (N.host) renew(); else if (T() - S.end > 6000) S.end = 0; } }
   setInterval(turn, 1000);
   function fresh(m) { S.hold = 0; S.round = num(m.r, 1); if (Sprint.on) { rowT = 0; return; } if (m.c) { again('Şehir onarılıyor…'); return; } Hud.banner('YENİ TUR', 'İlk ' + WIN + ' vuruşa ulaşan kazanır', 'info'); if (Player.alive) Player.loadout(); rowT = 0; }
-  function again(text) { live = false; fallQ.length = 0; want = { text, back: ['paused', 'map', 'photo'].includes(Game.state) }; }
+  function again(text) { live = false; fallQ.length = 0; want = { text, back: ['paused', 'map', 'photo', 'tune'].includes(Game.state) }; }
 
   /* Makineyi sahaya koyar (events.js'teki yerleştirmenin aynısı) */
   function put(form, x, y, z, yaw, v) {
@@ -169,6 +169,7 @@ const Online = (() => {
       case 'h': wound(from, m); break;
       case 'k': if (from !== N.slot) { const r = them.get(from); if (r) { if (T() - (r.kT || -1e9) < 2500) break; r.kT = T(); } if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
       case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6, 8, 9].includes(k) && (k !== 9 || calm(r, 'sy', 0.5, 2)) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, 90), g: num(m.g, -1) }); break; }
+      case 'l': { const p = Net.at(from), r = them.get(from); if (p && r && from !== N.slot && typeof m.v === 'string' && calm(r, 'lk', 0.5, 4)) { p.l = m.v.replace(/[^0-9a-z]/g, '').slice(0, 40); roster(); } break; }
       case 'b': case 'f': built(from, m); break; case 'r': Sprint.msg(from, m); break;
       case 'a': { const r = them.get(from); if (r) { r.away = !!m.v; rowT = 0; } break; }
       case 'sky': if (from === Net.hostSlot) { tune({ sky: m.v }); Hud.banner(Weather.label('time').toLocaleUpperCase('tr') + ' · ' + Weather.label('weather').toLocaleUpperCase('tr'), 'Odanın sahibi seçti', 'info'); } break;
@@ -224,7 +225,7 @@ const Online = (() => {
   /* Çizimden hemen önce: kopyalar yerine konur */
   function draw(dt) {
     if (!live) return; const c = Gfx.camera.position; for (const r of them.values()) {
-      for (const k in r.pup) if (Number(k) !== r.form || !r.on) r.pup[k].root.visible = false; if (!r.on) continue; let t = r.pup[r.form]; if (!t) { t = r.pup[r.form] = Twin.make(r.form, r.c); r.fresh = true; } r.far = Math.hypot(r.x - c.x, r.y - c.y, r.z - c.z); if (!t.root.visible) r.fresh = true; t.root.visible = true; t.shade(r.far < 170); World.ghost(r.prox); try { t.draw(r, dt); } finally { World.ghost(null); }
+      for (const k in r.pup) if (Number(k) !== r.form || !r.on) r.pup[k].root.visible = false; if (!r.on) continue; let t = r.pup[r.form]; if (!t) { t = r.pup[r.form] = Twin.make(r.form, r.c, r.look); r.fresh = true; } r.far = Math.hypot(r.x - c.x, r.y - c.y, r.z - c.z); if (!t.root.visible) r.fresh = true; t.root.visible = true; t.shade(r.far < 170); World.ghost(r.prox); try { t.draw(r, dt); } finally { World.ghost(null); }
     }
     for (let i = zaps.length - 1; i >= 0; i--) { const z = zaps[i]; z.t -= dt; if (z.t <= 0) { zaps.splice(i, 1); continue; } const k = z.t / 0.09; World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, 0.5, 1.2 * k, 9 * k, 4.5 * k); }
   }
@@ -257,10 +258,12 @@ const Online = (() => {
   function show(on) { const a = $('odaList'), b = $('odaFeed'); if (a) a.hidden = !on; if (b) { b.hidden = !on; b.textContent = ''; } rows.h = ''; document.body.classList.toggle('oda', on); if (!on) document.body.classList.remove('duello'); }
 
   /* ---------------- kimlik ve pencere ---------------- */
-  function ident() { let o = Save.opt.net; if (!o || !Array.isArray(o.n)) { o = Save.opt.net = { c: Math.floor(Math.random() * 8), n: [Math.floor(Math.random() * A1.length), Math.floor(Math.random() * A2.length), 0] }; Save.saveOpt(); } return { c: o.c, n: o.n.slice(0, 3) }; }
+  function ident() { let o = Save.opt.net; if (!o || !Array.isArray(o.n)) { o = Save.opt.net = { c: Math.floor(Math.random() * 8), n: [Math.floor(Math.random() * A1.length), Math.floor(Math.random() * A2.length), 0] }; Save.saveOpt(); } return { c: o.c, n: o.n.slice(0, 3), l: Look.code() }; }
+  /* Görünümünü oyun içinde değiştiren herkese duyurur */
+  function restyle() { if (!N.on) return; const l = Look.code(), p = Net.me; if (!p || p.l === l) return; p.l = l; Net.say({ t: 'l', v: l }); }
   let panel = () => {};
   const API = {
-    S, N, me, them, WIN, COLORS: Twin.COLORS, FAC, nameOf, ident, order, tick, frame, draw, hud, shot, hit, dent, fell, blame, died, down, jumped, still, key, sky, quit, begin, feed, field, sync: () => panel(),
+    S, N, me, them, WIN, COLORS: Twin.COLORS, FAC, nameOf, ident, order, tick, frame, draw, hud, shot, hit, dent, fell, blame, restyle, died, down, jumped, still, key, sky, quit, begin, feed, field, sync: () => panel(),
     onPanel(f) { panel = f; }, cancel() { S.err = ''; quit(true); }, create() { S.err = ''; return Net.create(); }, join(c) { S.err = ''; return Net.join(c); }, quick() { S.err = ''; return Net.quick(API.pick); }, choose, get pick() { return want0 === null ? !!Save.opt.free : want0; }, get crew() { return live && them.size > 0; },
     get clk() { return clk; }, get on() { return live; }, get duel() { return live && duel; }, get wait() { return N.busy || !!want; }, get able() { return Net.able(); }, get inc() { return inc.length; }
   };

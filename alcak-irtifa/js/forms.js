@@ -33,7 +33,7 @@ const Forms = (() => {
   }
   function get(i) {
     const F = impl[i]; if (!F) return null;
-    if (!F.group) { init(); F.group = new THREE.Group(); F.build(F.group); F.group.visible = false; Gfx.scene.add(F.group); F.proxy = proxyOf(F.group); Gfx.scene.add(F.proxy); }
+    if (!F.group) { init(); F.group = new THREE.Group(); F.build(F.group); F.group.visible = false; if (i !== 1) Look.apply(i); Gfx.scene.add(F.group); F.proxy = proxyOf(F.group); Gfx.scene.add(F.proxy); }
     return F;
   }
   /* İç kamerada makine dış sahneden çıkar; yerine yalnızca gölge düşüren görünmez kopyası kalır */
@@ -119,7 +119,7 @@ const Forms = (() => {
     const P = Player, i = P.form, F = impl[i], dom = LIST[i].dom; if (!P.alive || Events.on) return false; const yaw = Math.atan2(-P.fx, -P.fz); let y, h = null; if (dom === 'land') h = nearLand(x, z); else if (dom === 'sea') h = openWater(x, z, 9) ? null : nearWater(x, z); if (h) { x = h.x; z = h.z; }
     if (dom === 'land') y = City.floorAt(x, z) + 1; else if (dom === 'sea') y = WATER_Y + 1; else y = Math.max(City.maxRoofAround(x, z, 90), City.groundY(x, z), 0) + 70; Gfx.flash(P.x, P.y + 2, P.z, 60, 0.4, 0x80e0ff); P.auto = false; P.approach = false; P.pos.set(x, y, z); P.x = x; P.y = y; P.z = z; st.hop = null; morph.t = 9;
     if (F) { st.cool = 0; const s = { x, y, z, vx: 0, vy: 0, vz: 0, yaw: h && h.yaw !== undefined ? h.yaw : yaw, speed: 0, from: i }; if (dom === 'air') { s.vx = P.fx * 12; s.vz = P.fz * 12; s.speed = 12; } if (F.leave) F.leave(); outside(); rig.reset(s.yaw); F.enter(s); } else P.toJet({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, speed: P.speed, from: 0 });
-    st.blend = 1; P.inv = Math.max(P.inv, 2); P.invHit = false; Sfx.warp(); Gfx.flash(x, y + 2, z, 60, 0.5, 0x80e0ff); Input.flush(); if (Online.on) Online.jumped(); if (!Online.duel) World.wake(); return true;
+    st.blend = 0; P.inv = Math.max(P.inv, 2); P.invHit = false; Sfx.warp(); Gfx.flash(x, y + 2, z, 60, 0.5, 0x80e0ff); Input.flush(); if (Online.on) Online.jumped(); if (!Online.duel) World.wake(); return true;
   }
   function next(d) { let i = Player.form; for (let k = 0; k < LIST.length; k++) { i = (i + d + LIST.length) % LIST.length; if (i === 0 || impl[i]) break; } go(i); }
   function keys() { if (Events.on) { let n = 0; for (let i = 1; i <= LIST.length; i++) if (Input.take('f' + i)) n++; if (Input.take('fnext')) n++; if (Input.take('fprev')) n++; if (n && Events.E.phase === 'run') { Sfx.deny(); Hud.banner('MAKİNE KİLİTLİ', 'Etkinlikte biçim değişmez', 'warn'); } return; } for (let i = 0; i < LIST.length; i++) if (Input.take('f' + (i + 1))) { if (i === Player.form) continue; if (i && !impl[i]) continue; go(i); } if (Input.take('fnext')) next(1); if (Input.take('fprev')) next(-1); }

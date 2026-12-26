@@ -236,7 +236,7 @@ const Chase = (() => {
 
   /* ---------------- gösterge ---------------- */
   function hud(K, small) {
-    if (!S.on || (S.ev && Events.E.phase !== 'run')) return; behind(K); const W = K.W, g = K.g, y = (S.ev ? 74 : small || Input.touch ? 52 : 66) + (W < 600 ? 42 : 0), hot = S.seen || S.lost < 0.6, t = K.time, on = hot ? (Math.sin(t * 9) > -0.2 ? K.COL.red : '#ffffff') : K.COL.sky; K.rect(W / 2 - 92, y - 15, 184, 46, 'rgba(8,10,12,.66)');
+    if (!S.on || (S.ev && Events.E.phase !== 'run')) return; behind(K); const dik = Input.touch && K.W < 600, W = dik ? 212 : K.W, g = K.g, y = dik ? 160 : (S.ev ? 74 : small || Input.touch ? 52 : 66) + (W < 600 ? 42 : 0), hot = S.seen || S.lost < 0.6, t = K.time, on = hot ? (Math.sin(t * 9) > -0.2 ? K.COL.red : '#ffffff') : K.COL.sky; K.rect(W / 2 - 92, y - 15, 184, 46, 'rgba(8,10,12,.66)');
     for (let i = 0; i < 5; i++) { const x = W / 2 - 52 + i * 26, k = i < S.lv; g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = k ? on : 'rgba(244,241,232,.2)'; g.fillRect(-5.4, -5.4, 10.8, 10.8); g.restore(); }
     if (S.bust > 0.04) { K.txt(cops() ? 'YAKALANIYORSUN' : 'KISTIRILIYORSUN', W / 2, y + 19, K.COL.red, K.F_TXT); bar(g, W / 2 - 80, y + 26, 160, S.bust, K.COL.red); } else if (hot) K.txt(cops() ? 'POLİS PEŞİNDE' : 'TAKİPTESİN', W / 2, y + 19, K.COL.line, K.F_TXT); else { K.txt('ARANIYORSUN ' + Math.max(1, Math.ceil(S.need - S.lost)), W / 2, y + 17, K.COL.sky, K.F_TXT); bar(g, W / 2 - 80, y + 26, 160, 1 - S.lost / S.need, K.COL.sky); }
   }

@@ -28,6 +28,23 @@ Mor-mavi zırhında ışık çizgileri akan, 16 metrelik okçu robot. Sırtında
 |---|---|
 | ![Işık kanatlarıyla şehrin üstünde](gorseller/okcu2.jpg) | ![Ok yağmuru](gorseller/okcu3.jpg) |
 
+## Modifiye
+
+Hangarda **MODİFİYE** düğmesiyle, oyun sırasında **U** tuşuyla açılır (telefonda duraklat, sonra **Modifiye**). Seçtiğin her şey anında arabanın üstünde görünür; sürükleyince araba döner. Hepsi bedava ve açık.
+
+![Dört gövde gece pistte](gorseller/modifiye.jpg)
+
+- **Gövde:** süper spor, kaslı kupe, ralli ve arazi. Her birinin kabini, aynaları ve farları kendine özgü. Serbest dolaşmada huyları da farklıdır: ralli çimende ve toprakta tutunur, arazi yol dışında yavaşlamaz. Yarışlarda ve çevrimiçinde hepsi eşittir.
+- **Boya ve kaplama:** on altı renk; parlak, mat, metalik, krom ve sedef yüzey; alev, kaplan, galaksi, çini, kilim gibi on beş kaplama. İstersen **kendi resmini** kapla; resim yalnız senin cihazında kalır.
+- **Parçalar:** altı jant, sekiz jant rengi, dört kanat, cam filmi, yükseklik, dokuz neon rengi, altı egzoz alevi.
+- **Hazır:** on iki hazır tasarım ve rastgele düğmesi.
+
+Öteki makineler de giydirilir: jetten ejdere hepsine on üç desen ve dokuz renk, Okçu Meka'ya altı ışık rengi. Çevrimiçi odada herkes senin tasarımını görür.
+
+| | |
+|---|---|
+| ![Kilim desenli dev robot](gorseller/modifiye2.jpg) | ![Kızıl altın Okçu Meka](gorseller/modifiye3.jpg) |
+
 ## Serbest dolaşma
 
 Hangarda **Serbest dolaşma**'yı seç: düşman ve görev yok, cephane ve nitro bitmez. Şehri, köprüyü, adayı ve denizi istediğin makineyle gezersin. Etkinliklere yine girebilirsin; bitince kaldığın yerden sürer.
@@ -35,7 +52,7 @@ Hangarda **Serbest dolaşma**'yı seç: düşman ve görev yok, cephane ve nitro
 İki anahtarı istediğin an açıp kapatırsın (hangarda, duraklatma kartında ya da Ayarlar'da):
 
 - **Polis takibi:** şehirde devriye gezer. Gözlerinin önünde bir yeri yıkarsan, arabalara çarparsan ya da 130 km/sa'in üstünde geçersen peşine düşerler. Seviye arttıkça ekip çoğalır, barikat kurulur, helikopter gelir. Gözden kaybolursan kurtulursun; durup çevrilirsen karakola gidersin. Hangi makineyi kullandığın fark etmez.
-- **Hasar:** kapalıyken makinen hiç zarar görmez.
+- **Hasar:** kapalıyken makinen hiç zarar görmez. Açıkken yok olursan aynı makineyle, düştüğün yerin yakınından sürdürürsün; jet pistten yeniden kalkar.
 
 ### Polis ol
 
@@ -167,6 +184,7 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 | Tab | Canlı 3D harita: döndür, yaklaş, bir yere tıkla, makinenle oraya ışınlan |
 | O | Fotoğraf modu |
 | J | Keşif defteri |
+| U | Modifiye |
 | Y | Müzik istasyonunu değiştir |
 | P | Duraklat |
 
