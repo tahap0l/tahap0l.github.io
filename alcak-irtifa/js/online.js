@@ -30,7 +30,7 @@ const Online = (() => {
   }
   function forget(r) { r.prox.alive = false; for (const k in r.pup) { const o = r.pup[k].root; Gfx.scene.remove(o); o.traverse(m => { if (m.isInstancedMesh) m.dispose(); }); } r.pup = {}; }
   function roster() {
-    for (const p of N.list) { if (p.s === N.slot) continue; let r = them.get(p.s); if (r && r.u !== p.u) { forget(r); r = null; } if (!r) them.set(p.s, r = person(p)); if (r.l !== p.l) { r.l = p.l; r.look = p.l ? Look.read(p.l) : null; r.prox.neo = r.look ? r.look.skin[10][0] : 0; r.prox.suit = r.look ? r.look.skin[11][0] : 0; for (const k in r.pup) r.pup[k].dress(r.look); } if (r.c !== p.c) { r.c = p.c; r.col = r.prox.col = Twin.COLORS[p.c]; r.prox.tone.set(r.col); for (const k in r.pup) r.pup[k].color(p.c); } }
+    for (const p of N.list) { if (p.s === N.slot) continue; let r = them.get(p.s); if (r && r.u !== p.u) { forget(r); r = null; } if (!r) them.set(p.s, r = person(p)); if (r.l !== p.l) { r.l = p.l; r.look = p.l ? Look.read(p.l) : null; r.prox.neo = r.look ? r.look.skin[10][0] : 0; r.prox.suit = r.look ? r.look.skin[11][0] : 0; r.prox.suit2 = r.look ? r.look.skin[12][0] : 0; for (const k in r.pup) r.pup[k].dress(r.look); } if (r.c !== p.c) { r.c = p.c; r.col = r.prox.col = Twin.COLORS[p.c]; r.prox.tone.set(r.col); for (const k in r.pup) r.pup[k].color(p.c); } }
     for (const [s, r] of them) if (!N.list.some(p => p.s === s && p.u === r.u) || s === N.slot) { forget(r); them.delete(s); }
   }
 
@@ -82,17 +82,18 @@ const Online = (() => {
     const c = (a, p) => Math.round(a * p) / p; Net.say({ t: 's', k, a: Math.round(clk), p: [c(x, 100), c(y, 100), c(z, 100)], d: [c(dx, 1e4), c(dy, 1e4), c(dz, 1e4)], v: c(v, 10), r: c(r || 0, 10), g: target && target.kind === 'oyuncu' ? target.slot : -1 });
   }
   function fire(r, s) {
-    const d = Math.hypot(s.x - Player.x, s.y - Player.y, s.z - Player.z); if (d > 3200) return; if (s.k === 7 && r.form === 11) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09, w: 0.09, c: Agoren.glow(r.prox.suit) }); if (d < 420) Sfx.shuttle(2); return; } if (s.k === 7) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09 }); Fx.glow(s.x, s.y, s.z, 2.6, 0.06, 1.2, 9, 4.5); if (d < 420) Sfx.laser(); return; }
+    const d = Math.hypot(s.x - Player.x, s.y - Player.y, s.z - Player.z); if (d > 3200) return; if (s.k === 7 && r.form === 11) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09, w: 0.09, c: Agoren.glow(r.prox.suit) }); if (d < 420) Sfx.shuttle(2); return; } if (s.k === 7 && r.form === 12) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.13, fat: true, c: Safak.glow(r.prox.suit2, false) }); Fx.glow(s.x, s.y, s.z, 0.8, 0.12, 6, 4, 2); if (d < 420) Sfx.ray(); return; } if (s.k === 7) { zaps.push({ x: s.x, y: s.y, z: s.z, dx: s.dx, dy: s.dy, dz: s.dz, l: s.r, t: 0.09 }); Fx.glow(s.x, s.y, s.z, 2.6, 0.06, 1.2, 9, 4.5); if (d < 420) Sfx.laser(); return; }
+    if (s.k > 11) { Ikiyuz.guest(s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, r.prox.suit2, s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null); return; }
     if (s.k > 9) { Salinim.guest(s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, Agoren.glow(r.prox.suit), s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null); return; }
     if (s.k > 7) { const hunt = s.v < 200, t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t); if (s.k === 9) return; const W = Look.neon(r.prox.neo || 0)[2]; Fx.glow(s.x, s.y, s.z, 4, 0.1, W[0] * 6, W[1] * 5, W[2] * 9); Sfx.loose(hunt ? 0.3 : clamp((s.v - 250) / 250, 0, 1), Math.max(20, d)); if (o && hunt && t === me && !S.free) inc.push({ o, t: -1 }); return; }
-    const t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t), big = s.k > 1; if (s.dx === undefined) Fx.glow(s.x, s.y, s.z, big ? 5 : 2, big ? 0.1 : 0.05, 8, 5, 2); else Fx.muzzle(s.x, s.y, s.z, s.dx, s.dy, s.dz, big ? 3.6 : 1.4);
+    const t = s.g === N.slot ? me : s.g >= 0 && them.has(s.g) ? them.get(s.g).prox : null, o = World.echo(r.prox, s.k, s.x, s.y, s.z, s.dx, s.dy, s.dz, s.v, s.r, t), big = s.k > 1, nd = !big && r.prox.ndl; if (nd) Fx.glow(s.x, s.y, s.z, 0.6, 0.05, nd.r * 5, nd.g * 5, nd.b * 5); else if (s.dx === undefined) Fx.glow(s.x, s.y, s.z, big ? 5 : 2, big ? 0.1 : 0.05, 8, 5, 2); else Fx.muzzle(s.x, s.y, s.z, s.dx, s.dy, s.dz, big ? 3.6 : 1.4);
     if (s.k === 5) { Gfx.flash(s.x, s.y, s.z, 1600, 0.14, 0xff9a48); Sfx.explosion(0.7, d); if (r.pup[r.form] && r.pup[r.form].kick) r.pup[r.form].kick(); } else Sfx.enemyShot(big ? d * 0.5 : d); if (o && s.k === 3 && t === me && !S.free) inc.push({ o, t: -1 });
   }
   const zaps = [];
 
   /* ---------------- isabet, ölüm, yeniden doğma ---------------- */
   /* Makinelerin silahları düşman ordusuna göre ayarlıdır; oyuncular arasında saniyelik hasarları birbirine yaklaştırılır */
-  const FAC = [0.46, 0.42, 0.42, 0.16, 0.36, 0.42, 0.3, 0.22, 0.2, 0.38, 0.4, 0.5], force = (d) => (d > 50 ? 21 + (d - 50) * 0.3 : d * FAC[Player.form]);
+  const FAC = [0.46, 0.42, 0.42, 0.16, 0.36, 0.42, 0.3, 0.22, 0.2, 0.38, 0.4, 0.5, 0.4], force = (d) => (d > 50 ? 21 + (d - 50) * 0.3 : d * FAC[Player.form]);
   function hit(e, dmg) {
     const r = them.get(e.slot); if (S.free) { e.ram = false; return; } if (!live || !r || !r.alive) return; if (e.ram) { e.ram = false; if (r.ramT > 0) return; r.ramT = 0.8; const v = Math.hypot(Player.vx - r.vx, Player.vy - r.vy, Player.vz - r.vz); r.out += clamp(v * 1.3, 6, 60); S.w = 1; return; }
     r.out += force(dmg); if (r.inv) r.shT = 0.4;
@@ -100,7 +101,7 @@ const Online = (() => {
   /* Ağa sarılan rakibin silahları kısa süre kilitlenir; peş peşe kilitlenemez */
   const NET = 2.5; let netT = -1e9;
   function snare(e, col) { const r = them.get(e.slot); if (!r || S.free || !live || !r.alive || r.inv) return; r.net = 1; e.tang = NET; e.tcol = col.clone(); }
-  function netted(r) { if (T() - netT < 6000) return; netT = T(); S.net = NET; me.tcol = Agoren.glow(r.prox.suit).clone(); me.id = 1; Hud.banner('AĞA TAKILDIN', 'Silahların kısa süre kilitli', 'warn'); Sfx.weave(1); Pads.rumble(0.5, 0.7, 260); }
+  function netted(r) { if (T() - netT < 6000) return; netT = T(); S.net = NET; const sz = r.form === 12; me.tcol = (sz ? Safak.glow(r.prox.suit2, false) : Agoren.glow(r.prox.suit)).clone(); me.id = 1; Hud.banner(sz ? 'IŞIĞA DOLANDIN' : 'AĞA TAKILDIN', 'Silahların kısa süre kilitli', 'warn'); Sfx.weave(1); Pads.rumble(0.5, 0.7, 260); }
   function flushHits() { for (const r of them.values()) if (r.out > 0.05) { r.mine = T(); const m = { t: 'h', d: Math.round(r.out * 10) / 10, p: [Math.round(Player.x), Math.round(Player.y), Math.round(Player.z)] }; if (r.net) m.n = 1; Net.say(m, r.slot); r.out = r.net = 0; } }
   function wound(from, m) {
     const r = them.get(from); if (!r || !live || S.free || !Player.alive || Sprint.on || S.hold > 0 || (away && T() - awayAt > 2500) || !Array.isArray(m.p)) return; const d = clamp(num(m.d), 0, 400); if (!(d > 0) || Player.inv > 0) return; S.last = { slot: from, t: T() }; if (m.n === 1) netted(r); Player.damage(Player.form === 1 ? d * 0.75 : d, num(m.p[0]), num(m.p[1]), num(m.p[2]));
@@ -143,12 +144,14 @@ const Online = (() => {
   function dent(b, dmg) { if (them.size) dents.set(b.id, (dents.get(b.id) || 0) + dmg); }
   let fellT = -1e9;
   function fell(b) { fellT = T(); dents.delete(b.id); const f = b.fall || [0, 0]; Net.say({ t: 'f', i: b.id, x: Math.round(f[0] * 1000) / 1000, z: Math.round(f[1] * 1000) / 1000, g: b.gen || 0 }); }
-  function fallen() { const l = []; City.buildings.forEach((b, i) => { if (!b.alive) l.push(i); }); return l; }
+  function fallen() { const l = []; City.buildings.forEach((b, i) => { if (!b.alive && !b.up) l.push(i); }); return l; }
+  function raised(l, x, z) { for (const i of l) dents.delete(i); Net.say({ t: 'm', l, x: Math.round(x), z: Math.round(z) }); }
   function flushDents() { if (!dents.size) return; const l = []; for (const [i, d] of dents) { l.push([i, Math.round(d)]); if (l.length > 40) break; } dents.clear(); Net.say({ t: 'b', l }); }
   function built(from, m) {
     const r = them.get(from), g = r ? r.prox : {}; if (m.t === 'f' && r && !calm(r, 'fq', 10, 60)) return;      // bir oyuncu saniyede en çok 10 bina yıkabilir
+    if (m.t === 'm') { const l = list(m.l).slice(0, 40); if (!live) fallQ = fallQ.filter(i => !l.includes(i)); else if (r && calm(r, 'mq', 1, 4)) { const c = Safak.glow(g.suit2 || 0, false); City.mend(num(m.x), num(m.z), 400, [c.r, c.g, c.b], l); } return; }
     if (!live) { if (m.t === 'f' && fallQ.length < 4000) fallQ.push(num(m.i, -1)); return; }
-    if (m.t === 'f') { const i = num(m.i, -1), b = City.buildings[i]; if (b && b.alive && City.collapsingCount > 12) City.vanish([i]); else if (b && b.alive) World.raze(b, clamp(num(m.x), -1, 1), clamp(num(m.z), -1, 1), clamp(num(m.g), 0, 40), g); }
+    if (m.t === 'f') { const i = num(m.i, -1), b = City.buildings[i]; if (b && b.up) b.re = [clamp(num(m.x), -1, 1), clamp(num(m.z), -1, 1), 0]; else if (b && b.alive && City.collapsingCount > 12) City.vanish([i]); else if (b && b.alive) World.raze(b, clamp(num(m.x), -1, 1), clamp(num(m.z), -1, 1), clamp(num(m.g), 0, 40), g); }
     else if (Array.isArray(m.l)) for (const e of m.l.slice(0, 48)) { const b = Array.isArray(e) && City.buildings[num(e[0], -1)]; if (b && b.alive && b.hp > 2) City.hurt(b, clamp(num(e[1]), 0, b.hp - 1)); }
   }
 
@@ -173,9 +176,9 @@ const Online = (() => {
     switch (m.t) {
       case 'h': wound(from, m); break;
       case 'k': if (from !== N.slot) { const r = them.get(from); if (r) { if (T() - (r.kT || -1e9) < 2500) break; r.kT = T(); } if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
-      case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6, 8, 9, 10, 11].includes(k) && (k !== 9 || calm(r, 'sy', 0.5, 2)) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, 90), g: num(m.g, -1) }); break; }
+      case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17].includes(k) && (k !== 9 || calm(r, 'sy', 0.5, 2)) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, k === 14 || k === 17 ? 320 : 90), g: num(m.g, -1) }); break; }
       case 'l': { const p = Net.at(from), r = them.get(from); if (p && r && from !== N.slot && typeof m.v === 'string' && calm(r, 'lk', 0.5, 4)) { p.l = m.v.replace(/[^0-9a-z]/g, '').slice(0, 40); roster(); } break; }
-      case 'b': case 'f': built(from, m); break; case 'r': Sprint.msg(from, m); break;
+      case 'b': case 'f': case 'm': built(from, m); break; case 'r': Sprint.msg(from, m); break;
       case 'a': { const r = them.get(from); if (r) { r.away = !!m.v; rowT = 0; } break; }
       case 'sky': if (from === Net.hostSlot) { tune({ sky: m.v }); Hud.banner(Weather.label('time').toLocaleUpperCase('tr') + ' · ' + Weather.label('weather').toLocaleUpperCase('tr'), 'Odanın sahibi seçti', 'info'); } break;
       case 'mode': if (from === Net.hostSlot && !N.open) mode(!!m.v); break;
@@ -215,7 +218,7 @@ const Online = (() => {
     const fight = them.size > 0 && !S.free; if (fight !== duel && !Sprint.on) { duel = fight; if (duel) { World.quiet(); Hud.banner('DÜELLO', 'İlk ' + WIN + ' vuruşa ulaşan turu kazanır', 'warn'); Sfx.threat(); } else if (!S.free) { World.wake(); Hud.banner('ODA BOŞALDI', 'Şehrin düşmanları geri döndü', 'info'); } }
     if (S.net > 0) S.net -= dt; for (const r of them.values()) {
       sample(r, dt); if (r.prox.tang > 0) r.prox.tang -= dt; if (Sprint.on) Sprint.lead(r); if (r.ramT > 0) r.ramT -= dt; if (r.shT > 0) r.shT -= dt; const e = r.prox; e.pal = S.free; const stale = now - r.old > 3000; r.stale = stale; const on = r.seen && r.alive && !(stale && !r.away); r.on = on;
-      if (on && !r.race) { const k = Twin.BOX[r.form], F = Forms.LIST[r.form], d2 = r.form ? F.dom : 'air'; e.x = r.x; e.y = r.y + k[2]; e.z = r.z; e.vx = r.vx; e.vy = r.vy; e.vz = r.vz; e.ndl = r.form === 11 ? Agoren.glow(e.suit) : null; e.r = k[0]; e.K.h = k[1]; e.K.air = d2 === 'air'; e.K.sea = d2 === 'sea'; e.hp = r.hp; e.yaw = r.yaw; e.fx = -r.bx; e.fz = -r.bz; if (!e.alive || !World.ents.includes(e)) { e.alive = true; if (!World.ents.includes(e)) World.ents.push(e); } } else e.alive = false;
+      if (on && !r.race) { const k = Twin.BOX[r.form], F = Forms.LIST[r.form], d2 = r.form ? F.dom : 'air'; e.x = r.x; e.y = r.y + k[2]; e.z = r.z; e.vx = r.vx; e.vy = r.vy; e.vz = r.vz; e.ndl = r.form === 11 ? Agoren.glow(e.suit) : r.form === 12 ? Safak.glow(e.suit2, true) : null; e.r = k[0]; e.K.h = k[1]; e.K.air = d2 === 'air'; e.K.sea = d2 === 'sea'; e.hp = r.hp; e.yaw = r.yaw; e.fx = -r.bx; e.fz = -r.bz; if (!e.alive || !World.ents.includes(e)) { e.alive = true; if (!World.ents.includes(e)) World.ents.push(e); } } else e.alive = false;
       const Q = r.shots; if (Q.length) { Q.sort((p, q) => p.t - q.t); while (Q.length && Q[0].t <= (r.t || 0)) { const s = Q.shift(); if (r.t - s.t < 900) fire(r, s); } }
       /* sokaktaki arabalar öteki oyuncunun aracından da savrulur */
       if (on && r.form > 0 && r.form < 4 && r.sp > 1.5 && Math.hypot(r.x - P.x, r.z - P.z) < 420) { World.ghost(e); const car = r.form === 1; TR.x = r.x; TR.y = r.y - (car ? 0.47 : 1.5); TR.z = r.z; TR.yaw = r.yaw; TR.vx = r.vx; TR.vz = r.vz; Traffic.shove(TR, car ? 1 : 1.8, car ? 2.3 : 3.6, car ? 1350 : 30000, noop); if (!car) Traffic.crush(r.x, TR.y, r.z, -r.bx, -r.bz, 1.8, 3.5, r.vx, r.vz); World.ghost(null); }
@@ -232,14 +235,14 @@ const Online = (() => {
     if (!live) return; const c = Gfx.camera.position; for (const r of them.values()) {
       for (const k in r.pup) if (Number(k) !== r.form || !r.on) r.pup[k].root.visible = false; if (!r.on) continue; let t = r.pup[r.form]; if (!t) { t = r.pup[r.form] = Twin.make(r.form, r.c, r.look); r.fresh = true; } r.far = Math.hypot(r.x - c.x, r.y - c.y, r.z - c.z); if (!t.root.visible) r.fresh = true; t.root.visible = true; t.shade(r.far < 170); World.ghost(r.prox); try { t.draw(r, dt); } finally { World.ghost(null); }
     }
-    if (S.net > 0 && me.alive && !Forms.insideOn) { me.tang = S.net; World.cocoon(me); } Salinim.guests(dt); for (let i = zaps.length - 1; i >= 0; i--) { const z = zaps[i]; z.t -= dt; if (z.t <= 0) { zaps.splice(i, 1); continue; } const k = z.t / 0.09, c = z.c; if (c) World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, z.w, c.r * 9 * k, c.g * 9 * k, c.b * 9 * k); else World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, 0.5, 1.2 * k, 9 * k, 4.5 * k); }
+    if (S.net > 0 && me.alive && !Forms.insideOn) { me.tang = S.net; World.cocoon(me); } Salinim.guests(dt); Ikiyuz.guests(dt); for (let i = zaps.length - 1; i >= 0; i--) { const z = zaps[i]; z.t -= dt; if (z.t <= 0) { zaps.splice(i, 1); continue; } const k = z.t / 0.09, c = z.c; if (z.fat) { const q = Math.min(1, k); World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, 0.62, c.r * 1.4 * q, c.g * 1.4 * q, c.b * 1.4 * q, 9); World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, 0.15, c.r * 7 * q, c.g * 7 * q, c.b * 7 * q, 9); World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, 0.055, 14 * q, 13 * q, 11 * q, 9); } else if (c) World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, z.w, c.r * 9 * k, c.g * 9 * k, c.b * 9 * k); else World.laser(z.x, z.y, z.z, z.dx, z.dy, z.dz, z.l, 0.5, 1.2 * k, 9 * k, 4.5 * k); }
   }
 
   /* ---------------- gösterge ---------------- */
   function hud(HK, small) {
     if (!live) return; const cam = Gfx.camera, W = HK.W, H = HK.H; Sprint.hud(HK, small); if (Sprint.on) { for (const r of them.values()) if (r.on && r.race) Sprint.tag(HK, r); return; }
     for (const r of them.values()) {
-      if (!r.on) continue; const top = r.y + (r.form === 6 ? 10 : r.form === 10 ? 9.5 : r.form === 7 ? 5 : r.form === 11 ? 1.9 : 3.6), d = Math.hypot(r.x - Player.x, r.y - Player.y, r.z - Player.z), ds = d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+      if (!r.on) continue; const top = r.y + (r.form === 6 ? 10 : r.form === 10 ? 9.5 : r.form === 7 ? 5 : r.form > 10 ? 1.9 : 3.6), d = Math.hypot(r.x - Player.x, r.y - Player.y, r.z - Player.z), ds = d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
       if (HK.view(r.x, top, r.z) && HK.sx > 24 && HK.sx < W - 24 && HK.sy > 30 && HK.sy < H - 30) {
         const x = HK.sx, y = HK.sy - 16; HK.txt(r.name, x, y - 12, r.col, HK.F_TXT); const w = 46; if (!S.free) { HK.rect(x - w / 2 - 1, y - 2, w + 2, 5, 'rgba(0,0,0,.55)'); HK.rect(x - w / 2, y - 1, w * r.hp / 100, 3, r.inv || r.away ? '#cfd6dc' : r.hp > 50 ? '#7fe08a' : r.hp > 25 ? '#ffc914' : '#ff5a48'); } HK.txt(r.race ? 'YARIŞTA' : r.away ? 'MOLA' : r.stale ? '…' : r.inv && !S.free ? 'KORUMALI' : ds, x, y + (S.free ? 4 : 11), '#f4f1e8', HK.F_TXT);
       } else if (!r.race) {
@@ -268,7 +271,7 @@ const Online = (() => {
   function restyle() { if (!N.on) return; const l = Look.code(), p = Net.me; if (!p || p.l === l) return; p.l = l; Net.say({ t: 'l', v: l }); }
   let panel = () => {};
   const API = {
-    S, N, me, them, WIN, COLORS: Twin.COLORS, FAC, nameOf, ident, order, tick, frame, draw, hud, shot, hit, snare, dent, fell, blame, restyle, died, down, jumped, still, key, sky, quit, begin, feed, field, sync: () => panel(),
+    S, N, me, them, WIN, COLORS: Twin.COLORS, FAC, nameOf, ident, order, tick, frame, draw, hud, shot, hit, snare, dent, fell, raised, blame, restyle, died, down, jumped, still, key, sky, quit, begin, feed, field, sync: () => panel(),
     onPanel(f) { panel = f; }, cancel() { S.err = ''; quit(true); }, create() { S.err = ''; return Net.create(); }, join(c) { S.err = ''; return Net.join(c); }, quick() { S.err = ''; return Net.quick(API.pick); }, choose, get pick() { return want0 === null ? !!Save.opt.free : want0; }, get crew() { return live && them.size > 0; },
     get clk() { return clk; }, get on() { return live; }, get duel() { return live && duel; }, get wait() { return N.busy || !!want; }, get able() { return Net.able(); }, get inc() { return inc.length; }
   };

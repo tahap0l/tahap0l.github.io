@@ -150,7 +150,7 @@ const Sky = (() => {
   const DOME_V = 'varying vec3 vDir; void main() { vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }';
   const DOME_F = `
     varying vec3 vDir;
-    uniform sampler2D uPano, uPano2; uniform float uFade, uTime, uRot, uStars, uDisc, uFlashL; uniform vec3 uSun, uSunC, uGround;
+    uniform sampler2D uPano, uPano2; uniform float uFade, uTime, uRot, uStars, uDisc, uFlashL, uEc; uniform vec3 uSun, uSunC, uGround;
     #ifndef ENV
     uniform samplerCube uEnvF; uniform vec2 uFg;
     #endif
@@ -177,7 +177,7 @@ const Sky = (() => {
           if (m > 0.0) { vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), uSun)), w = cross(uSun, u); vec2 mp = vec2(dot(d, u), dot(d, w)) / 0.0173; float cr = hash(floor(mp * 5.0)) * 0.10 + hash(floor(mp * 2.3 + 4.0)) * 0.22; c = mix(c, vec3(1.9, 1.85, 1.7) * (0.9 - cr) * smoothstep(-0.9, 0.8, mp.x + 0.6), m * s.a); }
           c += vec3(0.16, 0.18, 0.24) * pow(max(sd, 0.0), 900.0) * s.a;
         }
-        c += uSunC * (smoothstep(0.99988, 0.99996, sd) * uDisc * s.a * s.a + pow(max(sd, 0.0), 1400.0) * 1.4 * s.a);
+        c += uSunC * (1.0 - uEc) * (smoothstep(0.99988, 0.99996, sd) * uDisc * s.a * s.a + pow(max(sd, 0.0), 1400.0) * 1.4 * s.a);
         c += vec3(0.55, 0.62, 0.85) * uFlashL * (0.4 + (1.0 - s.a) * 1.6);
         c = mix(uGround, c, smoothstep(-0.16, 0.0, d.y));
         /* ufuk: gök, uzaktaki deniz ve şehirle aynı sis rengine karışır */
@@ -228,7 +228,7 @@ const Sky = (() => {
     mAtmo = mat(ATMO_F, { uSun: { value: new V() }, uISun: { value: SUN_TOP }, uHaze: { value: 1 }, uNight: { value: 0 }, uGlow: { value: new THREE.Color() }, uMoon: { value: new V() } });
     mCloud = mat(CLOUD_F, { uN3: { value: noise3.texture }, uAtmo: { value: atmoRT.texture }, uSun: { value: new V() }, uSunC: { value: new THREE.Color() }, uAmbT: { value: new THREE.Color() }, uAmbB: { value: new THREE.Color() }, uCover: { value: 0.5 }, uStorm: { value: 0 }, uSeed: { value: 0 }, uSteps: { value: big ? 84 : 56 } });
     if (Gfx.dry) { pass(mAtmo, atmoRT); pass(mCloud, panoB); }                                   // en uzun derlenen ikisi hemen başlasın
-    const du = () => ({ uPano: { value: panoA.texture }, uPano2: { value: panoB.texture }, uFade: { value: 1 }, uTime: { value: 0 }, uRot: { value: 0 }, uStars: { value: 0 }, uDisc: { value: 60 }, uFlashL: { value: 0 }, uSun: { value: sunDir }, uSunC: { value: st.sun }, uGround: { value: new THREE.Color() } });
+    const du = () => ({ uPano: { value: panoA.texture }, uPano2: { value: panoB.texture }, uFade: { value: 1 }, uTime: { value: 0 }, uRot: { value: 0 }, uStars: { value: 0 }, uDisc: { value: 60 }, uFlashL: { value: 0 }, uEc: { value: 0 }, uSun: { value: sunDir }, uSunC: { value: st.sun }, uGround: { value: new THREE.Color() } });
     const dm = (env) => new THREE.ShaderMaterial({ uniforms: du(), vertexShader: DOME_V, fragmentShader: DOME_F, defines: env ? { ENV: 1 } : {}, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
     mDome = dm(false); mEnv = dm(true); mDome.uniforms.uEnvF = { value: null }; mDome.uniforms.uFg = { value: new THREE.Vector2(1e-4, 0.0021) };
     const sg = new THREE.SphereGeometry(100, 48, 24);
@@ -372,6 +372,7 @@ const Sky = (() => {
   }
   return {
     init, bake, bakeNoise, rebake, update, transmit, st, sunDir, fogC,
+    eclipse(k) { if (mDome) mDome.uniforms.uEc.value = k; },
     flash(k) { if (mDome) mDome.uniforms.uFlashL.value = k; },
     get busy() { return stage === 1 || stage === 2 || fade < 1; }, get baking() { return stage > 0; }, get info() { return { stage, fade, area, top, low, base, rate, run, ty, h: T ? T.height : 0, w: T ? T.width : 0 }; },
     get cl() { return mCloud && CL; }, get dome() { return dome; }, get env() { return envRT.texture; }, get irr() { return irrRT.texture; }, get noise() { return noise3.texture; }, get pano() { return shown.texture; }

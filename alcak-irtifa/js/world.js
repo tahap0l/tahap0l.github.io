@@ -528,12 +528,13 @@ const World = (() => {
     const d = playerDist(b.cx, b.cz);
     Sfx.collapse(d);
     Fx.explosion(b.cx, Math.min(b.h * 0.5, 40), b.cz, 2.4);
-    award(b.pts, b.cx, b.h + 8, b.cz, b.kind);
-    countKill(b.hq ? 'hq' : 'building'); domino(b); if (Online.on) Online.fell(b);
+    if (!b.mended) { award(b.pts, b.cx, b.h + 8, b.cz, b.kind); countKill(b.hq ? 'hq' : 'building'); domino(b); } if (Online.on) Online.fell(b);
     if (b.hq) { Hud.banner('İŞGAL ÜSSÜ YIKILDI', '', 'good'); }
     for (const e of ents) if (e.alive && e.b === b) kill(e, true);
     if (d < 500) Player.shake(clamp(120 / (d + 60), 0, 1));
   }
+  /* Şafak'ın yeniden kurduğu bina: ilkinde yarı puan (yık, kur döngüsü puan kasmasın) */
+  function rebuilt(b) { if (!S || b.paid) return; b.paid = true; award(b.pts * 0.5, b.cx, b.h + 8, b.cz, 'Yeniden kuruldu'); }
   /* Devrilen kule komşusunu yıkarsa zincir sayılır */
   function domino(b) {
     if (!b.gen) return; S.dom = S.domT > 0 ? S.dom + 1 : 2; S.domT = 9; if (S.dom > (S.domBest || 0)) S.domBest = S.dom; Hud.banner('DOMİNO ×' + S.dom, 'Kule komşusunu devirdi', 'gold'); addPoints(100 * S.dom); Hud.popup(b.cx, b.h * 0.6 + 14, b.cz, '+' + fmtNum(100 * S.dom), 'Domino', false);
@@ -712,7 +713,7 @@ const World = (() => {
     const r = ray(x, y, z, dx, dy, dz, len, 0.1); if (r.b) hurtBuilding(r.b, dmg * 0.8); if (typeof Traffic !== 'undefined') Traffic.burn(x, y, z, dx, dy, dz, len, cos, dmg); City.smashNear(x + dx * len * 0.5, z + dz * len * 0.5, len * 0.3, (t) => { if (!t.dead && Math.random() < dmg * 0.02) City.breakIt(t, dx * 7, dz * 7); });
   }
   /* Bu karede çizilecek ışın çizgileri (lazer, çekim ışını kenarı) */
-  const lasers = []; function laser(x, y, z, dx, dy, dz, len, w, r, g, b) { lasers.push([x + dx * len / 2, y + dy * len / 2, z + dz * len / 2, dx, dy, dz, len, w, r, g, b]); }
+  const lasers = []; function laser(x, y, z, dx, dy, dz, len, w, r, g, b, fat) { lasers.push([x + dx * len / 2, y + dy * len / 2, z + dz * len / 2, dx, dy, dz, len, w, r, g, b, fat || 0]); }
   function enemyShell(x, y, z, tx, ty, tz, dmg, v, rad) { let dx = tx - x, dy = ty - y, dz = tz - z; const d = Math.hypot(dx, dy, dz) || 1; dx = dx / d + rnd(-0.02, 0.02); dy = dy / d + rnd(-0.008, 0.012); dz = dz / d + rnd(-0.02, 0.02); shots.push({ x, y, z, vx: dx * v, vy: dy * v, vz: dz * v, life: 4.5, dmg, rad }); Fx.glow(x, y, z, 6, 0.09, 8, 4, 1.4); Gfx.flash(x, y, z, 900, 0.14, 0xff9040); for (let i = 0; i < 4; i++) Gfx.smoke.emit(x, y, z, dx * rnd(4, 16), dy * 8 + 1, dz * rnd(4, 16), 0.9, 0.7, 3.4, 0.5, 0.48, 0.45, 0.35, 2.5, 0.5); Sfx.enemyShot(Math.hypot(x - Player.x, y - Player.y, z - Player.z)); }
 
   function enemyShot(x, y, z, tx, ty, tz, dmg, spread) {
@@ -1133,6 +1134,7 @@ const World = (() => {
   /* ---------------- çizim ---------------- */
   const _c = new THREE.Color();
   function draw() {
+    Wreck.glow();
     if (!inited) return;
     for (const k in B) B[k].begin();
     for (let i = 0; i < ents.length; i++) {
@@ -1190,9 +1192,9 @@ const World = (() => {
     for (const e of ents) if (e.tang > 0 && e.alive) cocoon(e);
     for (const b of bullets) if (b.flak) bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 16, 0.42, 9, 3.6, 1.0); else if (b.col) bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 13, 0.17, b.col.r * 15, b.col.g * 15, b.col.b * 15); else bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 20, 0.34, 7, 5, 1.6);
     for (const o of ords) if (o.type === 3) bolts.add(o.x, o.y, o.z, o.dx, o.dy, o.dz, 26, 0.7, 10, 6, 2);
-    for (const l of lasers) bolts.add(l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10]); lasers.length = 0;
+    for (const l of lasers) bolts.add(l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10], l[11]); lasers.length = 0;
     for (const s of shots) if (s.rad) { const v = Math.hypot(s.vx, s.vy, s.vz) || 1; bolts.add(s.x, s.y, s.z, s.vx / v, s.vy / v, s.vz / v, 9, 1.3, 10, 2.6, 0.6); } else bolts.add(s.x, s.y, s.z, s.vx / SHOT_V, s.vy / SHOT_V, s.vz / SHOT_V, 11, 0.75, 9, 1.9, 0.5);
-    bolts.end();
+    bolts.end(); Kure.flush();
 
     /* işgal üslerinin üstündeki işaret ışını */
     let n = 0;
@@ -1211,7 +1213,7 @@ const World = (() => {
   }
 
   return {
-    ghost, echo, raze, gale, naval, get ghosted() { return GH; }, init, add, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
+    ghost, echo, raze, rebuilt, gale, naval, get ghosted() { return GH; }, init, add, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
     fireBullet, fireNeedle, tangle, cocoon, fireRocket, fireMissile, dropBomb, fireShell, fireArrow, arrowRain, zapLine, chain, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, pluck, points, aimY, comboMult, count, bonus,
     get S() { return S; }, get active() { return active; }, get calm() { return calm(); }, get gentle() { return gentle(); }, get free() { return !!(S && S.free); }, roam, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
     get shots() { return shots; }

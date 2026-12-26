@@ -62,7 +62,7 @@ const Wreck = (() => {
   /* Yolun önünü kapatan moloza uzaklık */
   function block(x, z, fx, fz) { let d = 1e3; for (const o of heaps) { if (!o || o.k < 0.2) continue; const dx = o.x - x, dz = o.z - z, f = dx * fx + dz * fz, R = Math.sqrt(o.r2); if (f < -R || f > 44 + R || Math.abs(dz * fx - dx * fz) > R) continue; for (let s = 2; s < Math.min(d, 44); s += 3) if (hump(x + fx * s, z + fz * s) > 0.7) { d = s; break; } } return d; }
   function heapTick(dt) {
-    let ch = false; for (const o of heaps) { if (!o || !o.live) continue; const rising = o.t < 1.6, going = o.stay && o.t > o.stay; o.t += dt; if (!rising && !going) continue; let k = rising ? 1 - Math.pow(1 - Math.min(1, o.t / 1.6), 2) : Math.max(0, 1 - (o.t - o.stay) / 9); if (going && k <= 0) { o.live = false; k = 0; } o.k = k; _m.compose(_a.set(o.x, o.y - 0.05, o.z), _q.setFromAxisAngle(UP, o.yaw), _s.set(o.sx * (0.8 + 0.2 * k), Math.max(0.001, o.h * k), o.sz * (0.8 + 0.2 * k))); heapM.setMatrixAt(o.i, k > 0 ? _m : ZERO); ch = true; } if (ch) heapM.instanceMatrix.needsUpdate = true;
+    let ch = false; for (const o of heaps) { if (!o || !o.live) continue; const rising = o.t < 1.6, going = o.stay && o.t > o.stay; o.t += dt; if (!rising && !going) continue; let k = rising ? 1 - Math.pow(1 - Math.min(1, o.t / 1.6), 2) : Math.max(0, 1 - (o.t - o.stay) / (o.fd || 9)); if (going && k <= 0) { o.live = false; k = 0; } o.k = k; _m.compose(_a.set(o.x, o.y - 0.05, o.z), _q.setFromAxisAngle(UP, o.yaw), _s.set(o.sx * (0.8 + 0.2 * k), Math.max(0.001, o.h * k), o.sz * (0.8 + 0.2 * k))); heapM.setMatrixAt(o.i, k > 0 ? _m : ZERO); ch = true; } if (ch) heapM.instanceMatrix.needsUpdate = true;
   }
 
   /* ---------------- cephedeki delikler ---------------- */
@@ -163,7 +163,7 @@ const Wreck = (() => {
 
   function free(W) { for (const o of W.segs) { grp.remove(o.g); o.g.traverse(m => { if (m.isMesh) m.geometry.dispose(); }); } }
   function update(dt) {
-    if (!grp || dt <= 0) return; heapTick(dt);
+    if (!grp || dt <= 0) return; heapTick(dt); if (ups.length) upTick(dt);
     for (let i = list.length - 1; i >= 0; i--) {
       const W = list[i]; W.t += dt;
       if (W.mode === 'tilt') tiltTick(W, dt); else if (W.mode === 'drop') dropTick(W, dt);
@@ -171,11 +171,49 @@ const Wreck = (() => {
       else if (W.t > 0.8) { let open = false; for (const o of W.segs) { if (!o.g.visible) continue; o.gy = 0; o.cr = Math.min(1, o.cr + dt * 0.34); if (o.cr < 1) open = true; else o.g.visible = false; pose(o); if (Math.random() < dt * 14 * thin()) { const a = Math.random() * TAU; dust(o.p.x + Math.cos(a) * o.hx, rnd(1, 7), o.p.z + Math.sin(a) * o.hz, Math.cos(a) * rnd(3, 9), rnd(1, 4), Math.sin(a) * rnd(3, 9), rnd(16, 30), rnd(3, 5)); } } if (!open) { free(W); list.splice(i, 1); } }
     }
   }
+  /* ---------------- yeniden kurma: ışıktan iskelet çizilir, katlar molozdan kalkıp dönerek yerine oturur ---------------- */
+  const ups = [];
+  function raise(b, col, end) {
+    if (!grp || !b.parts.length) return false; for (let i = list.length - 1; i >= 0; i--) if (list[i].b === b) { free(list[i]); list.splice(i, 1); }
+    const C = City.cols, w = (b.x1 - b.x0) / 2, l = (b.z1 - b.z0) / 2, top = b.h, n = clamp(Math.round(top / 15), 1, 7), cuts = [-60];
+    for (const o of heaps) if (o && o.live && Math.abs(o.x - b.cx) < w + 4 && Math.abs(o.z - b.cz) < l + 4) { o.stay = Math.max(o.t, 1.6); o.fd = 1.6; }
+    for (let i = 1; i < n; i++) cuts.push(Math.round(top * i / n / 3.3) * 3.3); cuts.push(1e4); const S = slice(b, cuts), U = { b, col, end, t: 0, t1: -1, segs: [], box: [] };
+    for (const c of b.cols) if (!b.round && C.y1[c] > 5 && (C.x1[c] - C.x0[c]) * (C.z1[c] - C.z0[c]) > 40 && U.box.length < 5) U.box.push([C.x0[c], C.y0[c] < 3 ? 0 : C.y0[c], C.z0[c], C.x1[c], C.y1[c], C.z1[c]]);
+    S.forEach((mp, i) => {
+      const y0 = i ? cuts[i] : 0, y1 = i === S.length - 1 ? top : cuts[i + 1], g = new THREE.Group(), a = rnd(0, TAU), o = { g, y0, y1, p: V3(), c0: V3().set(b.cx, (y0 + y1) / 2, b.cz), q: new THREE.Quaternion(), hx: w, hy: (y1 - y0) / 2, hz: l, cr: 0, t0: 0.45 + i * 0.3, T: 1.1 + top * 0.0018, a, d: rnd(0.6, 1.2) * Math.max(w, l), ax: V3().set(-Math.sin(a), rnd(-0.7, 0.7), Math.cos(a)).normalize(), ra: rnd(0.55, 1.15) * (Math.random() < 0.5 ? -1 : 1), on: false, fl: 0 };
+      for (const [m, vs] of mp) if (vs.length) g.add(meshOf(vs, m)); const cg = new GeoBuilder(true); for (const c of b.cols) { const x0 = C.x0[c], x1 = C.x1[c], z0 = C.z0[c], z1 = C.z1[c]; if (x1 - x0 < 4 || z1 - z0 < 4) continue; if (i < S.length - 1 && C.y0[c] < y1 - 1 && C.y1[c] > y1 - 0.5) cap(cg, x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1, y1, 1); if (i > 0 && C.y0[c] < y0 + 0.5 && C.y1[c] > y0 + 1) cap(cg, x0 + 0.1, z0 + 0.1, x1 - 0.1, z1 - 0.1, y0, -1); }
+      if (cg.n) { const m = new THREE.Mesh(cg.build(false), City.mats.w); m.castShadow = m.receiveShadow = true; g.add(m); } g.matrixAutoUpdate = false; g.visible = false; grp.add(g); U.segs.push(o);
+    });
+    ups.push(U); return true;
+  }
+  /* Parçanın alt kenarında yükselen ışık taneleri */
+  function motes(b, y, n, c, up) { const F = Gfx.fire; for (let i = 0; i < n; i++) { const s = Math.floor(Math.random() * 4), u = Math.random(), x = s < 2 ? lerp(b.x0, b.x1, u) : s === 2 ? b.x0 : b.x1, z = s < 2 ? (s ? b.z1 : b.z0) : lerp(b.z0, b.z1, u); F.emit(x + rnd(-0.6, 0.6), y + rnd(-0.6, 0.6), z + rnd(-0.6, 0.6), rnd(-2, 2), rnd(2, 12) * up, rnd(-2, 2), rnd(0.5, 1.2), rnd(0.18, 0.4), 0.04, c[0] * 8, c[1] * 8, c[2] * 8, 1, 0.8, 0); } }
+  function upTick(dt) {
+    for (let i = ups.length - 1; i >= 0; i--) {
+      const U = ups[i], b = U.b; U.t += dt; if (U.t1 >= 0) { if (U.t - U.t1 > 1) ups.splice(i, 1); continue; } const P = Player, far = Math.hypot(b.cx - P.x, b.cz - P.z); let left = 0, k = 0;
+      for (const o of U.segs) {
+        k++; o.fl = Math.max(0, o.fl - dt * 1.8); if (o.on) continue; const f = (U.t - o.t0) / o.T; if (f < 0) { left++; continue; }
+        if (f >= 1) { o.on = true; o.fl = 1; o.p.copy(o.c0); o.q.identity(); pose(o); Sfx.build(k, far); motes(b, o.y0 + 0.5, Math.round(16 * thin()), U.col, 1); if (k === 1) ringDust(b.cx, 0, b.cz, Math.max(o.hx, o.hz) * 1.1, 9, 12, 13); if (far < 160) P.shake(0.12 * (1 - far / 160)); continue; }
+        left++; o.g.visible = true; const e = f * f * (3 - 2 * f), s = 1 - e; o.p.set(o.c0.x + Math.cos(o.a) * o.d * s, lerp(-o.hy * 0.8, o.c0.y, e) + 3 * smoothstep(0.1, 0.7, f) * smoothstep(1, 0.86, f), o.c0.z + Math.sin(o.a) * o.d * s); o.q.setFromAxisAngle(o.ax, o.ra * s); pose(o); if (Math.random() < dt * 26 * thin()) motes(b, o.p.y - o.hy * 0.5, 2, U.col, 1.4); if (f < 0.35 && Math.random() < dt * 9 * thin()) dust(o.p.x + rnd(-1, 1) * o.hx, rnd(0, 4), o.p.z + rnd(-1, 1) * o.hz, rnd(-4, 4), rnd(2, 7), rnd(-4, 4), rnd(8, 15), rnd(1.6, 2.8), 0.4);
+      }
+      if (!left) { U.t1 = U.t; free(U); U.end(b); Sfx.build(0, far); motes(b, b.h, Math.round(26 * thin()), U.col, 0.8); }
+    }
+  }
+  /* İskeletin ışık çizgileri; her karede bir kez, çizimden hemen önce istenir */
+  function glow() {
+    if (!ups.length) return; const cp = Gfx.camera.position; for (const U of ups) {
+      const b = U.b, c = U.col, on = U.t1 < 0 ? Math.min(1, U.t * 3) * (0.55 + 0.12 * Math.sin(U.t * 9)) : Math.pow(1 - (U.t - U.t1), 2) * 1.6, rise = smoothstep(0, 1.1, U.t), w = 0.09 + 0.0013 * Math.hypot(b.cx - cp.x, b.cz - cp.z), line = (x, y, z, X, Y, Z, k, q) => { const a = X - x, d = Y - y, e = Z - z, l = Math.hypot(a, d, e); if (l > 0.1) World.laser(x, y, z, a / l, d / l, e / l, l, w * (q || 1), c[0] * k, c[1] * k, c[2] * k); }, rect = (B, y, k, q) => { line(B[0], y, B[2], B[3], y, B[2], k, q); line(B[3], y, B[2], B[3], y, B[5], k, q); line(B[3], y, B[5], B[0], y, B[5], k, q); line(B[0], y, B[5], B[0], y, B[2], k, q); };
+      for (const B of U.box) { const y = lerp(B[1], B[4], rise), k = 6 * on; for (const x of [B[0], B[3]]) for (const z of [B[2], B[5]]) line(x, B[1], z, x, y, z, k); rect(B, y, k * 1.5); if (rise > 0.99 && B[1] < 1) rect(B, 0.3, k * 0.6); }
+      if (b.round) { const Q = b.round, y = b.h * rise; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; if (i % 2 === 0) line(p[0], 0, p[1], p[0], y, p[1], 6 * on); line(p[0], y, p[1], q[0], y, q[1], 9 * on); } }
+      for (const o of U.segs) if (o.fl > 0.02) for (const B of U.box) if (B[1] <= o.y0 + 0.5 && B[4] > o.y0 + 1) rect(B, o.y0 + 0.2, 16 * o.fl * o.fl, 1 + 2.5 * o.fl);
+    }
+  }
+
   /* Şehir yeniden kurulunca */
   function reset(group) {
-    list.length = 0; heaps = []; holes = []; heapN = holeN = 0; grp = new THREE.Group(); group.add(grp);
+    ups.length = 0; list.length = 0; heaps = []; holes = []; heapN = holeN = 0; grp = new THREE.Group(); group.add(grp);
     heapM = new THREE.InstancedMesh(heapGeo(), City.mats.w, HEAPS); heapM.count = 0; heapM.frustumCulled = false; heapM.castShadow = heapM.receiveShadow = true; heapM.setColorAt(0, _col.setRGB(1, 1, 1)); for (let i = 0; i < HEAPS; i++) heapM.setMatrixAt(i, ZERO); grp.add(heapM);
     holeM = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), Gfx.std({ map: holeTex(), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }, { lambert: true }), HOLES); const uv = holeM.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5); holeM.count = 0; holeM.frustumCulled = false; holeM.renderOrder = 2; grp.add(holeM);
   }
-  return { start, update, reset, hole, heap, hump, block, get any() { return heapN > 0; }, list, get busy() { let n = 0; for (const w of list) if (w.mode !== 'rest') n++; return n; }, get heaps() { return heaps; } };
+  return { start, raise, glow, unhole, update, reset, hole, heap, hump, block, get rising() { let n = 0; for (const u of ups) if (u.t1 < 0) n++; return n; }, get any() { return heapN > 0; }, list, get busy() { let n = 0; for (const w of list) if (w.mode !== 'rest') n++; return n + ups.length; }, get heaps() { return heaps; } };
 })();

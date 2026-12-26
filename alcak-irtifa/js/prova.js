@@ -2,7 +2,7 @@
 /* Prova: ilk kalkıştan önce, yükleme ekranının arkasında her makine, gösterge ve efekt bir kez gerçekten çizilir.
    Tarayıcı ve ekran kartı sürücüsü bir şeyi ilk kez çizerken 50-400 ms durur; bu duruşların hepsi burada harcanır, oyun sırasında kalmaz */
 const Prova = (() => {
-  const ORDER = [1, 2, 11, 10, 6, 9, 4, 8, 7, 3, 5]; const FILL = 'ÇĞ 08'; let step = 0, next = 0, extra = false, done = false, busy = false, kicked = false, key = '';
+  const ORDER = [1, 2, 11, 12, 10, 6, 9, 4, 8, 7, 3, 5]; const FILL = 'ÇĞ 08'; let step = 0, next = 0, extra = false, done = false, busy = false, kicked = false, key = '';
   const stamp = () => Gfx.quality + '|' + Gfx.lite + '|' + (Save.opt.hud3 !== false);
   /* Üç boyutlu puan yazısı ilk vuruşta oluşur: gölgelendiricisi de şimdi derlensin */
   function score() { if (Save.opt.hud3 === false) return; const c = Gfx.camera, d = c.getWorldDirection(new THREE.Vector3()); Hud3D.popup(c.position.x + d.x * 60, c.position.y + d.y * 60, c.position.z + d.z * 60, '+1 000', 'PROVA'); }

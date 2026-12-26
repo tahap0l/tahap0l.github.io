@@ -1012,7 +1012,7 @@ const City = (() => {
     const T = Tex.build(); Mats.build();
     if (!geoCyl) { geoCyl = new THREE.CylinderGeometry(1, 1, 1, 10, 1); geoBox = new THREE.BoxGeometry(1, 1, 1); }
     group = new THREE.Group(); builders = new Map();
-    for (const a of [buildings, roofSites, parks, tankSites, openSites, piers, landmarks, collapsing, parkSpots, smash, fountains, fallers, jets]) a.length = 0;
+    for (const a of [buildings, roofSites, parks, tankSites, openSites, piers, landmarks, collapsing, parkSpots, smash, fountains, fallers, jets, waits, ghosts]) a.length = 0;
     dotList = []; dayDots = []; treeList = []; lampList = []; contList = []; balList = []; acList = []; furn = {}; lods = []; Gfx.nearOnly.clear(); Scatter.reset(group);
     cells = []; for (let i = 0; i < GW * GH; i++) cells.push([]);
     cX0 = []; cX1 = []; cY0 = []; cY1 = []; cZ0 = []; cZ1 = []; cB = []; cDead = []; cRim.clear();
@@ -1054,16 +1054,17 @@ const City = (() => {
 
   /* ---------------- hasar ve yıkım ---------------- */
   function darken(b, k) {
+    b.dk = (b.dk || 1) * k;
     for (const p of b.parts) {
       const col = p.g.mesh.geometry.attributes.color, a = col.array;
       for (let v = p.v0 * 3, end = (p.v0 + p.n) * 3; v < end; v++) a[v] *= k;
-      col.needsUpdate = true;
+      col.addUpdateRange(p.v0 * 3, p.n * 3); col.needsUpdate = true;
     }
   }
   const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
   function destroy(b) {
     if (!b.alive) return;
-    b.alive = false;
+    b.alive = false; keep(b);
     for (const c of b.cols) cDead[c] = 1;
     for (let i = 0; i < b.inst.length; i += 2) { b.inst[i].setMatrixAt(b.inst[i + 1], _zero); b.inst[i].instanceMatrix.needsUpdate = true; }
     computeHeights(cellI(b.x0), cellI(b.x1), cellJ(b.z0), cellJ(b.z1));
@@ -1078,11 +1079,36 @@ const City = (() => {
   /* Çevrimiçi odaya sonradan katılan için: önceden yıkılmış binalar sessizce kalkar */
   function vanish(ids) {
     let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1; const ds = dotsObj && dotsObj.geometry.attributes.aSize; for (const k of ids) {
-      const b = buildings[k]; if (!b || !b.alive) continue; b.alive = false; b.hp = 0; dirty = true; for (const c of b.cols) cDead[c] = 1; for (let i = 0; i < b.inst.length; i += 2) { b.inst[i].setMatrixAt(b.inst[i + 1], _zero); b.inst[i].instanceMatrix.needsUpdate = true; }
+      const b = buildings[k]; if (!b || !b.alive) continue; b.alive = false; b.hp = 0; dirty = true; keep(b); for (const c of b.cols) cDead[c] = 1; for (let i = 0; i < b.inst.length; i += 2) { b.inst[i].setMatrixAt(b.inst[i + 1], _zero); b.inst[i].instanceMatrix.needsUpdate = true; }
       for (const p of b.parts) { const a = p.g.mesh.geometry.attributes.position; void p.g.base; a.array.fill(0, p.v0 * 3, (p.v0 + p.n) * 3); a.addUpdateRange(p.v0 * 3, p.n * 3); a.needsUpdate = true; } if (ds) for (const d of b.dots) ds.array[d] = 0; Fx.rubble(b.cx, b.cz, b.x1 - b.x0, b.z1 - b.z0, b.tint);
       i0 = Math.min(i0, cellI(b.x0)); i1 = Math.max(i1, cellI(b.x1)); j0 = Math.min(j0, cellJ(b.z0)); j1 = Math.max(j1, cellJ(b.z1));
     } if (i1 >= 0) { computeHeights(i0, i1, j0, j1); if (ds) ds.needsUpdate = true; }
   }
+  /* ---- yeniden kurma (Şafak): b.up 1 sırada ya da kalkıyor, 2 yerinde ama içindeki oyuncunun çıkmasını bekliyor ---- */
+  const _mk = new THREE.Matrix4(), waits = [], ghosts = []; let waitT = 0;
+  /* Yıkılırken söndürülen balkon, klima ve ışıklar geri gelebilsin diye saklanır */
+  function keep(b) {
+    const n = b.inst.length >> 1; b.im = new Float32Array(n * 16); for (let i = 0; i < n; i++) { b.inst[i * 2].getMatrixAt(b.inst[i * 2 + 1], _mk); _mk.toArray(b.im, i * 16); }
+    if (dotsObj) { const a = dotsObj.geometry.attributes.aSize.array; b.ds = b.dots.map(d => a[d]); }
+  }
+  function sound(b) { if (b.dk && b.dk !== 1) { darken(b, 1 / b.dk); b.dk = 1; } b.stage = 0; b.hp = b.maxHp; Wreck.unhole(b); }
+  function revive(b) {
+    for (const p of b.parts) { const a = p.g.mesh.geometry.attributes.position, s = p.v0 * 3, n = p.n * 3; a.array.set(p.g.base.subarray(s, s + n), s); a.addUpdateRange(s, n); a.needsUpdate = true; }
+    if (b.im) for (let i = 0, n = b.inst.length >> 1; i < n; i++) { b.inst[i * 2].setMatrixAt(b.inst[i * 2 + 1], _mk.fromArray(b.im, i * 16)); b.inst[i * 2].instanceMatrix.needsUpdate = true; }
+    if (dotsObj && b.ds && b.ds.length) { const a = dotsObj.geometry.attributes.aSize; b.dots.forEach((d, i) => { a.array[d] = b.ds[i]; }); a.needsUpdate = true; }
+    b.up = 2; b.mended = true; b.fall = b.push = null; b.gen = 0; ghosts.push(b); if (b.own) World.rebuilt(b); b.own = false;
+  }
+  const within = (b, P) => { for (const c of b.cols) if (P.x > cX0[c] - 2.5 && P.x < cX1[c] + 2.5 && P.z > cZ0[c] - 2.5 && P.z < cZ1[c] + 2.5 && P.y > cY0[c] - 2.5 && P.y < cY1[c] + 2.5) return true; return false; };
+  /* Çevredeki yıkık ve hasarlı binalar, yakından uzağa, sırayla kalkar; ids verilirse yalnızca onlar. Kalkacakların numaralarını döndürür */
+  function mend(x, z, R, col, ids) {
+    const l = [], out = []; let k = 0; for (const b of ids ? ids.map(i => buildings[i]) : buildings) { if (!b || b.hq || b.up || (b.alive && !b.stage)) continue; const d = Math.hypot(clamp(x, b.x0, b.x1) - x, clamp(z, b.z0, b.z1) - z); if (d < R) l.push([d, b]); }
+    l.sort((a, b) => a[0] - b[0]); for (const [d, b] of l) { if (!b.alive) { if (k++ >= 8) continue; b.up = 1; b.own = !ids; } waits.push({ b, t: 0.35 + d / 130, col }); out.push(b.id); } return out;
+  }
+  function mendTick(dt) {
+    waitT -= dt; for (let i = 0; i < waits.length; i++) { const m = waits[i], b = m.b; m.t -= dt; if (m.t > 0) continue; if (!b.up) { if (b.alive) sound(b); waits.splice(i--, 1); continue; } if (waitT > 0 || Wreck.rising >= 4 || collapsing.some(c => c.b === b)) continue; waitT = 0.16; waits.splice(i--, 1); sound(b); if (!Wreck.raise(b, m.col, revive)) revive(b); }
+    for (let i = ghosts.length - 1; i >= 0; i--) { const b = ghosts[i]; if (within(b, Player)) continue; ghosts.splice(i, 1); for (const c of b.cols) cDead[c] = 0; computeHeights(cellI(b.x0), cellI(b.x1), cellJ(b.z0), cellJ(b.z1)); b.alive = true; b.up = 0; if (b.re) { const r = b.re; b.re = null; World.raze(b, r[0], r[1], r[2], {}); } }
+  }
+
   /* Binaya hasar verir; bu darbeyle yıkıldıysa true döner */
   function hurt(b, dmg) {
     if (!b || !b.alive) return false;
@@ -1101,7 +1127,7 @@ const City = (() => {
     const cam = Gfx.camera.position; lodT++; if (signals) { nearSignals(cam.x, cam.z); for (const s of signals) s.mesh.visible = s.mesh.count > 0 && lightState(s.a, sigT) === s.c; }
     if (dt === 0 || lodT % 3 === 0) for (let i = 0; i < lods.length; i++) { const l = lods[i], dx = l.x - cam.x, dz = l.z - cam.z, d2 = dx * dx + dz * dz + (cam.y > 80 ? (cam.y - 80) * (cam.y - 80) : 0); const f = l.far * (l.fixed ? Math.min(1.2, 0.45 + hiK * 0.55) : hiK); l.mesh.visible = d2 < f * f; }
     for (const f of fountains) { const dx = f.x - cam.x, dz = f.z - cam.z; if (dt > 0 && dx * dx + dz * dz < 40000 && Math.random() < 0.9) for (let k = 0; k < 2; k++) { const a = Math.random() * TAU, s = 1.6 + Math.random() * 0.8; Gfx.smoke.emit(f.x, 2.4, f.z, Math.cos(a) * s, 5.6, Math.sin(a) * s, 1.05, 0.10, 0.34, 0.85, 0.92, 0.98, 0.42, 0.1, -10.5); } }
-    Wreck.update(dt);
+    Wreck.update(dt); if (dt > 0 && (waits.length || ghosts.length)) mendTick(dt);
     for (let i = collapsing.length - 1; i >= 0; i--) {
       const c = collapsing[i], b = c.b;
       c.t += dt / c.dur;
@@ -1114,7 +1140,7 @@ const City = (() => {
           arr[o + 1] = by * (1 - e) - 9 * e;
           arr[o + 2] = base[o + 2] + Math.cos(c.t * 53 + by * 0.41) * sh + c.lz * e * by * 0.04;
         }
-        pos.needsUpdate = true;
+        pos.addUpdateRange(p.v0 * 3, p.n * 3); pos.needsUpdate = true;
       }
       c.acc += dt;
       const w = b.x1 - b.x0, d = b.z1 - b.z0;
@@ -1137,7 +1163,7 @@ const City = (() => {
   }
 
   return {
-    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, vanish, roofAt, maxRoofAround, isLand, groundY, floorAt, rim, edge, hit, smashNear, breakIt, lightState,
+    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, vanish, mend, roofAt, maxRoofAround, isLand, groundY, floorAt, rim, edge, hit, smashNear, breakIt, lightState,
     buildings, roofSites, parks, tankSites, openSites, piers, landmarks, parkSpots, fountains,
     get riverI() { return riverI; }, get riverX0() { return rw0; }, get riverX1() { return rw1; }, get group() { return group; }, get mats() { return mats; }, get sigT() { return sigT; },
     get station() { return station; },

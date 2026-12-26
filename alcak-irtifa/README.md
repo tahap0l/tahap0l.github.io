@@ -12,6 +12,27 @@ Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla
 
 Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
 
+## Şafak ve Zifir
+
+Tek bedende iki yüz: Şafak ışığı, Zifir karanlığı yönetir. İkisi de uçar. Oyunda **Ş** tuşuyla (İngilizce klavyede **;**), hangarda kartına basarak seçilir. Aynı tuş ya da **H** yüz değiştirir.
+
+![Büyüttüğü güneşi başının üstünde tutan Şafak](gorseller/safak.jpg)
+
+| Tuş | Şafak | Zifir |
+|---|---|---|
+| Sol tık | Avuçlardan çıkan ışın | Cam kıymıkları |
+| R | Basılı tutunca büyüyen, bırakınca fırlayan güneş | Kara delik: arabaları yutar, sonunda çöküp patlar |
+| Sağ tık | Halesinden kopan ışık mızrakları | Gölge adımı: nişandaki düşmanın arkasına geçer |
+| B | Doğuş: çevrede yıkılmış binaları yeniden kurar | Tutulma: gök kararır, düşmanların gücünü çeker |
+
+- **Shift:** ses duvarını aşan atılış. Önündeki binanın içinden geçer, öteki yüzünden çıkar.
+- **Boşluk, X:** yükselir, alçalıp konar. Yerde yürür ve koşar.
+- **Denge:** vurdukça dolar. Doluyken yüz değiştirirsen geçiş patlamaya dönüşür ve dokuz saniye güçlü kalırsın.
+
+| | |
+|---|---|
+| ![Caddede açtığı kara deliğe bakan Zifir](gorseller/safak2.jpg) | ![Yıkılan binaları ışıktan iskeletiyle yeniden kuran Şafak](gorseller/safak3.jpg) |
+
 ## Ağören
 
 Işıktan ip ören, kilim motifli kostümüyle şehirde binadan binaya sallanan kahraman. Oyunda **Ğ** tuşuyla (İngilizce klavyede **[**), hangarda kartına basarak seçilir.
@@ -57,7 +78,7 @@ Hangarda **MODİFİYE** düğmesiyle, oyun sırasında **U** tuşuyla açılır 
 - **Parçalar:** altı jant, sekiz jant rengi, dört kanat, cam filmi, yükseklik, dokuz neon rengi, altı egzoz alevi.
 - **Hazır:** on iki hazır tasarım ve rastgele düğmesi.
 
-Öteki makineler de giydirilir: jetten ejdere hepsine on üç desen ve dokuz renk, Okçu Meka'ya altı ışık rengi, Ağören'e sekiz kostüm. Çevrimiçi odada herkes senin tasarımını görür.
+Öteki makineler de giydirilir: jetten ejdere hepsine on üç desen ve dokuz renk, Okçu Meka'ya altı ışık rengi, Ağören'e ve Şafak'a sekizer kostüm. Çevrimiçi odada herkes senin tasarımını görür.
 
 | | |
 |---|---|
@@ -96,7 +117,7 @@ Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
 - **Oda kur:** altı harfli bir kod ve paylaşılacak bir bağlantı alırsın. Yalnızca bunları verdiğin kişiler girer.
 - **Kodla katıl:** arkadaşının kodunu yazarsın ya da gönderdiği bağlantıyı açarsın.
 
-Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on iki makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
+Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on üç makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, Şafak'ın yeniden kurduğu da herkes için kurulur; sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
 
 | | |
 |---|---|
@@ -108,7 +129,7 @@ Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on iki makinenin h
 
 Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağlanamazsan başka bir ağ dene.
 
-## On iki makine
+## On üç makine
 
 | Tuş | Makine | Ne yapar |
 |---|---|---|
@@ -124,6 +145,7 @@ Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağ
 | 0 | Helikopter | Olduğu yerde asılı kalır; döner top, roket ve araba kaldıran mıknatıslı vinç |
 | - | Okçu Meka | Enerji yayı, avcı oklar, ok yağmuru, şimşek adımı, ışık pateni ve kanatlar |
 | Ğ | Ağören | Işık ipiyle sallanma, duvara tırmanma, dalış; iğne, mekik, ağ ve sapan |
+| Ş | Şafak / Zifir | Uçan ikiz kahraman: ışın, güneş, mızrak ve doğuş; kıymık, kara delik, gölge adımı ve tutulma |
 
 ## Etkinlikler
 
@@ -194,10 +216,10 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 | W A S D | Kara ve deniz araçlarında sürüş |
 | Sol tık, sağ tık, R, B | Top, füze, roket, özel silah |
 | Shift | Art yakıcı, nitro, turbo |
-| Boşluk | Arabada el freni, robotlarda zıplama, Ağören'de sallanma, denizaltıda dalış |
+| Boşluk | Arabada el freni, robotlarda zıplama, Ağören'de sallanma, Şafak'ta yükselme, denizaltıda dalış |
 | X | Arabada drift modu; uçanlarda alçalma, jette hava freni |
 | C | İç kamera, nişangâh |
-| 1 … 0, - ve Ğ | Makine değiştir (- : 0'ın sağındaki tuş, Ğ: P'nin sağındaki tuş) |
+| 1 … 0, -, Ğ ve Ş | Makine değiştir (- : 0'ın sağındaki tuş, Ğ: P'nin, Ş: L'nin sağındaki tuş) |
 | G | Üsse otomatik iniş; yarışta yola dön |
 | T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
 | Tab | Canlı 3D harita: döndür, yaklaş, bir yere tıkla, makinenle oraya ışınlan |

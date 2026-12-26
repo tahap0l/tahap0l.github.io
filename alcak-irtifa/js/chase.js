@@ -9,7 +9,7 @@ const Chase = (() => {
   const L = [], rnd = (a, b) => a + Math.random() * (b - a), at = (k) => -HALF + k * PITCH, line = (u) => clamp(Math.round((u + HALF) / PITCH), 0, N), wrap = (a) => Forms.wrap(a);
   const inCity = (x, z, m) => Math.abs(x) < HALF + (m || 12) && Math.abs(z) < HALF + (m || 12);
   const all = () => { L.length = 0; for (const e of World.ents) if (e.alive && e.K.chase && e.c) L.push(e); return L; };
-  const HEAVY = { 2: 1, 3: 1, 6: 1, 10: 1 }, cops = () => World.calm, foot = (P) => P.form === 11 && P.y < 3.5;      // foot: yerdeki kahraman; arabalar önünde durur
+  const HEAVY = { 2: 1, 3: 1, 6: 1, 10: 1 }, cops = () => World.calm, foot = (P) => P.form > 10 && P.y < 3.5;      // foot: yerdeki kahraman; arabalar önünde durur
 
   /* ---------------- alarm ---------------- */
   /* Arabayla çıkarılan olay: k kadar kızışır, 1'e varınca takip başlar */

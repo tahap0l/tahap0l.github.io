@@ -111,7 +111,7 @@ const Insan = (() => {
     build() {
       /* kullanılmayan köşeler atılır */
       const use = new Int32Array(this.n).fill(-1); let n = 0; for (const i of this.idx) if (use[i] < 0) use[i] = n++; const pick = (a, k, T) => { const o = new T(n * k); for (let i = 0; i < this.n; i++) if (use[i] >= 0) for (let j = 0; j < k; j++) o[use[i] * k + j] = a[i * k + j]; return o; }, g = new THREE.BufferGeometry(), F = (a, k) => new THREE.BufferAttribute(pick(a, k, Float32Array), k);
-      g.setAttribute('position', F(this.P, 3)); g.setAttribute('normal', F(this.N, 3)); g.setAttribute('color', F(this.C, 3)); g.setAttribute('uv', F(this.U, 2)); g.setAttribute('aGlow', F(this.G, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(pick(this.I, 4, Uint8Array), 4)); g.setAttribute('skinWeight', F(this.W, 4)); g.setIndex(this.idx.map(i => use[i])); g.computeBoundingSphere(); return g;
+      g.setAttribute('position', F(this.P, 3)); g.setAttribute('normal', F(this.N, 3)); g.setAttribute('color', F(this.C, 3)); g.setAttribute('uv', F(this.U, 2)); g.setAttribute('aGlow', F(this.G, 1)); /* kemik numaraları da ondalık sayı tutulur: tam sayı olsa sürücü köşe gölgelendiricisini ilk çizimde yeniden derler, oyun 0,2-1 sn donar */ g.setAttribute('skinIndex', F(this.I, 4)); g.setAttribute('skinWeight', F(this.W, 4)); g.setIndex(this.idx.map(i => use[i])); g.computeBoundingSphere(); return g;
     }
   }
 
@@ -152,12 +152,13 @@ const Insan = (() => {
 
   /* ---------------- kumaş ---------------- */
   /* Sert parçalarda ışıma sayısı 0..99: 50+ örülen ışık (uKo5 rengi). 100+: kumaş bölgesi; rengi, dokusu ve çizgileri bağlanma duruşundaki yerden çizilir.
-     code: karakterin kendi kumaşı; elindekiler: vec3 p (bağlanma yeri), float a = |p.x|, int-gibi zn; yazdıkları: kC renk, kR pürüz, kM metal, kH kabartı (m), kG ışık.
+     code: karakterin kendi kumaşı; elindekiler: vec3 p (bağlanma yeri), float a = |p.x|, int-gibi zn; yazdıkları: kC renk, kR pürüz, kM metal, kH kabartı (m), kG ışık, kB yüzey yönüne eklenen sapma (kırık camın yüzleri).
+     o.lib: karakterin kendi GLSL işlevleri, o.L: hazır uniform takımı, o.plain: kilim ve dokuma hiç hesaplanmaz.
      Kilim ve dokuma sonda bir kez hesaplanır (derleme kısa sürsün): kU kilimin payı, kQ yeri ve metredeki hücresi, kA kD renkleri, kN üstüne koyu çizgi, kV son çarpan, kW dokumanın yeri, sıklığı ve kabartısı */
   const v3 = (a) => 'vec3(' + a.map(q => q.toFixed(5)).join(', ') + ')', AO = norm(add(PN.map(q => -q), AD, PN[0] * AD[0] + PN[1] * AD[1] + PN[2] * AD[2])), AS = cross(AD, AO), FO = norm(add(PN.map(q => -q), FD, PN[0] * FD[0] + PN[1] * FD[1] + PN[2] * FD[2])), FS = cross(FD, FO);
   const LIB = `
     varying vec3 vBp; varying float vGl; varying vec2 vRM; uniform vec3 uKo0, uKo1, uKo2, uKo3, uKo4, uKo5; uniform vec4 uKs;
-    float kR, kM, kH, kF, kI, kU, kN, kV; vec3 kG, kC, kQ, kA, kD; vec4 kW;                                  // kF: bir ekran noktasının kumaşta kapladığı yer (m), kI: bunun tersi. Türev yalnızca başta alınır: dallar gerçekten dallanır, derleme kısa sürer
+    float kR, kM, kH, kF, kI, kU, kN, kV; vec3 kG, kC, kQ, kA, kD, kB; vec4 kW;                                  // kF: bir ekran noktasının kumaşta kapladığı yer (m), kI: bunun tersi. Türev yalnızca başta alınır: dallar gerçekten dallanır, derleme kısa sürer
     /* çizgi ve kenar; s: d'nin metre başına kaç birim değiştiği (metre cinsindeyse 1) */
     float kL(float d, float w) { return clamp((w - abs(d)) * kI + 0.5, 0.0, 1.0) * min(1.0, w * 3.6 * kI); }
     float kL(float d, float w, float s) { return kL(d / s, w / s); }
@@ -175,13 +176,13 @@ const Insan = (() => {
     const mat = Gfx.std({ vertexColors: true, roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide, shadowSide: THREE.DoubleSide }, { env: true, local: !!o.local, key: 'in' + o.key + (o.two ? '2' : ''), hook(sh) {
       Object.assign(sh.uniforms, L); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGl; varying vec2 vRM; varying vec3 vBp;' + (o.two ? ' attribute vec3 aBp;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = aGlow; vRM = uv; vBp = ' + (o.two ? 'aBp' : 'position') + ';');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + LIB + (o.lib || '')).replace('#include <color_fragment>', `#include <color_fragment>
-        kF = max(length(dFdx(vBp)), length(dFdy(vBp))) + 1e-5; kI = 0.72 / kF; kR = vRM.x; kM = vRM.y; kH = kU = kN = 0.0; kV = 1.0; kG = vec3(0.0); kC = diffuseColor.rgb; kQ = vec3(0.0, 0.0, 1.0); kA = uKo2; kD = uKo3; kW = vec4(0.0, 0.0, 1.0, 0.0);
+        kF = max(length(dFdx(vBp)), length(dFdy(vBp))) + 1e-5; kI = 0.72 / kF; kR = vRM.x; kM = vRM.y; kH = kU = kN = 0.0; kV = 1.0; kG = kB = vec3(0.0); kC = diffuseColor.rgb; kQ = vec3(0.0, 0.0, 1.0); kA = uKo2; kD = uKo3; kW = vec4(0.0, 0.0, 1.0, 0.0);
         if (vGl > 99.0) { vec3 p = vBp; float a = abs(p.x), zn = floor(vGl - 99.5); kM = 0.0; ${o.code}
-          kC = mix(mix(kC, kilim(kQ.xy, kQ.z, kA, uKo1, uKo5, kD), kU), uKo1, kN) * kV; float wv = weave(kW.xy, kW.z) * step(1e-7, kW.w); kH += wv * kW.w; kC *= 1.0 + 0.055 * wv; }
+          ${o.plain ? '' : 'kC = mix(mix(kC, kilim(kQ.xy, kQ.z, kA, uKo1, uKo5, kD), kU), uKo1, kN) * kV; float wv = weave(kW.xy, kW.z) * step(1e-7, kW.w); kH += wv * kW.w; kC *= 1.0 + 0.055 * wv;'} }
         else if (vGl > 49.0) { kG = uKo5 * (vGl - 50.0) * uKs.x * (1.0 + uKs.z); } else if (vGl > 0.01) kG = kC * vGl;
         diffuseColor.rgb = kC;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(0.045, kR);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = kM;')
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec3 kx = dFdx(-vViewPosition), ky = dFdy(-vViewPosition); vec3 r1 = cross(ky, normal), r2 = cross(normal, kx); float dt = dot(kx, r1); vec3 gr = sign(dt) * (dFdx(kH) * r1 + dFdy(kH) * r2); if (vGl > 99.0) normal = normalize(abs(dt) * normal - gr); }`)
+        { vec3 kx = dFdx(-vViewPosition), ky = dFdy(-vViewPosition); vec3 r1 = cross(ky, normal), r2 = cross(normal, kx); float dt = dot(kx, r1); vec3 gr = sign(dt) * (dFdx(kH) * r1 + dFdy(kH) * r2); if (vGl > 99.0) normal = normalize(normalize(abs(dt) * normal - gr) + kB); }`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += kG;');
     } }); mat.userData.L = L; mat.userData.again = () => material(o); return mat;
   }

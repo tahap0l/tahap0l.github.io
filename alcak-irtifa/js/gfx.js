@@ -466,13 +466,13 @@ const Gfx = (() => {
       this.max = max; this.n = 0;
       /* eksenine dik olarak hep kameraya dönen, kenarları yumuşak ışık şeridi */
       const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: `
-        varying vec3 vC; varying vec2 vP;
+        varying vec3 vC; varying vec2 vP; varying float vF;
         void main() {
-          vec3 d = instanceMatrix[2].xyz, c = instanceMatrix[3].xyz + d * position.z, e = cameraPosition - c; float w = clamp(length(instanceMatrix[0].xyz) * 1.25, length(e) * 0.0011, max(0.02, length(e) * 0.0095)); vec3 s = cross(d, e); s /= max(length(s), 1e-5);
-          vC = instanceColor; vP = vec2(position.x * 2.0, position.z * 2.0); gl_Position = projectionMatrix * viewMatrix * vec4(c + s * position.x * 2.0 * w, 1.0);
+          vec3 d = instanceMatrix[2].xyz, c = instanceMatrix[3].xyz + d * position.z, e = cameraPosition - c; float w = clamp(length(instanceMatrix[0].xyz) * 1.25, length(e) * 0.0011, max(0.02, length(e) * 0.0095) + instanceMatrix[0].w); vec3 s = cross(d, e); s /= max(length(s), 1e-5);
+          vF = instanceMatrix[0].w > 0.5 ? clamp(1.4 / max(length(d), 0.1), 0.0004, 0.1) : 0.1; vC = instanceColor; vP = vec2(position.x * 2.0, position.z * 2.0); gl_Position = projectionMatrix * viewMatrix * vec4(c + s * position.x * 2.0 * w, 1.0);
         }`, fragmentShader: `
-        varying vec3 vC; varying vec2 vP;
-        void main() { float x = abs(vP.x), k = smoothstep(0.62, 0.08, x) + pow(max(0.0, 1.0 - x), 2.4) * 0.45; gl_FragColor = vec4(vC * k * smoothstep(1.0, 0.9, abs(vP.y)), 1.0);
+        varying vec3 vC; varying vec2 vP; varying float vF;
+        void main() { float x = abs(vP.x), k = smoothstep(0.62, 0.08, x) + pow(max(0.0, 1.0 - x), 2.4) * 0.45; gl_FragColor = vec4(vC * k * smoothstep(1.0, 1.0 - vF, abs(vP.y)), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });
@@ -486,7 +486,8 @@ const Gfx = (() => {
       this.mesh.renderOrder = 18;
     }
     begin() { this.n = 0; }
-    add(px, py, pz, dx, dy, dz, len, w, r, g, b) {
+    /* fat: kalın ışın; yakında inceltilmez (mermi izleri inceltilir) */
+    add(px, py, pz, dx, dy, dz, len, w, r, g, b, fat) {
       if (this.n >= this.max) return;
       const i = this.n++;
       let ax = dz, az = -dx;
@@ -495,7 +496,7 @@ const Gfx = (() => {
       ax /= l; az /= l;
       const bx = dy * az, by = dz * ax - dx * az, bz = -dy * ax;
       const m = this.mesh.instanceMatrix.array, o = i * 16;
-      m[o] = ax * w; m[o + 1] = 0; m[o + 2] = az * w; m[o + 3] = 0;
+      m[o] = ax * w; m[o + 1] = 0; m[o + 2] = az * w; m[o + 3] = fat || 0;
       m[o + 4] = bx * w; m[o + 5] = by * w; m[o + 6] = bz * w; m[o + 7] = 0;
       m[o + 8] = dx * len; m[o + 9] = dy * len; m[o + 10] = dz * len; m[o + 11] = 0;
       m[o + 12] = px; m[o + 13] = py; m[o + 14] = pz; m[o + 15] = 1;
@@ -615,7 +616,7 @@ const Gfx = (() => {
       gl_FragColor = vec4(r, r, r, 1.0);
     }`;
   const FS_FINAL = `
-    uniform sampler2D tScene, tBloom, tAO, tRay, tLum, tDirt, tDepth; uniform vec2 uTexel; uniform float uBloom, uExposure, uVignette, uSeed, uSat, uCon, uKey, uWarp, uInner, uNearO; uniform vec4 uVeil, uGrade; uniform vec3 uTint, uLift, uSha, uHig; uniform vec4 uVel, uOwn, uNF;
+    uniform sampler2D tScene, tBloom, tAO, tRay, tLum, tDirt, tDepth; uniform vec2 uTexel; uniform float uBloom, uExposure, uVignette, uSeed, uSat, uCon, uKey, uInner, uNearO; uniform vec4 uLens; uniform vec4 uVeil, uGrade; uniform vec3 uTint, uLift, uSha, uHig; uniform vec4 uVel, uOwn, uNF;
     varying vec2 vUv;
     vec3 agx(vec3 v) {
       const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
@@ -649,6 +650,10 @@ const Gfx = (() => {
     }
     void main() {
       vec2 q = vUv - 0.5, uv = vUv; float r2 = dot(q, q);
+      if (uLens.w > 0.002) {                                   // kara delik: çevresindeki görüntü ona doğru sıkışır ve burulur; gölgesi ile halkası yerinde kalır
+        vec2 a = vec2(uTexel.y / uTexel.x, 1.0), d = (vUv - uLens.xy) * a; float l = max(length(d), 1e-4), R = uLens.z, w = uLens.w * smoothstep(R, R * 1.7, l) * smoothstep(R * 9.0, R * 2.5, l); if (uInner > 0.5) w *= 1.0 - texture2D(tScene, vUv).a;
+        float g = 1.1 * w * R * R / (l * l), co = cos(g), si = sin(g); d = vec2(co * d.x - si * d.y, si * d.x + co * d.y) * (1.0 + 2.1 * w * R * R / (l * l)); uv = uLens.xy + d / a;
+      }
       vec3 c = pick(uv);
       #ifdef BLUR
         if (uVel.w > 0.0) {                                    // hız bulanıklığı: her nokta uzaklığı kadar akar; gökyüzü, uzak binalar ve öndeki makine net kalır
@@ -723,7 +728,7 @@ const Gfx = (() => {
       p.mAOB = pooled('aob', FS_AOB, tx({ tSrc: null, uTexel: T2() }));
     }
     if (q.rays > 0) { def.RAYS = 1; p.ray = rt(w >> 2, h >> 2); p.mRay = pooled('ray', FS_RAY, tx({ tSrc: null, tDepth: rtScene.depthTexture, uSunP: T2(), uN: q.rays, uK: 0 })); }
-    p.mFinal = pooled('final', FS_FINAL, tx({ tScene: null, tBloom: null, tAO: null, tRay: null, tLum: null, uTexel: new THREE.Vector2(1 / w, 1 / h), uBloom: 0.06, uExposure: 1, uVignette: 0.5, uSeed: 0, uSat: 1.2, uCon: 1.2, uKey: 0.3, tDepth: null, uNF: nf(), uVel: new THREE.Vector4(), uOwn: new THREE.Vector4(-9, -9, 1, 1), uNearO: 0.1, uTint: new THREE.Color(1, 1, 1), uLift: new THREE.Color(0, 0, 0), uWarp: 0, uInner: 0, uVeil: new THREE.Vector4(), uGrade: new THREE.Vector4(0, 0, 0, 0), uSha: new THREE.Color(1, 1, 1), uHig: new THREE.Color(1, 1, 1) }), def);
+    p.mFinal = pooled('final', FS_FINAL, tx({ tScene: null, tBloom: null, tAO: null, tRay: null, tLum: null, uTexel: new THREE.Vector2(1 / w, 1 / h), uBloom: 0.06, uExposure: 1, uVignette: 0.5, uSeed: 0, uSat: 1.2, uCon: 1.2, uKey: 0.3, tDepth: null, uNF: nf(), uVel: new THREE.Vector4(), uOwn: new THREE.Vector4(-9, -9, 1, 1), uNearO: 0.1, uTint: new THREE.Color(1, 1, 1), uLift: new THREE.Color(0, 0, 0), uLens: new THREE.Vector4(), uInner: 0, uVeil: new THREE.Vector4(), uGrade: new THREE.Vector4(0, 0, 0, 0), uSha: new THREE.Color(1, 1, 1), uHig: new THREE.Color(1, 1, 1) }), def);
     /* kabin çizilmeden önce görüntünün alfası sıfırlanır; böylece dış sahnenin köşe gölgesi kabin duvarına işlemez */
     p.mMask = pooled('mask', 'void main() { gl_FragColor = vec4(0.0); }', {}); Object.assign(p.mMask, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor });
     post = p; lumFirst = true;
@@ -1049,7 +1054,7 @@ const Gfx = (() => {
   /* ---------------- Kare ---------------- */
   /* Hız bulanıklığı kameranın kendi hızından çıkar: uzaklar net kalır, yakındaki yol ve direkler akar. Kameranın önünde duran makine maskelenir.
      EXT: makinenin yarı eni, yarı boyu, yarı uzunluğu; burun kamerasında gövdenin bittiği uzaklık (m) */
-  const EXT = [[5.9, 2.2, 8.4, 4], [1.25, 0.85, 2.4, 2.7], [2, 1.6, 4.4, 7], [2, 2.1, 3.7, 5], [2.4, 2.8, 7.6, 9], [3, 2.6, 9, 10], [3.8, 5.6, 2.8, 5], [7.5, 3, 10, 8], [5.4, 2.2, 5.4, 4], [6.4, 2.4, 7, 5], [3.2, 6.3, 2.4, 5], [0.85, 1.1, 0.85, 0.6]];
+  const EXT = [[5.9, 2.2, 8.4, 4], [1.25, 0.85, 2.4, 2.7], [2, 1.6, 4.4, 7], [2, 2.1, 3.7, 5], [2.4, 2.8, 7.6, 9], [3, 2.6, 9, 10], [3.8, 5.6, 2.8, 5], [7.5, 3, 10, 8], [5.4, 2.2, 5.4, 4], [6.4, 2.4, 7, 5], [3.2, 6.3, 2.4, 5], [0.85, 1.1, 0.85, 0.6], [0.95, 1.15, 0.95, 0.6]];
   const mv = { p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), vel: new THREE.Vector4(), own: new THREE.Vector4(-9, -9, 1, 1), near: 0.1, warm: false }, _mv = new THREE.Vector3();
   function motion(dt) {
     const c = camera.position, P = typeof Player !== 'undefined' ? Player : null; _mv.copy(c).sub(mv.p); mv.p.copy(c); mv.vel.w = 0; if (mv.warm) { mv.vel.set(0.001, 0.001, 0.01, 1); return; }
@@ -1061,7 +1066,7 @@ const Gfx = (() => {
     for (let i = 0; i < 8; i++) { const a = i & 1 ? x[2] : -x[2] - tail, b = i & 2 ? w : -w; _mv.set(P.x + sx * a - sz * b, P.y + (P.fy || 0) * a + (i & 4 ? h : -h), P.z + sz * a + sx * b).applyMatrix4(camera.matrixWorldInverse); const z = Math.max(0.6, -_mv.z), u = _mv.x * e[0] / z, v = _mv.y * e[5] / z; if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v; }
     mv.own.set((x0 + x1) * 0.25 + 0.5, (y0 + y1) * 0.25 + 0.5, 4 / Math.max(0.02, x1 - x0), 4 / Math.max(0.02, y1 - y0));
   }
-  const fx = { blur: 0, exposure: 1, tint: null, dof: 0, focus: 20, fine: false, veil: 0, veilC: new THREE.Color(1, 1, 1) };
+  const fx = { blur: 0, exposure: 1, dim: 1, lens: null, tint: null, dof: 0, focus: 20, fine: false, veil: 0, veilC: new THREE.Color(1, 1, 1) };
   /* Dikiz aynaları: arkaya bakan küçük bir görüntü, birkaç karede bir çizilir. Aynalar görüntünün farklı parçalarını gösterir */
   let mirCam = null, mirRT = null, mirN = 0; const mir = { on: false, x: 0, y: 0, z: 0, q: new THREE.Quaternion(), hide: [], mats: [] };
   function mirrorMat() { const m = new THREE.MeshBasicMaterial({ color: 0xb9c0c4, fog: false, toneMapped: false });
@@ -1151,9 +1156,10 @@ const Gfx = (() => {
     { const t = lumA; lumA = lumB; lumB = t; }
     const u = P.mFinal.uniforms;
     u.tScene.value = scn; u.tBloom.value = src.texture; u.tAO.value = P.aoA ? P.aoA.texture : null; u.tRay.value = P.ray ? P.ray.texture : null; u.tLum.value = lumA.texture;
-    u.uBloom.value = (preset.bloom || 0.5) * 0.42 / n; u.uExposure.value = exposureK(); u.uKey.value = preset.key || 0.32; u.uSeed.value = (wall * 60) % 97;
+    u.uBloom.value = (preset.bloom || 0.5) * 0.42 / n; u.uExposure.value = exposureK() * fx.dim; u.uKey.value = preset.key || 0.32; u.uSeed.value = (wall * 60) % 97;
     u.uSat.value = preset.sat || 1.22; u.uCon.value = preset.con || 1.2; if (preset.tint) u.uTint.value.setRGB(preset.tint[0], preset.tint[1], preset.tint[2]); else u.uTint.value.setRGB(1, 1, 1);
     { const g = preset.grade || GRADE; u.uGrade.value.set(g[0], g[1] * (q.fxaa ? 1.5 : 1), 0, 0); const a = preset.sha || SHA, b = preset.hig || HIG; u.uSha.value.setRGB(a[0], a[1], a[2]); u.uHig.value.setRGB(b[0], b[1], b[2]); }
+    { const L = fx.lens, v = u.uLens.value; v.w = 0; if (L && L.k > 0.01) { _mv.set(L.x, L.y, L.z).applyMatrix4(camera.matrixWorldInverse); const e = camera.projectionMatrix.elements, z = -_mv.z; if (z > 0.8) v.set(_mv.x * e[0] / z * 0.5 + 0.5, _mv.y * e[5] / z * 0.5 + 0.5, L.R * e[5] / z * 0.5, L.k); } }
     if (fx.tint) { u.uTint.value.r *= fx.tint[0]; u.uTint.value.g *= fx.tint[1]; u.uTint.value.b *= fx.tint[2]; }
     u.uVeil.value.set(fx.veilC.r, fx.veilC.g, fx.veilC.b, fx.veil); u.uInner.value = inner && inner.on ? 1 : 0; if (q.blur && rt.depthTexture) { motion(rawDt); u.tDepth.value = rt.depthTexture; u.uNF.value.set(nf, ff, 0, 0); u.uVel.value.copy(mv.vel); u.uOwn.value.copy(mv.own); u.uNearO.value = mv.near; }
     pass(P.mFinal, null);
