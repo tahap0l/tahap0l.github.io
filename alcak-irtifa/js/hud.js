@@ -223,10 +223,10 @@ const Hud = (() => {
   const CAMS = ['DIŞ KAMERA', 'İÇ KAMERA', 'BURUN KAMERASI'];
   function formChange() { formT = 4; domT = 0; const f = Player.F || Forms.LIST[0], k = el.formBar.children; for (let i = 0; i < k.length; i++) { k[i].classList.toggle('sel', i === Player.form); k[i].classList.toggle('no', i > 0 && !Forms.impl[i]); } const n = (Player.form && Forms.impl[Player.form].names) || ['TOP', 'ROKET', 'FÜZE', 'BOMBA'], kb = (Player.form && Forms.impl[Player.form].fuelName) || 'Art yakıcı'; set('slotGunT', n[0]); set('slotRocketT', n[1]); set('slotMissileT', n[2]); set('slotBombT', n[3]); set('hudFuelT', kb); touchNames(f, n, kb); }
   /* dokunmatik düğmeler kullanılan makinenin silah ve kumanda adlarını taşır */
-  const UPN = { car: 'EL FRENİ', sub: 'DAL / ÇIK', mech: 'ZIPLA', archer: 'ZIPLA' };
+  const UPN = { car: 'EL FRENİ', sub: 'DAL / ÇIK', mech: 'ZIPLA', archer: 'ZIPLA', agoren: 'SALLAN' };
   function touchNames(f, n, kb) {
     document.body.dataset.m = f.id; const t = (id, s) => { set(id, s); cls(id, 'long', s.length > 6); };
-    t('tRocket', n[1] || ''); t('tMissile', n[2] || ''); t('tBomb', n[3] || ''); t('tUp', UPN[f.id] || 'YÜKSEL'); t('tDown', f.id === 'jet' ? 'FREN' : 'ALÇAL'); t('tBoost', f.id === 'jet' ? 'HIZ' : ((Forms.impl[Player.form] || 0).boostName || kb).toLocaleUpperCase('tr'));
+    t('tRocket', n[1] || ''); t('tMissile', n[2] || ''); t('tBomb', n[3] || ''); t('tUp', UPN[f.id] || 'YÜKSEL'); t('tDown', f.id === 'jet' ? 'FREN' : f.id === 'agoren' ? 'DALIŞ' : 'ALÇAL'); t('tBoost', f.id === 'jet' ? 'HIZ' : ((Forms.impl[Player.form] || 0).boostName || kb).toLocaleUpperCase('tr'));
   }
   function touchState() {
     const g = (id, s) => { show(id, !last[s + '.gone']); cls(id, 'off', !!last[s + '.off'] || !!last[s + '.empty']); };
@@ -356,7 +356,7 @@ const Hud = (() => {
 
     if (hintT > 0) {
       hintT -= 0.08;
-      set('hudHint', P.form ? (Forms.impl[P.form].hint || '') : Input.pad ? 'A ateş · Haç tuşu makine değiştirir · Y kamera · Menü duraklat' : Input.mouse ? '1-0 ve - makine değiştir · C kamera · Uçak imleci izler · Sol tık ateş · Sağ tık füze · Shift art yakıcı · G üsse dön · P duraklat' : 'W/S burun · A/D dönüş · Boşluk ateş · Shift art yakıcı · G üsse dön · P duraklat');
+      set('hudHint', P.form ? (Forms.impl[P.form].hint || '') : Input.pad ? 'A ateş · Haç tuşu makine değiştirir · Y kamera · Menü duraklat' : Input.mouse ? '1-0, - ve ' + Forms.keyOf(11) + ' makine değiştir · C kamera · Uçak imleci izler · Sol tık ateş · Sağ tık füze · Shift art yakıcı · G üsse dön · P duraklat' : 'W/S burun · A/D dönüş · Boşluk ateş · Shift art yakıcı · G üsse dön · P duraklat');
       show('hudHint', true);
     } else show('hudHint', false);
     layT -= 0.08;
@@ -654,7 +654,7 @@ const Hud = (() => {
     dial(sp, unit, k, tag, red) {
       if (Hud3D.on && !Input.touch) { Hud3D.dial(sp, unit, k, tag, red); return; }
       /* dokunmatikte kadran, soldaki küçük düğmelerin altına; dik ekranda sağ alttaki düğmelerin üstüne geçer */
-      const touch = Input.touch, tall = touch && W < 700 && H > W, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 + Ekran.safe.l : W - 26 - n * w * s - (touch ? Ekran.safe.r : 0), y = touch ? (tall ? H - (Player.form === 1 && !Input.safety ? 335 : 206) - Ekran.safe.b : 148 + 66 * s + Ekran.safe.t) : H - 126;
+      const touch = Input.touch, tall = touch && W < 700 && H > W, n = 26, w = 7, s = touch ? (H < 380 ? 0.68 : 0.8) : 1, x0 = touch && !tall ? 26 + Ekran.safe.l : W - 26 - n * w * s - (touch ? Ekran.safe.r : 0), y = touch ? (tall ? H - (Player.form === 1 && !Input.safety ? 335 : [262, 206, 206, 206, 206, 232, 232, 262, 262, 262, 232, 262][Player.form] || 262) - Ekran.safe.b : 148 + 66 * s + Ekran.safe.t) : H - 126;
       HK.rect(x0 - (touch && !tall ? 2 : 10), y - 66 * s, n * w * s + (touch ? 26 : 20), 78 * s + 8, 'rgba(8,10,12,.5)');
       for (let i = 0; i < n; i++) { const u = i / n, on = u < k, h = (5 + 9 * u) * s; ctx.fillStyle = on ? (u > (red || 0.86) ? COL.red : u > 0.68 ? COL.yellow : COL.line) : 'rgba(244,241,232,.2)'; ctx.fillRect(x0 + i * w * s, y + 9 - h, (w - 2) * s, h); }
       txt(String(sp), x0 + n * w * s * 0.42, y - 32 * s, COL.line, s < 1 ? F_SPD2 : F_SPD); txt(unit, x0 + n * w * s * 0.42, y - 9 * s, COL.sky, F_TXT); if (tag !== undefined) txt(tag, x0 + n * w * s * 0.86, y - 30 * s, COL.yellow, F_SPD2);

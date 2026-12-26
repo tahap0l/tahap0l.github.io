@@ -468,7 +468,7 @@ const Mats = (() => {
   }
   /* Yapraklı ağaç: alfa kesmeli kartlar; rüzgârda salınır, arkadan ışık geçirir */
   function leafMat() {
-    return Gfx.std({ map: leafT, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, roughness: 0.75, metalness: 0 }, { key: 'leaf', hook(sh) {
+    return Gfx.std({ map: leafT, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, roughness: 0.75, metalness: 0 }, { see: true, key: 'leaf', hook(sh) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTimeG;').replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
         { float ph = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.17, k = max(position.y - 2.0, 0.0) * 0.012; transformed.x += sin(uTimeG * 1.7 + ph + position.y * 0.6) * k; transformed.z += cos(uTimeG * 1.3 + ph * 1.3 + position.x) * k; }

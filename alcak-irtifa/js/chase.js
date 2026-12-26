@@ -9,7 +9,7 @@ const Chase = (() => {
   const L = [], rnd = (a, b) => a + Math.random() * (b - a), at = (k) => -HALF + k * PITCH, line = (u) => clamp(Math.round((u + HALF) / PITCH), 0, N), wrap = (a) => Forms.wrap(a);
   const inCity = (x, z, m) => Math.abs(x) < HALF + (m || 12) && Math.abs(z) < HALF + (m || 12);
   const all = () => { L.length = 0; for (const e of World.ents) if (e.alive && e.K.chase && e.c) L.push(e); return L; };
-  const HEAVY = { 2: 1, 3: 1, 6: 1, 10: 1 }, cops = () => World.calm;
+  const HEAVY = { 2: 1, 3: 1, 6: 1, 10: 1 }, cops = () => World.calm, foot = (P) => P.form === 11 && P.y < 3.5;      // foot: yerdeki kahraman; arabalar önünde durur
 
   /* ---------------- alarm ---------------- */
   /* Arabayla çıkarılan olay: k kadar kızışır, 1'e varınca takip başlar */
@@ -104,7 +104,7 @@ const Chase = (() => {
     if (c.rev > 0) { c.rev -= dt; c.vt = -8; c.st = -0.5 * c.side; return; }
     if (c.mode === 'leave') { if (!c.goal || Math.hypot(c.goal.x - e.x, c.goal.z - e.z) < 20) c.goal = far(e, 300); nav(e, c, c.goal.x, c.goal.z, 20, false, dt); return; }
     if (hot) {
-      const sp = Math.hypot(P.vx, P.vz), age = S.lost, X = S.lx + S.lvx * Math.min(age, 1.6), Z = S.lz + S.lvz * Math.min(age, 1.6), d = Math.hypot(X - e.x, Z - e.z), clear = d < 170 && open(e, X, Z, d); c.goal = null; if (clear && HEAVY[P.form] && d < 30) { c.st = 0; c.vt = d < 17 ? -9 : 0; return; } if (clear && cops() && P.form === 1 && d < 40 && (sp < 6 || (sp < 17 && Car.S.thr < 0.15))) { const q = d - 6.4 - (c.role % 3) * 0.5, w = sp < 2 ? 0 : sp * 0.85; if (q <= 0) { c.st = 0; c.vt = Math.max(0, w - 2); return; } nav(e, c, X, Z, clamp(q * 0.95 + w, 1.5, 20), true, dt); return; }
+      const sp = Math.hypot(P.vx, P.vz), age = S.lost, X = S.lx + S.lvx * Math.min(age, 1.6), Z = S.lz + S.lvz * Math.min(age, 1.6), d = Math.hypot(X - e.x, Z - e.z), clear = d < 170 && open(e, X, Z, d); c.goal = null; if (clear && HEAVY[P.form] && d < 30) { c.st = 0; c.vt = d < 17 ? -9 : 0; return; } if (clear && cops() && d < 40 && ((P.form === 1 && (sp < 6 || (sp < 17 && Car.S.thr < 0.15))) || (foot(P) && sp < 6))) { const q = d - 6.4 - (c.role % 3) * 0.5, w = sp < 2 ? 0 : sp * 0.85; if (q <= 0) { c.st = 0; c.vt = Math.max(0, w - 2); return; } nav(e, c, X, Z, clamp(q * 0.95 + w, 1.5, 20), true, dt); return; }
       if (clear) {
         const pf = sp > 5, ux = pf ? P.vx / sp : P.fx, uz = pf ? P.vz / sp : P.fz, tl = clamp(d / (v + 12), 0, 1.0), rx = -uz, rz = ux; let tx = X + S.lvx * tl, tz = Z + S.lvz * tl, vt = sp + clamp((d - 3) * 0.5, 2.5, 18); const f = (e.x - P.x) * ux + (e.z - P.z) * uz;
         if (c.role === 1 || c.role === 2) { const s = c.role === 1 ? 1 : -1; c.ram = Math.abs(f - 1) < 3.5 && d < 7 ? (c.ram || 0) + dt : 0; if (sp > 9 && c.ram < 0.5) { tx += rx * s * 3.1 + ux * 3; tz += rz * s * 3.1 + uz * 3; vt = sp + clamp((2 - f) * 0.8, -5, 15); } }
@@ -191,7 +191,7 @@ const Chase = (() => {
     const o = L.filter(e => e.c.mode !== 'leave' && !e.c.ai).sort((a, b) => a.c.d - b.c.d); for (let i = 0; i < o.length; i++) if (o[i].c.role !== i && (S.ro = (S.ro || 0) - dt) <= 0) { o[i].c.role = i; S.ro = 0.4; }
     S.gap -= dt; S.blk -= dt; if (S.gap <= 0 && n < Math.min(Gfx.small ? 4 : MAX, CROWD[S.lv]) && P.y < 60 && inCity(P.x, P.z, 160)) { if (S.lv > 3 && S.blk <= 0 && S.seen && n < MAX - 1 && block()) S.blk = 26; else call(n > 1 && Math.random() < 0.6); S.gap = 1.3; }
     /* kıstırma */
-    const big = HEAVY[P.form] && cops() && P.speed < 2.5 && ring > 2, slow = (P.form === 1 && P.speed < 4.5 && box > 0) || big; S.bust = clamp(S.bust + (slow ? dt * (big ? 0.12 : [0, 0.2, 0.31, 0.4][Math.min(3, box)]) : -dt * 0.8), 0, 1); if (S.bust >= 1) { S.bust = 0; if (S.cb) S.cb('bust', 0); else if (cops()) { Polis.caught(); return; } else { Gfx.flash(P.x, P.y + 1, P.z, 90, 0.5, 0xff5030); P.damage(26, P.x, P.y, P.z); P.shake(1); Sfx.thud(1); Hud.banner('KISTIRILDIN', 'Durma, aralarından sıyrıl', 'warn'); } }
+    const big = HEAVY[P.form] && cops() && P.speed < 2.5 && ring > 2, slow = (P.form === 1 && P.speed < 4.5 && box > 0) || (foot(P) && cops() && P.speed < 2.5 && box > 0) || big; S.bust = clamp(S.bust + (slow ? dt * (big ? 0.12 : [0, 0.2, 0.31, 0.4][Math.min(3, box)]) : -dt * 0.8), 0, 1); if (S.bust >= 1) { S.bust = 0; if (S.cb) S.cb('bust', 0); else if (cops()) { Polis.caught(); return; } else { Gfx.flash(P.x, P.y + 1, P.z, 90, 0.5, 0xff5030); P.damage(26, P.x, P.y, P.z); P.shake(1); Sfx.thud(1); Hud.banner('KISTIRILDIN', 'Durma, aralarından sıyrıl', 'warn'); } }
   }
   function sound(dt, e, d) {
     if (Race.R.on) return; if (!e || d > 95) { if (S.snd) { S.snd = false; Sfx.rival(0); } } else { S.snd = true; const m = Gfx.camera.matrixWorldInverse, v = Math.abs(e.c.vf || 0), x = m.elements[0] * e.x + m.elements[4] * e.y + m.elements[8] * e.z + m.elements[12]; Sfx.rival(Math.pow(1 - d / 95, 2), clamp(0.3 + (v / 14 % 1) * 0.6 + Math.min(6, 1 + Math.floor(v / 14)) * 0.02, 0.25, 1), clamp(x / Math.max(8, d), -1, 1), 'car'); }

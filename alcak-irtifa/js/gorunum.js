@@ -120,8 +120,8 @@ const Look = (() => {
 
   /* ---------------- seçim ---------------- */
   /* Araba: gövde, boya, vurgu, kaplama, yüzey, kanat, jant, jant rengi, neon, cam, alev, yükseklik. Ötekiler: desen ve renk */
-  const KEYS = ['m', 'p', 'a', 'w', 'f', 's', 'r', 'c', 'n', 'g', 'x', 'h'], SIZE = [BODY.length, PAINT.length, ACC.length, WRAP.length, FIN.length, WING.length, RIM.length, RCOL.length, NEON.length, GLASS.length, FLAME.length, RIDE.length], BASE = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1], POLICE = [0, 3, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1], FORMS = 11;
-  const size2 = (i) => (i === 10 ? [NEO.length, 1] : [PAT.length, TONE.length]);
+  const KEYS = ['m', 'p', 'a', 'w', 'f', 's', 'r', 'c', 'n', 'g', 'x', 'h'], SIZE = [BODY.length, PAINT.length, ACC.length, WRAP.length, FIN.length, WING.length, RIM.length, RCOL.length, NEON.length, GLASS.length, FLAME.length, RIDE.length], BASE = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1], POLICE = [0, 3, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1], FORMS = 12;
+  const size2 = (i) => (i === 10 ? [NEO.length, 1] : i === 11 ? [Agoren.SUITS.length, 1] : [PAT.length, TONE.length]);
   function clean(o, paint) {
     const ok = (v, n, d) => (Number.isInteger(v) && v >= 0 && v < n ? v : d), c = o && Array.isArray(o.car) ? o.car : [], s = o && Array.isArray(o.skin) ? o.skin : [];
     const r = { car: BASE.map((d, i) => ok(c[i], SIZE[i], i === 1 ? ok(paint, 8, 0) : d)), skin: [] }; for (let i = 0; i < FORMS; i++) { const q = Array.isArray(s[i]) ? s[i] : [], z = size2(i); r.skin.push([ok(q[0], z[0], 0), ok(q[1], z[1], 0)]); } return r;
@@ -160,6 +160,7 @@ const Look = (() => {
   /* Desenli makine: L malzemenin değerleri; b ilk halinin yedeği */
   function skin(mat, q, i) {
     const L = mat.userData.L; if (i === 10) { NEO[q[0]].slice(1).forEach((c, k) => L.uNe.value[k].set(c[0], c[1], c[2])); const w = neon(q[0]); L.glA.value.set(...w[0]); L.glB.value.set(...w[1]); return null; }
+    if (i === 11) { Agoren.cols(q[0]).forEach((c, k) => L['uKo' + k].value.fromArray(c)); return null; }
     if (!L.uPat) return null; const b = L.own || (L.own = { p: L.uPaint.value.clone(), a: L.uCamA.value.clone(), b: L.uCamB.value.clone(), d: L.uDirt ? L.uDirt.value.x : 0 }), t = PAT[q[0]], n = q[1];
     const c = [b.p.getHex(), b.a.getHex(), b.b.getHex()]; if (q[0]) { c[0] = t[1]; c[1] = t[2]; c[2] = t[3]; }
     L.uPaint.value.set(c[0]); L.uCamA.value.set(c[1]); L.uCamB.value.set(c[2]); if (!q[0]) { L.uPaint.value.copy(b.p); L.uCamA.value.copy(b.a); L.uCamB.value.copy(b.b); }
@@ -185,6 +186,7 @@ const Look = (() => {
   function swatch(i, k, w, h) {
     const c = makeCanvas(w, h), g = c.getContext('2d'); if (i === 1) { const v = mine().car, name = BODY[v[0]][0], B = Govde.hull(name).B; g.fillStyle = hex(PAINT[v[1]]); g.fillRect(0, 0, w, h); if (k) { const t = Wrap.sheet(B, (K) => WRAP[k][1](K, hex(ACC[v[2]]), B), 256), q = 256 / 4, sw = 256 * 0.62; g.drawImage(t, 34, 0, sw, q, 0, 0, w, h); } return c; }
     if (i === 10) { const n = NEO[k], css = (a) => { _a.setRGB(clamp(a[0], 0, 1), clamp(a[1], 0, 1), clamp(a[2], 0, 1)); return '#' + _a.getHexString(); }, q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, css(n[1])); q.addColorStop(0.5, css(n[2])); q.addColorStop(1, css(n[3])); g.fillStyle = q; g.fillRect(0, 0, w, h); for (let j = 0; j < 3; j++) { g.fillStyle = css(n[4 + j]); g.fillRect(0, h * (0.3 + j * 0.2), w, 3); } return c; }
+    if (i === 11) return Agoren.badge(k, w, h);
     const t = PAT[k]; if (!k) { const L = (i ? (Forms.impl[i].mats ? Forms.impl[i].mats()[0] : null) : Player.jetMesh && Player.jetMesh.userData.bodyMat), o = L && L.userData.L && L.userData.L.own; g.fillStyle = o ? '#' + o.p.getHexString() : '#74818f'; g.fillRect(0, 0, w, h); if (o) { g.fillStyle = '#' + o.a.getHexString(); g.fillRect(0, h * 0.55, w * 0.6, h * 0.45); g.fillStyle = '#' + o.b.getHexString(); g.fillRect(w * 0.55, 0, w * 0.45, h * 0.5); } return c; }
     const src = sheetOf(k).userData.cv.getContext('2d').getImageData(0, 0, w, h), P = [t[1], t[2], t[3], t[4]].map(n => [n >> 16 & 255, n >> 8 & 255, n & 255]), d = src.data; for (let j = 0; j < d.length; j += 4) { const a = d[j] / 255, b = d[j + 1] / 255, e = Math.min(1, d[j + 2] / 255 * (t[5] ? 1 : 0)); for (let z = 0; z < 3; z++) { let v = P[0][z] * (1 - a) + P[1][z] * a; v = v * (1 - b) + P[2][z] * b; d[j + z] = v * (1 - e) + P[3][z] * e; } } g.putImageData(src, 0, 0); return c;
   }

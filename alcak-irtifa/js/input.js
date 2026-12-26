@@ -12,6 +12,7 @@ const Input = (() => {
   };
   for (let i = 1; i <= 10; i++) ACT['f' + i] = ['Digit' + i % 10, 'Numpad' + i % 10];
   ACT.f11 = ['Minus', 'Equal'];                                             // 0'ın sağındaki iki tuş (Türkçe klavyede * ve -)
+  ACT.f12 = ['BracketLeft'];                                                // P'nin sağındaki tuş (Türkçe klavyede Ğ)
   const STEER = { pd: 1, pu: 1, rl: 1, rr: 1, yl: 1, yr: 1, boost: 1, brake: 1, fire: 1, hand: 1 };      // sürüşü klavyeye geçiren eylemler
   const BY = Object.create(null);
   for (const a in ACT) for (const c of ACT[a]) (BY[c] || (BY[c] = [])).push(a);

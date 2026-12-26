@@ -14,7 +14,7 @@ const Tune = (() => {
   /* Kameranın durduğu yer: arkadan ölçülen açı, yükseklik açısı, yakınlık, boyunca kayma (m) */
   const VIEW = { m: [2.45, 0.2, 1, 0], p: [2.4, 0.3, 0.92, 0], w: [1.9, 0.2, 0.92, 0], r: [1.95, 0.05, 0.62, 1.0], s: [0.62, 0.26, 0.78, -0.9], n: [0.66, 0.13, 0.95, 0], g: [2.62, 0.4, 0.74, 0.2], z: [2.45, 0.2, 1, 0] };
   /* Makinelerin en geniş boyu; en az yüksekliği (gerçeği açılışta ölçülür), gövde ortasının konumdan yüksekliği */
-  const SIZE = [[16, 5, 0.6], [4.9, 1.6, 0.12], [9.5, 3, 1.2], [8.5, 4, 1.5], [17, 6, 1.2], [19, 6, 0.6], [8, 12, 3], [22, 8, 0], [13, 4, 0], [14, 4.4, 0.2], [10, 14.5, 1.6]];
+  const SIZE = [[16, 5, 0.6], [4.9, 1.6, 0.12], [9.5, 3, 1.2], [8.5, 4, 1.5], [17, 6, 1.2], [19, 6, 0.6], [8, 12, 3], [22, 8, 0], [13, 4, 0], [14, 4.4, 0.2], [10, 14.5, 1.6], [1.9, 2.1, 0]];
   const T = { base: 0, off: 0, el: 0.2, k: 1, at: 0, go: true, to: VIEW.m, w: 5, h: 2, dy: 0, cx: 0, cy: 0, fw: 1, fh: 1 };
 
   const cur = () => (Game.state === 'menu' ? Garage.cur() : Player.form), able = () => !(Polis.badge() && cur() === 1);
@@ -55,7 +55,7 @@ const Tune = (() => {
   const put = (e, src) => { const g = e.getContext('2d'); g.clearRect(0, 0, e.width, e.height); g.drawImage(src, 0, 0, e.width, e.height); };
 
   function body() {
-    S.jobs.length = 0; const i = S.i, o = Look.mine(); if (i !== 1) { const q = o.skin[i], art = (e, k) => put(e, Look.swatch(i, k, 168, 68)); return i === 10 ? cards('Işık ve zırh rengi', 'q', Look.NEO, q[0], art) : cards('Desen', 'q', Look.PAT, q[0], art) + dots('Renk', 't', Look.TONE, q[1]); }
+    S.jobs.length = 0; const i = S.i, o = Look.mine(); if (i !== 1) { const q = o.skin[i], art = (e, k) => put(e, Look.swatch(i, k, 168, 68)); return i === 11 ? cards('Kostüm', 'q', Agoren.SUITS, q[0], art) + '<p class="tn-n">İplerin, iğnelerin ve ağın ışığı da kostümün rengini alır.</p>' : i === 10 ? cards('Işık ve zırh rengi', 'q', Look.NEO, q[0], art) : cards('Desen', 'q', Look.PAT, q[0], art) + dots('Renk', 't', Look.TONE, q[1]); }
     const v = o.car, w = (k, n) => { const c = v.slice(); c[Look.KEYS.indexOf(k)] = n; return c; }, art = (k) => (e, n) => car(e, w(k, n));
     if (S.tab === 'm') return cards('Gövde', 'm', Look.BODY, v[0], art('m'), true) + '<p class="tn-n">Gövdenin huyu yalnız serbest dolaşmada fark eder. Yarışlarda ve çevrimiçinde bütün gövdeler eşittir.</p>';
     if (S.tab === 'p') return dots('Renk', 'p', Look.PAINT, v[1]) + pills('Yüzey', 'f', Look.FIN, v[4]) + (v[4] === 4 ? dots('Sedefin ikinci rengi', 'a', Look.ACC, v[2]) : '');
@@ -89,7 +89,7 @@ const Tune = (() => {
 
   const any = (n) => Math.floor(Math.random() * n), some = (p, n) => (Math.random() < p ? 1 + any(n - 1) : 0);
   function random() {
-    Sfx.init(); Sfx.buy(); S.dirty = true; S.demo = 1.2; const o = Look.mine(); if (S.i !== 1) { o.skin[S.i] = S.i === 10 ? [any(Look.NEO.length), 0] : [some(0.85, Look.PAT.length), some(0.4, Look.TONE.length)]; Look.set(S.i, 0, o.skin[S.i][0]); render(true); return; }
+    Sfx.init(); Sfx.buy(); S.dirty = true; S.demo = 1.2; const o = Look.mine(); if (S.i !== 1) { o.skin[S.i] = S.i === 11 ? [any(Agoren.SUITS.length), 0] : S.i === 10 ? [any(Look.NEO.length), 0] : [some(0.85, Look.PAT.length), some(0.4, Look.TONE.length)]; Look.set(S.i, 0, o.skin[S.i][0]); render(true); return; }
     const Z = Look.SIZE; o.car = [any(Z[0]), any(Z[1]), any(Z[2]), some(0.72, Z[3] - 1), any(Z[4]), any(Z[5]), any(Z[6]), any(Z[7]), some(0.7, Z[8]), any(Z[9]), any(Z[10]), any(Z[11])]; Look.set(1, 'm', o.car[0]); render(true);
   }
   function factory() { Sfx.init(); Sfx.ui(); S.dirty = true; const o = Look.mine(); if (S.i === 1) { o.car = Look.BASE.slice(); Look.set(1, 'm', 0); } else { o.skin[S.i] = [0, 0]; Look.set(S.i, 0, 0); } render(true); }

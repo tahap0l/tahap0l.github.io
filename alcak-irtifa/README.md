@@ -12,6 +12,24 @@ Bir savaş uçağıyla havalanıyorsun ve istediğin an, havada bile, tek tuşla
 
 Şehir, deniz, dağ, araçlar, dokular ve sesler görsel ya da model dosyası kullanılmadan kodla üretildi.
 
+## Ağören
+
+Işıktan ip ören, kilim motifli kostümüyle şehirde binadan binaya sallanan kahraman. Oyunda **Ğ** tuşuyla (İngilizce klavyede **[**), hangarda kartına basarak seçilir.
+
+![Kulelerin arasında ışık ipiyle sallanan Ağören](gorseller/agoren.jpg)
+
+- **Boşluk:** yerde zıpla; havada basılı tutunca önündeki binaya ip atıp sallanırsın, bırakınca fırlarsın.
+- **Shift:** yerde koş; havada nişan aldığın binaya çekil.
+- **Duvar:** üstüne koşunca tırmanır, durunca asılı kalır. Çatının kenarında bekleyince korkuluğa tüner.
+- **X:** dalış; yere dizinin üstüne iner.
+- **Sol tık:** ışık iğneleri. **R:** mekik; hedeften hedefe seker, aralarına ip gerer.
+- **Sağ tık:** ağ; uçanı düşürür, yerdekini olduğu yere bağlar, çevrimiçi düelloda rakibin silahlarını kısa süre kilitler.
+- **B:** sapan; yakındaki aracı iplerle başının üstünde döndürür, bırakınca nişana fırlatır.
+
+| | |
+|---|---|
+| ![Çatı kenarına tünemiş Ağören](gorseller/agoren2.jpg) | ![Kilim yıldızlı ağ, gece caddede](gorseller/agoren3.jpg) |
+
 ## Okçu Meka
 
 Mor-mavi zırhında ışık çizgileri akan, 16 metrelik okçu robot. Sırtında dönen bir ışık halkası, havadayken açılan ışıktan kanatları var. Oyunda **-** tuşuyla, hangarda kartına basarak seçilir.
@@ -39,7 +57,7 @@ Hangarda **MODİFİYE** düğmesiyle, oyun sırasında **U** tuşuyla açılır 
 - **Parçalar:** altı jant, sekiz jant rengi, dört kanat, cam filmi, yükseklik, dokuz neon rengi, altı egzoz alevi.
 - **Hazır:** on iki hazır tasarım ve rastgele düğmesi.
 
-Öteki makineler de giydirilir: jetten ejdere hepsine on üç desen ve dokuz renk, Okçu Meka'ya altı ışık rengi. Çevrimiçi odada herkes senin tasarımını görür.
+Öteki makineler de giydirilir: jetten ejdere hepsine on üç desen ve dokuz renk, Okçu Meka'ya altı ışık rengi, Ağören'e sekiz kostüm. Çevrimiçi odada herkes senin tasarımını görür.
 
 | | |
 |---|---|
@@ -78,7 +96,7 @@ Menüde **Çevrimiçi Oyna** düğmesine bas ve yolunu seç:
 - **Oda kur:** altı harfli bir kod ve paylaşılacak bir bağlantı alırsın. Yalnızca bunları verdiğin kişiler girer.
 - **Kodla katıl:** arkadaşının kodunu yazarsın ya da gönderdiği bağlantıyı açarsın.
 
-Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on bir makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
+Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on iki makinenin hepsi açıktır ve oyun sürerken değiştirilir. İlk 15 vuruşa ulaşan turu kazanır. Birinin yıktığı bina herkes için yıkılır, sonradan gelen de şehri o hâliyle bulur. Odada tek başınayken şehrin düşmanlarıyla oynarsın. Odanın sahibi çıkarsa oda bir başkasına geçer ve oyun sürer. Savaşmak istemiyorsanız odayı **Serbest dolaşma** olarak kurun: kimse kimseye hasar vermez.
 
 | | |
 |---|---|
@@ -90,7 +108,7 @@ Bir odada sekiz kişi oynar. Yükseltmeler herkeste eşittir; on bir makinenin h
 
 Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağlanamazsan başka bir ağ dene.
 
-## On bir makine
+## On iki makine
 
 | Tuş | Makine | Ne yapar |
 |---|---|---|
@@ -105,6 +123,7 @@ Bazı mobil ağlar ve iş yeri ağları doğrudan bağlantıya izin vermez. Bağ
 | 9 | UFO | Çekim ışınıyla araçları yutar, ışınlanır |
 | 0 | Helikopter | Olduğu yerde asılı kalır; döner top, roket ve araba kaldıran mıknatıslı vinç |
 | - | Okçu Meka | Enerji yayı, avcı oklar, ok yağmuru, şimşek adımı, ışık pateni ve kanatlar |
+| Ğ | Ağören | Işık ipiyle sallanma, duvara tırmanma, dalış; iğne, mekik, ağ ve sapan |
 
 ## Etkinlikler
 
@@ -175,10 +194,10 @@ Bulutlar resim değil, içinden uçulan üç boyutlu kütleler. İçine girince 
 | W A S D | Kara ve deniz araçlarında sürüş |
 | Sol tık, sağ tık, R, B | Top, füze, roket, özel silah |
 | Shift | Art yakıcı, nitro, turbo |
-| Boşluk | Arabada el freni, robotlarda zıplama, denizaltıda dalış |
+| Boşluk | Arabada el freni, robotlarda zıplama, Ağören'de sallanma, denizaltıda dalış |
 | X | Arabada drift modu; uçanlarda alçalma, jette hava freni |
 | C | İç kamera, nişangâh |
-| 1 … 0 ve - | Makine değiştir (- : 0'ın sağındaki tuş) |
+| 1 … 0, - ve Ğ | Makine değiştir (- : 0'ın sağındaki tuş, Ğ: P'nin sağındaki tuş) |
 | G | Üsse otomatik iniş; yarışta yola dön |
 | T, N | Saati ve havayı değiştir: şafak, gündüz, gün batımı, gece; açık, yağmur, fırtına, sis |
 | Tab | Canlı 3D harita: döndür, yaklaş, bir yere tıkla, makinenle oraya ışınlan |

@@ -65,6 +65,8 @@ const Sfx = (() => {
     boat: { f0: 30, f1: 104, lp0: 200, lp1: 1150, g: 0.19, n0: 0.02, n1: 0.13, nf: 700, dist: 1 }, sub: { f0: 26, f1: 44, lp0: 120, lp1: 260, g: 0.17, n0: 0.02, n1: 0.04, nf: 240, dist: 0 }, mech: { f0: 32, f1: 52, lp0: 150, lp1: 520, g: 0.17, n0: 0.012, n1: 0.03, nf: 380, dist: 1 },
     dragon: { f0: 38, f1: 86, lp0: 180, lp1: 1000, g: 0.12, n0: 0.03, n1: 0.12, nf: 620, dist: 1 }, ufo: { f0: 92, f1: 210, lp0: 700, lp1: 1900, g: 0.07, n0: 0.0, n1: 0.012, nf: 2600, dist: 0 },
     archer: { f0: 66, f1: 176, lp0: 300, lp1: 1750, g: 0.075, n0: 0.004, n1: 0.03, nf: 2100, dist: 0 },
+    /* insan kahraman: motor yok, yalnızca rüzgâr */
+    hero: { f0: 30, f1: 30, lp0: 60, lp1: 60, g: 0, n0: 0.0, n1: 0.34, nf: 620, dist: 0 },
     heli: { f0: 15, f1: 25, lp0: 260, lp1: 1050, g: 0.24, n0: 0.05, n1: 0.09, nf: 1100, dist: 1 }
   };
   function startMotor() {
@@ -172,6 +174,14 @@ const Sfx = (() => {
     wings(k) { burst({ dur: 0.45, f0: 300, f1: 1900, type: 'bandpass', q: 0.9, gain: 0.3 * k, attack: 0.03, wet: 0.8 }); tone({ f0: 220, f1: 880, dur: 0.3, type: 'sine', gain: 0.07 * k, wet: 1.8 }); },
     zap(k, dist) { const a = att(dist || 0) * k; if (a < 0.03 || !gate('zap', 70)) return; for (let i = 0; i < 4; i++) burst({ dur: 0.05 + Math.random() * 0.06, f0: 3000 + Math.random() * 3800, type: 'bandpass', q: 1.6, gain: 0.3 * a, delay: i * 0.035 + Math.random() * 0.03, wet: 0.7 }); tone({ f0: 1900, f1: 130, dur: 0.18, type: 'sawtooth', gain: 0.09 * a, wet: 1 }); },
     nova(size, dist) { const a = att(dist) * clamp(size, 0.3, 2.4); if (a < 0.02 || !gate('boom', 35)) return; tone({ f0: 120, f1: 30, dur: 0.4 + 0.2 * size, type: 'sine', gain: Math.min(0.7, 0.42 * a) }); tone({ f0: 2900, f1: 260, dur: 0.34, type: 'triangle', gain: Math.min(0.14, 0.09 * a), wet: 2 }); burst({ dur: 0.4 + 0.25 * size, f0: 3400, f1: 90, type: 'lowpass', q: 0.8, gain: Math.min(0.7, 0.34 * a), wet: 1 }); },
+    /* Ağören: ip fırlatma (tel sesi), adım, sıçrama, iğne, mekik, ağ örme, savurma */
+    thread(knot, k) { k = k || 1; burst({ dur: 0.13, f0: 900, f1: 5200, type: 'bandpass', q: 1.6, gain: 0.17 * k, attack: 0.01 }); const f = [294, 330, 392, 440, 494][Math.floor(Math.random() * 5)]; tone({ f0: f * 2, f1: f * 1.98, dur: 0.42, type: 'triangle', gain: 0.075 * k, wet: 1.3 }); tone({ f0: f * 4.02, dur: 0.16, type: 'sine', gain: 0.03 * k, wet: 1 }); if (knot) tone({ f0: f * 6, dur: 0.8, type: 'sine', gain: 0.03, delay: 0.05, wet: 2 }); },
+    foot(k, wet) { if (wet) burst({ dur: 0.12, f0: 2600, f1: 700, type: 'bandpass', q: 0.7, gain: 0.13 * k }); burst({ dur: 0.07, f0: 520 + Math.random() * 120, f1: 110, type: 'lowpass', q: 0.9, gain: 0.3 * k }); },
+    jump() { burst({ dur: 0.18, f0: 260, f1: 1100, type: 'bandpass', q: 0.9, gain: 0.13, attack: 0.02 }); },
+    whoosh(k) { burst({ dur: 0.42, f0: 320, f1: 1500, type: 'bandpass', q: 0.8, gain: 0.26 * k, attack: 0.09 }); },
+    needle() { if (!gate('gun', 45)) return; tone({ f0: 2700, f1: 880, dur: 0.07, type: 'triangle', gain: 0.06 }); burst({ dur: 0.035, f0: 4200, type: 'highpass', q: 0.6, gain: 0.07 }); },
+    shuttle(i) { const f = 330 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14][clamp(i, 0, 6)] / 12); tone({ f0: f, f1: f * 0.99, dur: 0.34, type: 'triangle', gain: 0.1, wet: 1.2 }); burst({ dur: 0.04, f0: 1500, type: 'bandpass', q: 4, gain: 0.24 }); if (!i) burst({ dur: 0.3, f0: 500, f1: 2600, type: 'bandpass', q: 1.2, gain: 0.14, attack: 0.05 }); },
+    weave(on) { (on ? [784, 659, 523, 392] : [392, 523, 659, 784]).forEach((f, i) => tone({ f0: f, dur: 0.3, type: 'triangle', gain: 0.055, delay: i * 0.035, wet: 1.4 })); burst({ dur: 0.3, f0: on ? 2400 : 700, f1: on ? 500 : 3000, type: 'bandpass', q: 1, gain: 0.15, attack: 0.03 }); },
     roar() { for (let i = 0; i < 3; i++) tone({ f0: 74 + i * 31, f1: 48 + i * 12, dur: 1.5, type: 'sawtooth', gain: 0.12, attack: 0.14, wet: 1.4 }); burst({ dur: 1.5, f0: 720, f1: 190, type: 'bandpass', q: 1.6, gain: 0.5, attack: 0.12, wet: 1.6 }); burst({ dur: 0.9, f0: 2300, f1: 700, type: 'bandpass', q: 2.4, gain: 0.14, attack: 0.2, wet: 1 }); },
     flame() { if (!gate('hit', 70)) return; burst({ dur: 0.24, f0: 760, f1: 330, type: 'bandpass', q: 0.6, gain: 0.26, attack: 0.03 }); },
     flap() { burst({ dur: 0.34, f0: 210, f1: 80, type: 'lowpass', q: 0.8, gain: 0.34, attack: 0.07 }); },

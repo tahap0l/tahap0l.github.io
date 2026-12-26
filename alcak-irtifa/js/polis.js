@@ -14,7 +14,7 @@ const Polis = (() => {
   };
   const skin = (n) => Wrap.police(n, BOX[n]);
   const LAMP = { polis: [1.585, 0.1], polisS: [1.865, 0.12], hero: [1.268, -0.06] };      // tepe lambasının yüksekliği ve yeri
-  const FLY = { 0: 1, 7: 1, 8: 1, 9: 1 }, TOP = [1.6, 0, 3.1, 3.4, 5.2, 2.4, 14.6, 2.6, 2.4, 3.1, 15.4], BIG = { 2: 1, 3: 1, 6: 1, 7: 1, 10: 1 };
+  const FLY = { 0: 1, 7: 1, 8: 1, 9: 1, 11: 1 }, TOP = [1.6, 0, 3.1, 3.4, 5.2, 2.4, 14.6, 2.6, 2.4, 3.1, 15.4, 0.6], BIG = { 2: 1, 3: 1, 6: 1, 7: 1, 10: 1 };
   const free = () => World.calm && !Online.on, role = () => free() && Save.opt.role === 'polis', armed = () => free() && !!Save.opt.cop && Save.opt.role !== 'polis';
   const S = { siren: false, quiet: 5, lv: 1, streak: 0, fast: 0, look: 0, busted: 0, n: 0 };
 
@@ -44,7 +44,7 @@ const Polis = (() => {
     sync(); Hud.reset(); Hud.banner('POLİS', Input.touch ? 'Birazdan ihbar gelecek. SİREN düğmesi trafiği açar' : 'Birazdan ihbar gelecek. H sireni açar, trafik yol verir', 'info'); Sfx.radio();
   }
   function caught() {
-    const n = ++S.busted; Sfx.thud(0.8); Chase.stop(); lift(false); S.quiet = 9; Game.veil('Karakola götürülüyorsun…', 0.9); const h = home(); Forms.warp(h.x, h.z);
+    const n = ++S.busted; Sfx.thud(0.8); Chase.stop(); lift(false); S.quiet = 9; Game.veil('Karakola götürülüyorsun…', 0.9); const h = home(); Forms.warp(h.x, h.z, true);
     Hud.banner('YAKALANDIN', n % 2 ? 'Karakoldan bırakıldın. Gözden kaybolursan iz sürmeyi bırakırlar' : 'Karakoldan bırakıldın. Duraklat menüsünden takibi kapatabilirsin', 'warn');
   }
 

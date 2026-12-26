@@ -22,7 +22,7 @@ const City = (() => {
   const GS = 60, GX0 = -HALF - 120, GZ0 = -HALF - 120;
   const GW = Math.ceil((2 * HALF + 240) / GS), GH = Math.ceil((BASE.iz1 + 200 - GZ0) / GS);   // güneyde üs adasını da kapsar
   let cells = [], heights = new Float32Array(GW * GH);
-  let cX0 = [], cX1 = [], cY0 = [], cY1 = [], cZ0 = [], cZ1 = [], cB = [], cDead = [];
+  let cX0 = [], cX1 = [], cY0 = [], cY1 = [], cZ0 = [], cZ1 = [], cB = [], cDead = []; const cRim = new Map(), edge = { x: 0, z: 0, nx: 0, nz: 0 };      // cRim: kutu → [çatı korkuluğunun boyu, duvardan taşması]
   const hit = { col: -1, t: 1, x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, b: null };
   let stamp = 1;
 
@@ -247,6 +247,16 @@ const City = (() => {
     return g;
   }
 
+  /* Çatı korkuluğu: (x, z) çatının kenarına w metreden yakınsa üst yüksekliği (en çok y), değilse 0. edge: korkuluğun en yakın noktası ve dışa bakan yönü */
+  function rim(x, z, y, w) {
+    let t = 0; if (!(x > GX0 && z > GZ0 && x < GX0 + GW * GS && z < GZ0 + GH * GS)) return 0; const j1 = cellJ(z + 0.6), i1 = cellI(x + 0.6);
+    for (let j = cellJ(z - 0.6); j <= j1; j++) for (let i = cellI(x - 0.6); i <= i1; i++) { const list = cells[j * GW + i]; if (!list) continue; for (let n = 0; n < list.length; n++) {
+      const c = list[n], q = cRim.get(c); if (!q || cDead[c]) continue; const h = cY1[c] + q[0], o = q[1]; if (h > y || h <= t) continue; const a = x - cX0[c] + o, b = cX1[c] + o - x, d = z - cZ0[c] + o, e = cZ1[c] + o - z, m = Math.min(a, b, d, e); if (m < -0.08 || m > w) continue;
+      t = h; edge.x = x; edge.z = z; edge.nx = edge.nz = 0; if (m === a) { edge.x = cX0[c] - o + 0.17; edge.nx = -1; } else if (m === b) { edge.x = cX1[c] + o - 0.17; edge.nx = 1; } else if (m === d) { edge.z = cZ0[c] - o + 0.17; edge.nz = -1; } else { edge.z = cZ1[c] + o - 0.17; edge.nz = 1; }
+    } }
+    return t;
+  }
+
   /* ---------------- yerleşim ---------------- */
   function layout() {
     riverI = sector.river; rx0 = -HALF + riverI * PITCH; rx1 = rx0 + PITCH; rw0 = rx0 + EDGE; rw1 = rx1 - EDGE;
@@ -372,7 +382,7 @@ const City = (() => {
       });
       addCollider(b, x0 + w * 0.2, y1, z0 + d * 0.2, x1 - w * 0.2, y1 + h * 0.6, z1 - d * 0.2);
     }
-    if (!o.noCol) addCollider(b, x0, y0, z0, x1, y1, z1);
+    if (!o.noCol) { addCollider(b, x0, y0, z0, x1, y1, z1); if (kind === 'flat' && o.ph !== 0) cRim.set(cX0.length - 1, [o.ph === undefined ? 0.9 : o.ph, o.out === undefined ? 0.16 : o.out]); }
     ext(b, x0, z0, x1, z1, y1, (x1 - x0) * (z1 - z0));
     if (!b.tint) b.tint = t;
   }
@@ -826,7 +836,7 @@ const City = (() => {
     m.runway = Gfx.std({ map: T.runway, vertexColors: true, roughness: 0.85 }, { env: true });
     m.grass = Gfx.std({ map: T.grass, vertexColors: true }, { lambert: true });
     m.apron = Gfx.std({ map: T.apron, vertexColors: true, roughness: 0.8 }, { env: true });
-    m.leaf = Mats.leafMat(); m.small = Gfx.std({ vertexColors: true, roughness: 0.55, metalness: 0.2 }, { env: true, glow: night ? 1 : 0 });
+    m.leaf = Mats.leafMat(); m.small = Gfx.std({ vertexColors: true, roughness: 0.55, metalness: 0.2 }, { env: true, see: true, glow: night ? 1 : 0 });
     m.cont = Gfx.std({ map: contTex(), roughness: 0.55, metalness: 0.3 }, { env: true });
     return m;
   }
@@ -1005,7 +1015,7 @@ const City = (() => {
     for (const a of [buildings, roofSites, parks, tankSites, openSites, piers, landmarks, collapsing, parkSpots, smash, fountains, fallers, jets]) a.length = 0;
     dotList = []; dayDots = []; treeList = []; lampList = []; contList = []; balList = []; acList = []; furn = {}; lods = []; Gfx.nearOnly.clear(); Scatter.reset(group);
     cells = []; for (let i = 0; i < GW * GH; i++) cells.push([]);
-    cX0 = []; cX1 = []; cY0 = []; cY1 = []; cZ0 = []; cZ1 = []; cB = []; cDead = [];
+    cX0 = []; cX1 = []; cY0 = []; cY1 = []; cZ0 = []; cZ1 = []; cB = []; cDead = []; cRim.clear();
     mats = makeMaterials(T); Wreck.reset(group); if (Gfx.dry) preheat(); yield 0.1;
     layout(); siteStation(); genCells(); fine = ''; yield 0.35; genRiver(); genHarbor(); genBase();
     yield 0.45; if (typeof Terrain !== 'undefined') extraLand = Terrain.build({ group, trees: treeList, lamps: lampList, addCollider, tints: PAL.tree, sector, gb, put, C, L, flat, rect, vwall, beam, cyl, addDot });
@@ -1127,7 +1137,7 @@ const City = (() => {
   }
 
   return {
-    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, vanish, roofAt, maxRoofAround, isLand, groundY, floorAt, hit, smashNear, breakIt, lightState,
+    build, stages, dispose, update, quality, segmentHit, sphereHit, blast, hurt, vanish, roofAt, maxRoofAround, isLand, groundY, floorAt, rim, edge, hit, smashNear, breakIt, lightState,
     buildings, roofSites, parks, tankSites, openSites, piers, landmarks, parkSpots, fountains,
     get riverI() { return riverI; }, get riverX0() { return rw0; }, get riverX1() { return rw1; }, get group() { return group; }, get mats() { return mats; }, get sigT() { return sigT; },
     get station() { return station; },

@@ -14,10 +14,13 @@ const Forms = (() => {
     { id: 'dragon', name: 'MEKANİK EJDER', short: 'EJDER', dom: 'air', desc: 'Kanat çırpar, alev püskürtür' },
     { id: 'ufo', name: 'UFO', dom: 'air', desc: 'Çekim ışını, ışınlanma' },
     { id: 'heli', name: 'HELİKOPTER', short: 'HELİ', dom: 'air', desc: 'Döner top, roket, mıknatıslı vinç' },
-    { id: 'archer', name: 'OKÇU MEKA', short: 'OKÇU', dom: 'land', desc: 'Enerji yayı, şimşekli oklar, ışık kanatları' }
+    { id: 'archer', name: 'OKÇU MEKA', short: 'OKÇU', dom: 'land', desc: 'Enerji yayı, şimşekli oklar, ışık kanatları' },
+    { id: 'agoren', name: 'AĞÖREN', dom: 'air', hero: true, desc: 'Işık ipiyle binadan binaya sallanan kahraman' }
   ];
   /* Makinenin klavyedeki tuşu */
-  const keyOf = (i) => '1234567890-'[i] || '';
+  /* Tuş adları klavyeye uyar: Türkçe klavyede Ğ, İngilizcede [ */
+  const CAP = [...'1234567890-Ğ'], keyOf = (i) => CAP[i] || '';
+  try { if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(m => { const k = m.get('BracketLeft'); if (k) CAP[11] = k.toLocaleUpperCase('tr'); }).catch(() => {}); } catch (e) { /* tarayıcı söylemiyorsa Türkçe adı kalır */ }
   const impl = [null], _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _r = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Color();
   let ready = false, inScene = null, inCam = null, proxies = [], insideOf = null;
   const st = { cool: 0, blend: 0, hop: null, slow: 0, denyT: 0 };
@@ -38,7 +41,15 @@ const Forms = (() => {
   }
   /* İç kamerada makine dış sahneden çıkar; yerine yalnızca gölge düşüren görünmez kopyası kalır */
   const ghostMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-  function proxyOf(group) { const g = new THREE.Group(); group.updateMatrixWorld(true); const inv = _m.copy(group.matrixWorld).invert().clone(); group.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh) { const m = new THREE.Mesh(o.geometry, ghostMat); m.castShadow = true; m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); g.add(m); } }); g.visible = false; return g; }
+  function proxyOf(group) { const g = new THREE.Group(); group.updateMatrixWorld(true); const inv = _m.copy(group.matrixWorld).invert().clone(); group.traverse(o => { if (o.isMesh && o.castShadow && !o.isInstancedMesh && !o.userData.loose) { const m = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, ghostMat) : new THREE.Mesh(o.geometry, ghostMat); if (o.isSkinnedMesh) { m.boundingSphere = o.boundingSphere; m.bind(o.skeleton, o.bindMatrix); } m.castShadow = true; m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(inv, o.matrixWorld); g.add(m); } }); g.visible = false; return g; }
+
+  /* İç görünüş ayrı bir sahnede (sissiz) çizilir, bu yüzden gölgelendiricileri de ayrıdır. Makine seçilince bir anlığına oraya konup
+     derlemeye verilir; beklenmez. Yoksa kamera ilk kez içeri girince kabin bir saniye eksik görünür */
+  const inDone = new Set(); let inWant = -1;
+  function warmInside(i, fresh) {
+    if (fresh) inDone.clear(); if (inDone.has(i) || !Gfx.canDry) return; const F = i ? impl[i] : Cockpit.prep(groupOf(0)); if (!F || !F.group || (i && !F.eye)) return; inDone.add(i); const p = F.group.parent; if (p !== inScene) inScene.add(F.group);
+    try { Gfx.kick(inScene, inCam); } finally { if (p !== inScene) { inScene.remove(F.group); if (p) p.add(F.group); } }
+  }
 
   /* Menüde beklerken araba önceden kurulur ve gölgelendiricileri arka planda derlenir: ilk dönüşümde makine gecikmeden belirir */
   let warmed = false;
@@ -56,7 +67,7 @@ const Forms = (() => {
   function samples(group) {
     if (group.userData.pts) return group.userData.pts;
     group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), tri = []; let sum = 0;
-    group.traverse(o => { if (!o.isMesh || o.isInstancedMesh || (o.material && o.material.transparent)) return; const pt = o.material.userData.L ? o.material.userData.L.uPaint.value : null, g = o.geometry, p = g.attributes.position, c = g.attributes.color, ix = g.index, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = ix ? ix.count : p.count, step = 3 * Math.max(1, Math.floor(n / 3 / 5000)); for (let i = 0; i < n - 2; i += step) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, d = ix ? ix.getX(i + 2) : i + 2; const A = new THREE.Vector3().fromBufferAttribute(p, a).applyMatrix4(M), B = new THREE.Vector3().fromBufferAttribute(p, b).applyMatrix4(M), D = new THREE.Vector3().fromBufferAttribute(p, d).applyMatrix4(M); const ar = _v.subVectors(B, A).cross(_v2.subVectors(D, A)).length() * step / 3; if (!(ar > 0)) continue; sum += ar; tri.push([sum, A, B, D, c ? (pt && c.getX(a) > 0.995 && c.getY(a) > 0.995 && c.getZ(a) > 0.995 ? [pt.r, pt.g, pt.b] : [c.getX(a), c.getY(a), c.getZ(a)]) : [o.material.color.r, o.material.color.g, o.material.color.b]]); } });
+    group.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.loose || (o.material && o.material.transparent)) return; const pt = o.material.userData.L ? o.material.userData.L.uPaint.value : null, g = o.geometry, p = g.attributes.position, c = g.attributes.color, ix = g.index, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = ix ? ix.count : p.count, step = 3 * Math.max(1, Math.floor(n / 3 / 5000)); for (let i = 0; i < n - 2; i += step) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, d = ix ? ix.getX(i + 2) : i + 2; const A = new THREE.Vector3().fromBufferAttribute(p, a).applyMatrix4(M), B = new THREE.Vector3().fromBufferAttribute(p, b).applyMatrix4(M), D = new THREE.Vector3().fromBufferAttribute(p, d).applyMatrix4(M); const ar = _v.subVectors(B, A).cross(_v2.subVectors(D, A)).length() * step / 3; if (!(ar > 0)) continue; sum += ar; tri.push([sum, A, B, D, c ? (pt && c.getX(a) > 0.995 && c.getY(a) > 0.995 && c.getZ(a) > 0.995 ? [pt.r, pt.g, pt.b] : [c.getX(a), c.getY(a), c.getZ(a)]) : [o.material.color.r, o.material.color.g, o.material.color.b]]); } });
     const out = new Float32Array(NC * 6), r = new RNG(5);
     for (let i = 0; i < NC; i++) { const s = (i + r.next()) / NC * sum; let lo = 0, hi = tri.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (tri[m][0] < s) lo = m + 1; else hi = m; } const t = tri[lo]; if (!t) break; let u = r.next(), v = r.next(); if (u + v > 1) { u = 1 - u; v = 1 - v; } for (let k = 0; k < 3; k++) { const q = 'xyz'[k]; out[i * 6 + k] = t[1][q] + (t[2][q] - t[1][q]) * u + (t[3][q] - t[1][q]) * v; out[i * 6 + 3 + k] = t[4][k]; } }
     return (group.userData.pts = out);
@@ -106,7 +117,7 @@ const Forms = (() => {
     if (!o.to && info.dom === 'land' && land && P.agl < 30 && F.size > 2.4 && pushOut(P.x, P.y + F.size, P.z, F.size)) hop = nearLand(P.x, P.z);
     const dur = o.to ? o.to.dur : hop ? clamp(Math.hypot(hop.x - P.x, hop.z - P.z) / 260 + 0.45, 0.6, 1.9) : 0.62;
     const old = groupOf(P.form); outside(); startMorph(old, dur); old.visible = false; if (P.form && impl[P.form].leave) impl[P.form].leave();
-    P.form = i; P.F = info; P.auto = false; P.approach = false; P.warn = ''; st.cool = 0.55; st.blend = 1; st.slow = hop ? 0 : 0.28; camSave();
+    inWant = i; P.form = i; P.F = info; P.auto = false; P.approach = false; P.warn = ''; st.cool = 0.55; st.blend = 1; st.slow = hop ? 0 : 0.28; camSave();
     P.lockTarget = null; P.lockProg = 0; P.locked = false; P.aimTarget = null; P.ccip.valid = false; P.inv = Math.max(P.inv, dur + 0.9);
     if (hop) { s.x = hop.x; s.z = hop.z; s.yaw = hop.yaw !== undefined && (Math.cos(hop.yaw - yaw) >= 0) ? hop.yaw : hop.yaw + Math.PI; s.y = info.dom === 'sea' ? WATER_Y + 1 : City.floorAt(hop.x, hop.z) + 1; const sp = Math.min(20, s.speed); s.vx = -Math.sin(s.yaw) * sp; s.vz = -Math.cos(s.yaw) * sp; s.vy = 0; st.hop = { t: 0, dur, x0: P.x, y0: P.y, z0: P.z, h: o.to ? o.to.h : 18 + dur * 26, s }; if (o.to) { s.yaw = hop.yaw; s.y = hop.y; s.speed = hop.v; s.vx = -Math.sin(s.yaw) * hop.v; s.vz = -Math.cos(s.yaw) * hop.v; } }
     if (F) { rig.reset(s.yaw); F.enter(s); } else Player.toJet(s);
@@ -115,8 +126,9 @@ const Forms = (() => {
     if (Input.dev === 'touch') Titre.form(); else Pads.rumble(0.5, 0.8, 260); return true;
   }
   /* Haritada seçilen yere: kara aracı en yakın yola, deniz aracı suya, uçanlar güvenli yüksekliğe */
-  function warp(x, z) {
-    const P = Player, i = P.form, F = impl[i], dom = LIST[i].dom; if (!P.alive || Events.on) return false; const yaw = Math.atan2(-P.fx, -P.fz); let y, h = null; if (dom === 'land') h = nearLand(x, z); else if (dom === 'sea') h = openWater(x, z, 9) ? null : nearWater(x, z); if (h) { x = h.x; z = h.z; }
+  /* low: kahraman çatıların üstünden değil yerden başlar */
+  function warp(x, z, low) {
+    const P = Player, i = P.form, F = impl[i], dom = low && LIST[i].hero ? 'land' : LIST[i].dom; if (!P.alive || Events.on) return false; const yaw = Math.atan2(-P.fx, -P.fz); let y, h = null; if (dom === 'land') h = nearLand(x, z); else if (dom === 'sea') h = openWater(x, z, 9) ? null : nearWater(x, z); if (h) { x = h.x; z = h.z; }
     if (dom === 'land') y = City.floorAt(x, z) + 1; else if (dom === 'sea') y = WATER_Y + 1; else y = Math.max(City.maxRoofAround(x, z, 90), City.groundY(x, z), 0) + 70; Gfx.flash(P.x, P.y + 2, P.z, 60, 0.4, 0x80e0ff); P.auto = false; P.approach = false; P.pos.set(x, y, z); P.x = x; P.y = y; P.z = z; st.hop = null; morph.t = 9;
     if (F) { st.cool = 0; const s = { x, y, z, vx: 0, vy: 0, vz: 0, yaw: h && h.yaw !== undefined ? h.yaw : yaw, speed: 0, from: i }; if (dom === 'air') { s.vx = P.fx * 12; s.vz = P.fz * 12; s.speed = 12; } if (F.leave) F.leave(); outside(); rig.reset(s.yaw); F.enter(s); } else P.toJet({ x, y, z, vx: 0, vy: 0, vz: 0, yaw, speed: P.speed, from: 0 });
     st.blend = 0; P.inv = Math.max(P.inv, 2); P.invHit = false; Sfx.warp(); Gfx.flash(x, y + 2, z, 60, 0.5, 0x80e0ff); Input.flush(); if (Online.on) Online.jumped(); if (!Online.duel) World.wake(); return true;
@@ -141,7 +153,7 @@ const Forms = (() => {
     if (Input.take('base')) { if (Events.on) Events.reset(); else if (P.atBase) Game.landed(); else { go(0, { force: true }); P.setAuto(true); } }
     for (const a of ['bomb']) if (!F.bomb) Input.take(a);
   }
-  function tick(dt) { st.cool = Math.max(0, st.cool - dt); st.slow = Math.max(0, st.slow - dt); if (Player.form === 0) Skid.fade(dt); }
+  function tick(dt) { if (inWant >= 0 && morph.t > 0.3) { const i = inWant; inWant = -1; warmInside(i); } st.cool = Math.max(0, st.cool - dt); st.slow = Math.max(0, st.slow - dt); if (Player.form === 0) Skid.fade(dt); }
   function camera(dt) {
     const P = Player, F = impl[P.form]; if (!F) return;
     if (st.hop) { rig.free(dt, P.x, P.y + 3, P.z, (F.camD || 9) + 16); return; }
@@ -157,7 +169,7 @@ const Forms = (() => {
   function enterInside(F) { if (insideOf === F) return; outside(); insideOf = F; if (F.group.parent !== inScene) inScene.add(F.group); if (F.proxy) F.proxy.visible = true; if (F.inside) F.inside(true); Gfx.inner.on = true; }
   function outside() { if (!insideOf) return; const F = insideOf; insideOf = null; Gfx.scene.add(F.group); if (F.proxy) F.proxy.visible = false; if (F.inside) F.inside(false); Gfx.inner.on = false; }
   /* Gece kabin ışığı: arabada mavi, tankta ve denizde kırmızı, robotta kehribar, kokpitte yeşil */
-  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], archer: [0.5, 0.35, 1, 0, -0.3, -0.55, 0.1], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05], heli: [0.3, 1, 0.55, 0, -0.25, -0.45, 0.06] };
+  const CAB = { car: [0.35, 0.75, 1, 0.05, -0.14, -0.4, 0.05], tank: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], flak: [1, 0.13, 0.06, 0, -0.2, -0.4, 0.12], boat: [1, 0.16, 0.07, 0, -0.25, -0.45, 0.12], sub: [1, 0.12, 0.06, 0, -0.2, -0.55, 0.16], mech: [1, 0.55, 0.16, 0, -0.3, -0.55, 0.1], archer: [0.5, 0.35, 1, 0, -0.3, -0.55, 0.1], agoren: [1, 0.7, 0.4, 0, -0.3, -0.5, 0], jet: [0.3, 1, 0.55, 0, -0.32, -0.4, 0.05], heli: [0.3, 1, 0.55, 0, -0.25, -0.45, 0.06] };
   function cabLight() {
     const u = Gfx.shared.uCabP.value, n = Sky.st.night, c = insideOf && CAB[insideOf.info ? insideOf.info.id : 'jet']; if (!c || n < 0.04) { u.w = 0; return; }
     const cam = Gfx.camera; cam.updateMatrixWorld(); _cv.set(c[3], c[4], c[5]).applyQuaternion(insideOf.turMesh ? cam.quaternion : insideOf.group.quaternion).add(cam.position).applyMatrix4(cam.matrixWorldInverse);
@@ -248,5 +260,5 @@ const Forms = (() => {
     };
   })();
 
-  return { prep: init, warm, settle, startMorph, groupOf, LIST, keyOf, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
+  return { prep: init, warm, warmInside, settle, startMorph, groupOf, LIST, keyOf, impl, st, add, init, get, go, warp, next, keys, update, tick, camera, camBlend, camSave, visuals, hide, outside, enterInside, pushOut, aim, wrap, turnTo, rig, Skid, nearLand, nearWater, openWater, morph, get inCam() { return inCam; }, get inScene() { return inScene; }, get insideOn() { return !!insideOf; }, get jetShown() { return morph.t >= morph.dur || morph.t / morph.dur > 0.86; } };
 })();

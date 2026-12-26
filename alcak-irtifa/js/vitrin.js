@@ -93,6 +93,7 @@ const Vitrin = (() => {
     }
     const model = i => (i ? Forms.get(i).group : Player.jetMesh);
     function measure(i, G) {
+      const F = i ? Forms.impl[i] : null; if (F && F.bust) return (box[i] = { c: new THREE.Vector3(...F.bust[0]), s: new THREE.Vector3(...F.bust[1]), r: Math.hypot(F.bust[1][0], F.bust[1][2]) / 2 });      // insan boyundakilerin portresi çekilir
       const b = new THREE.Box3(), t = new THREE.Box3(), inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), m = new THREE.Matrix4(); G.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !o.castShadow) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); t.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)); b.union(t); });
       const c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()); return (box[i] = { c, s, r: Math.hypot(s.x, s.z) / 2 });
     }
@@ -112,7 +113,7 @@ const Vitrin = (() => {
       const L = Forms.LIST; for (let i = 0; i < L.length; i++) { if (done[i] || (i && !L[i].impl)) continue; wait = 0.12; if (shoot(i)) fill(document); return; }
       if (hot >= 0 && done[hot] && !reduce) { ang += dt * 1.5; draw(hot, Y0 + ang); }
     }
-    function shoot(i) { done[i] = true; if (i && i !== Garage.shown) { const F = Forms.get(i); if (!box[i]) { const back = keep(); F.enter({ x: 0, y: 40, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, from: 0 }); if (F.pose) F.pose(Gfx.time, 0.016); back(); } } if (!draw(i, Y0)) return (done[i] = false); const b = $('mk-' + i); if (b) dress(b, i); return true; }
+    function shoot(i) { done[i] = true; if (i && i !== Garage.shown) { const F = Forms.get(i); if (!box[i]) { const back = keep(); F.enter({ x: 0, y: 40, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, speed: 0, from: 0 }); if (F.still) F.still(); else if (F.pose) F.pose(Gfx.time, 0.016); back(); } } if (!draw(i, Y0)) return (done[i] = false); const b = $('mk-' + i); if (b) dress(b, i); return true; }
     /* Kalkıştan önce eksik kalan resimler (yükleme ekranının arkasında) */
     function all() { const L = Forms.LIST; let n = 0; night = Sky.st.night > 0.5 ? 1 : 0; for (let i = 0; i < L.length; i++) if (!done[i] && (!i || L[i].impl)) { try { if (shoot(i)) n++; } catch (e) { console.error(e); } } if (n) fill(document); }
     /* Bir makineyi resim için kurmak oyuncunun yerini değiştirmesin */

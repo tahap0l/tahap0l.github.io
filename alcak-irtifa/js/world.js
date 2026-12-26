@@ -96,7 +96,7 @@ const World = (() => {
   function echo(g, t, x, y, z, dx, dy, dz, v, rad, target) {
     if (t === 9) { arrowRain(x, y, z, 0, g); return null; }
     if (t === 8) { const l = Math.hypot(dx, dy, dz), pt = l > 1.5 ? { x: x + dx, y: y + dy, z: z + dz } : null; if (pt) { dx = dx / l * 0.45; dz = dz / l * 0.45; dy = Math.sqrt(1 - dx * dx - dz * dz); } const o = arrow(x, y, z, dx, dy, dz, v, 120, rad, v < 200 ? 0.45 : clamp((v - 250) / 250, 0, 1), target, pt); o.g = g; ords.push(o); return o; }
-    if (t < 2) { bullets.push({ x, y, z, dx, dy, dz, speed: v, life: t ? rad : 1.15, dmg: 12, flak: t === 1, g }); return null; } const o = { type: [0, 1, 2, 3, 4][t - 2], x, y, z, dx, dy, dz, vx: 0, vy: 0, vz: 0, speed: v, life: [3.2, 7.5, 14, 4, 16][t - 2], dmg: 120, rad, target: target || null, t: 0, acc: 0, g };
+    if (t < 2) { bullets.push({ x, y, z, dx, dy, dz, speed: v, life: t ? rad : 1.15, dmg: 12, flak: t === 1, g, col: t ? null : g && g.ndl }); return null; } const o = { type: [0, 1, 2, 3, 4][t - 2], x, y, z, dx, dy, dz, vx: 0, vy: 0, vz: 0, speed: v, life: [3.2, 7.5, 14, 4, 16][t - 2], dmg: 120, rad, target: target || null, t: 0, acc: 0, g };
     if (t === 4) { o.vx = dx; o.vy = dy; o.vz = dz; o.dx = 0; o.dy = -1; o.dz = 0; o.speed = 0; } ords.push(o); return o;
   }
   /* Başka oyuncunun yıktığı bina: aynı yöne devrilir, puanı ona yazılır */
@@ -571,12 +571,12 @@ const World = (() => {
     }
   }
 
-  /* Sarsıntı: ateşsiz darbe (yumruk, yere çakılma, ezme). air: havadakilere de vurur */
-  function shock(x, y, z, rad, dmg, air) {
+  /* Sarsıntı: ateşsiz darbe (yumruk, yere çakılma, ezme). air: havadakilere de vurur. soft: insan boyunda birinin konması; arabaları iter, binaya ve ağaca dokunmaz */
+  function shock(x, y, z, rad, dmg, air, soft) {
     for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (!e.alive || (!air && e.K.air)) continue; caps(e); const dd = Math.sqrt(segSeg2(x, y, z, x, y, z, A0x, A0y, A0z, A1x, A1y, A1z)) - e.r; if (dd < rad) hurt(e, dmg * (dd <= 0 ? 1 : Math.max(0.3, 1 - dd / rad))); }
-    City.blast(x, y, z, rad, (b, k) => { hurtBuilding(b, dmg * (0.3 + 0.7 * k)); });
-    City.smashNear(x, z, Math.min(16, rad), (t) => { if (!t.dead && y - (t.it.y || 0) < 14) { const ex = t.x - x, ez = t.z - z, l = Math.hypot(ex, ez) || 1, f = 6 + dmg * 0.02; City.breakIt(t, ex / l * f, ez / l * f); } });
-    Traffic.blast(x, y, z, rad, dmg); if (!GH) Race.blast(x, y, z, rad);
+    if (!soft) City.blast(x, y, z, rad, (b, k) => { hurtBuilding(b, dmg * (0.3 + 0.7 * k)); });
+    City.smashNear(x, z, Math.min(16, rad), (t) => { if (!t.dead && y - (t.it.y || 0) < 14 && !(soft && t.hold > 4)) { const ex = t.x - x, ez = t.z - z, l = Math.hypot(ex, ez) || 1, f = 6 + dmg * 0.02; City.breakIt(t, ex / l * f, ez / l * f); } });
+    Traffic.blast(x, y, z, rad, soft ? Math.min(dmg, 16) : dmg); if (!GH) Race.blast(x, y, z, rad);
   }
 
   /* UFO'nun yuttuğu düşman: patlamadan yok olur, puanı yazılır */
@@ -595,6 +595,16 @@ const World = (() => {
   }
 
   /* ---------------- oyuncu silahları ---------------- */
+  /* Ağören'in iğnesi: ince ışık çizgisi */
+  function fireNeedle(x, y, z, dx, dy, dz, speed, dmg, col) { if (Online.on) Online.shot(0, x, y, z, dx, dy, dz, speed); bullets.push({ x, y, z, dx, dy, dz, speed, life: 1.1, dmg, col }); }
+  /* Işık ağına dolanan düşman: yerdeki durur, uçan düşer; ağ sıkıştıkça zarar verir. Dev düşman yalnızca zarar görür */
+  function tangle(e, sec, col) { if (!e.alive) return; if (e.kind === 'oyuncu' || e.kind === 'boss' || e.kind === 'colossus' || e.kind === 'pod') { hurt(e, Save.stat('gun').dmg * (e.kind === 'oyuncu' ? 7 : 22)); if (e.kind === 'oyuncu') Online.snare(e, col); return; } e.tang = sec; e.tcol = col; e.tv = Math.min(0, e.vy || 0); hurt(e, Save.stat('gun').dmg * 4); }
+  function bound(e, dt) {
+    e.tang -= dt; hurt(e, e.maxHp * 0.08 * dt); if (!e.alive) return true; if (e.K.air) { e.tv = (e.tv || 0) - 11 * dt; const f = Math.exp(-1.1 * dt); e.vx *= f; e.vz *= f; e.vy = e.tv; e.x += e.vx * dt; e.y += e.tv * dt; e.z += e.vz * dt; e.roll = (e.roll || 0) + dt * 2.2; const g = City.isLand(e.x, e.z, e.y) ? City.floorAt(e.x, e.z, e.y) : WATER_Y; if (e.y < g + 1) { Fx.explosion(e.x, g + 1, e.z, 1.1); kill(e, true); } }
+    else if (e.c) { const f = Math.exp(-2.6 * dt); e.vx *= f; e.vz *= f; e.x += e.vx * dt; e.z += e.vz * dt; } else e.vx = e.vz = 0; return true;
+  }
+  /* Sarılı düşmanın çevresindeki ışık telleri */
+  function cocoon(e) { const c = e.tcol, k = 7 * Math.min(1, e.tang * 2), y = aimY(e), R = e.r * 0.72 + 0.35, H = Math.max(R, e.K.h * 0.5), t = S.time * 0.8 + e.id; for (let j = 0; j < 4; j++) { const ti = j * 0.79 + 0.3, a0 = t * (j & 1 ? 1 : -1); let X = 0, Y = 0, Z = 0; for (let i = 0; i <= 10; i++) { const a = i / 10 * TAU + a0, u = Math.cos(a) * R, v = Math.sin(a), x = e.x + u * Math.cos(ti), z = e.z + u * Math.sin(ti), h = y + v * H; if (i) { const dx = x - X, dy = h - Y, dz = z - Z, l = Math.hypot(dx, dy, dz) || 1; laser(X, Y, Z, dx / l, dy / l, dz / l, l * 1.06, 0.05, c.r * k, c.g * k, c.b * k); } X = x; Y = h; Z = z; } } }
   function fireBullet(x, y, z, dx, dy, dz, speed, dmg) { if (Online.on) Online.shot(0, x, y, z, dx, dy, dz, speed); bullets.push({ x, y, z, dx, dy, dz, speed, life: 1.15, dmg }); }
   function fireRocket(x, y, z, dx, dy, dz, v0, st) {
     if (Online.on) Online.shot(2, x, y, z, dx, dy, dz, v0 + 40, st.rad);
@@ -874,7 +884,7 @@ const World = (() => {
       const e = ents[i];
       if (!e.alive) continue;
       if (e.flash > 0) e.flash -= dt;
-      if (e.yg !== undefined && lifted(e, dt)) continue;
+      if (e.yg !== undefined && lifted(e, dt)) continue; if (e.tang > 0 && e.kind !== 'oyuncu' && bound(e, dt)) continue;
       switch (e.kind) {
         case 'drone': case 'fighter': updAir(e, dt); break;
         case 'balloon': e.y = e.y0 + Math.sin(S.time * 0.6 + e.ph) * 2.2; e.yaw += dt * 0.12; break;
@@ -1177,7 +1187,8 @@ const World = (() => {
     for (const k in B) B[k].end(); for (const a of arcs) drawArc(a); for (const r of rains) drawRain(r); for (const s of streaks) streak(s.x, s.y, s.z, s.X, s.Y, s.Z, s.k, s.v, s.t, s.g);
 
     bolts.begin();
-    for (const b of bullets) if (b.flak) bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 16, 0.42, 9, 3.6, 1.0); else bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 20, 0.34, 7, 5, 1.6);
+    for (const e of ents) if (e.tang > 0 && e.alive) cocoon(e);
+    for (const b of bullets) if (b.flak) bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 16, 0.42, 9, 3.6, 1.0); else if (b.col) bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 13, 0.17, b.col.r * 15, b.col.g * 15, b.col.b * 15); else bolts.add(b.x, b.y, b.z, b.dx, b.dy, b.dz, 20, 0.34, 7, 5, 1.6);
     for (const o of ords) if (o.type === 3) bolts.add(o.x, o.y, o.z, o.dx, o.dy, o.dz, 26, 0.7, 10, 6, 2);
     for (const l of lasers) bolts.add(l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[8], l[9], l[10]); lasers.length = 0;
     for (const s of shots) if (s.rad) { const v = Math.hypot(s.vx, s.vy, s.vz) || 1; bolts.add(s.x, s.y, s.z, s.vx / v, s.vy / v, s.vz / v, 9, 1.3, 10, 2.6, 0.6); } else bolts.add(s.x, s.y, s.z, s.vx / SHOT_V, s.vy / SHOT_V, s.vz / SHOT_V, 11, 0.75, 9, 1.9, 0.5);
@@ -1201,7 +1212,7 @@ const World = (() => {
 
   return {
     ghost, echo, raze, gale, naval, get ghosted() { return GH; }, init, add, begin, quiet, wake, update, draw, ents, hqs, spawnAir, spawnBalloon,
-    fireBullet, fireRocket, fireMissile, dropBomb, fireShell, fireArrow, arrowRain, zapLine, chain, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, pluck, points, aimY, comboMult, count, bonus,
+    fireBullet, fireNeedle, tangle, cocoon, fireRocket, fireMissile, dropBomb, fireShell, fireArrow, arrowRain, zapLine, chain, far, fireFlak, fireTorpedo, ray, cone, laser, enemyShell, enemyShot, spawnArmor, spawnGunboat, spawnColossus, playerHit, hurt, kill, explode, hurtBuilding, shock, take, pluck, points, aimY, comboMult, count, bonus,
     get S() { return S; }, get active() { return active; }, get calm() { return calm(); }, get gentle() { return gentle(); }, get free() { return !!(S && S.free); }, roam, get sector() { return sector; }, get boss() { return boss && boss.alive ? boss : null; },
     get shots() { return shots; }
   };

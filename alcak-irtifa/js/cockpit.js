@@ -101,7 +101,9 @@ const Cockpit = (() => {
     J = { group: mesh, proxy: null, inside(on) { const u = mesh.userData; grp.visible = on; u.pit.visible = !on; u.bodyMat.userData.uPit.value = on ? 1 : 0; u.glassMat.opacity = on ? 0.03 : u.glassMat.userData.op; Gfx.fx.aoR = undefined; glass.ok = false; } };
   }
   function proxy(mesh) { const p = new THREE.Group(), gm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); for (const k of ['body', 'nozzle']) { const m = new THREE.Mesh(mesh.userData[k].geometry, gm); m.castShadow = true; p.add(m); } for (const k in mesh.userData.move) { const o = mesh.userData.move[k].o, m = new THREE.Mesh(o.geometry, gm); m.position.copy(o.position); m.castShadow = true; p.add(m); } p.visible = false; Gfx.scene.add(p); return p; }
-  function enter(mesh) { if (!J) { Forms.init(); build(mesh); J.proxy = proxy(mesh); } Forms.enterInside(J); }
+  /* Kabin ilk bakıştan önce, yükleme sırasında da kurulabilir */
+  function prep(mesh) { if (!J) { Forms.init(); build(mesh); J.proxy = proxy(mesh); } return J; }
+  function enter(mesh) { Forms.enterInside(prep(mesh)); }
   function leave() { glass.ok = false; if (J && J.proxy.visible) Forms.outside(); }
 
   /* ---------------- canlı göstergeler ---------------- */
@@ -135,5 +137,5 @@ const Cockpit = (() => {
     /* HUD camının ekrandaki yeri: göstergeler bu çerçevenin içine çizilir */
     glass.ok = Math.abs(lx) < 0.5 && Math.abs(ly) < 0.4; if (glass.ok) { cam.updateMatrixWorld(); glass.x0 = 1; glass.x1 = -1; _v.set(-GX, 1.18, -4.703).applyQuaternion(P.quat).add(P.pos).project(cam); glass.y1 = _v.y; glass.x0 = _v.x; _v.set(GX, 1.18, -4.703).applyQuaternion(P.quat).add(P.pos).project(cam); glass.x1 = _v.x; glass.y1 = Math.min(glass.y1, _v.y); _v.set(0, 0.935, -4.842).applyQuaternion(P.quat).add(P.pos).project(cam); glass.y0 = _v.y; }
   }
-  return { enter, leave, pose, camera, glass };
+  return { prep, enter, leave, pose, camera, glass };
 })();

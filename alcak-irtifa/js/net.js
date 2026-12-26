@@ -5,7 +5,7 @@
    Kimlik her oturumda rastgele üretilir; ad, e-posta gibi hiçbir kişisel bilgi gönderilmez. */
 
 const Net = (() => {
-  const VER = 'v4', MAX = 8, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOMS = 6;
+  const VER = 'v5', MAX = 8, ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ROOMS = 6;
   const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   const HUBS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
   const te = new TextEncoder(), td = new TextDecoder(), T = () => performance.now(), wait = (ms) => new Promise(r => setTimeout(r, ms));

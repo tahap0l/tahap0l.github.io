@@ -49,7 +49,8 @@ const Gfx = (() => {
     uHeadP: { value: new THREE.Vector4(0, 0, 0, 0) }, uHeadD: { value: new THREE.Vector3(0, 0, -1) }, uHeadC: { value: new THREE.Color(1, 0.95, 0.85) }, uCabP: { value: new THREE.Vector4(0, 0, 0, 0) }, uCabC: { value: new THREE.Color(0.5, 0.8, 1) },
     uNight: { value: 0 }, uWet: { value: 0 }, uTimeG: { value: 0 }, uUnder: { value: new THREE.Vector4(0, 0, 0, 0) }, uAmbK: { value: new THREE.Vector2(1, 1) }, uLampG: { value: 0 },
     uCloudT: { value: null }, uCloudP: { value: new THREE.Vector4(1 / 5200, 0, 0, 0) },
-    uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflY: { value: 0 }
+    uRefl: { value: null }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uReflY: { value: 0 },
+    uSee: { value: new THREE.Vector4(0, 0, 0, 0) }                          // insan boyundaki kahraman: kamerayla arasına giren ağaç ve direk elenir (w: 1 açık)
   };
 
   /* ---------------- three.js parçalarının yenilenmesi ---------------- */
@@ -258,6 +259,9 @@ const Gfx = (() => {
 
   const allMats = new Set(), nearOnly = new Set(), proxies = new Set(), depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 0.6, polygonOffsetUnits: 2 }); let farMode = false, lite = false, mid = false, plain = false, aniso = 12;
   /* opt: { env: gök yansıması, city: yakın çevre (şehir) yansıması, glow: köşe ışıması katsayısı, lambert: mat yüzeyler için ucuz ışıklandırma, local: araç gövdesi, şehrin çekilmiş görüntüsünü yansıtır, key, hook(sh) } */
+  const SEE_CODE = `
+    if (uSee.w > 0.5) { vec3 sa = uSee.xyz - cameraPosition, sb = vWPos - cameraPosition; float st = clamp(dot(sb, sa) / dot(sa, sa), 0.0, 1.0), sd = length(sb - sa * st); if (st < 0.9 && smoothstep(1.15, 0.6, sd) > 0.02 + 0.98 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; }
+  `;
   function std(params, opt) {
     const o = opt || {}, lambert = !!o.lambert; if (lambert) { delete params.roughness; delete params.metalness; }
     const mat = lambert ? new THREE.MeshLambertMaterial(params) : new THREE.MeshStandardMaterial(params);
@@ -269,7 +273,7 @@ const Gfx = (() => {
       if (env) {
         f = f.replace('#include <lights_fragment_maps>', o.local ? ENV_CODE.replace('textureLod( uSkyEnv, sR', 'textureLod( uCityEnv, sR').replace('radiance += mix( uBounce * 0.8, sE, sO )', 'radiance += sE') : ENV_CODE);
       }
-      f = f.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_CODE);
+      f = f.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + FLASH_CODE); if (o.see) { decl += '\nuniform vec4 uSee;'; f = f.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + SEE_CODE); }
       if (glow) {
         sh.uniforms.uGlowK = uni; decl += '\nvarying float vGlow;\nuniform float uGlowK;';
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
@@ -279,7 +283,7 @@ const Gfx = (() => {
       if (o.hook) o.hook(sh);
     };
     allMats.add(mat); mat.addEventListener('dispose', () => allMats.delete(mat));
-    mat.customProgramCacheKey = () => (lite ? mid ? 'am' : 'al' : 'ai') + (lambert ? 'L' : 'S') + (env ? 'E' : '') + (o.city ? 'C' : '') + (o.local ? 'Y' : '') + (glow ? 'G' : '') + (o.key || '');
+    mat.customProgramCacheKey = () => (lite ? mid ? 'am' : 'al' : 'ai') + (lambert ? 'L' : 'S') + (env ? 'E' : '') + (o.city ? 'C' : '') + (o.local ? 'Y' : '') + (glow ? 'G' : '') + (o.see ? 'V' : '') + (o.key || '');
     return mat;
   }
   function glowMaterial(params, k, env) { return std(params, { glow: k === undefined ? 1 : k, env: !!env }); }
@@ -795,6 +799,8 @@ const Gfx = (() => {
     renderer.getContext().flush(); const t0 = performance.now(), L = renderer.info.programs;
     for (;;) { let n = 0; for (const p of L) if (p.isReady()) n++; if (cb) cb(n, L.length); if (n >= L.length || performance.now() - t0 > 45000) return; await new Promise(r => setTimeout(r, 40)); }
   }
+  /* Malzemenin gölgelendiricisi derlendi mi (parçalı nesnelerin eksik görünmemesi için) */
+  function ready(m) { if (!canDry) return true; const p = renderer.properties.get(m).currentProgram; return !!p && p.isReady(); }
   function setDry(v) { if (v === dry || (v && !canDry)) return; dry = v; if (!v) { lumFirst = true; shadowTick = 0; mirN = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true; } }
   /* Beklenmesi gereken çizim (bir kez pişirilip saklanan görüntüler) */
   function firm(fn) { const s = soft; soft = false; try { return fn(); } finally { soft = s; } }
@@ -802,7 +808,7 @@ const Gfx = (() => {
   function kick(sc, cam, target) {
     if (!canDry) return; const vis = [], cul = [], d = dry, sh = renderer.shadowMap.autoUpdate, ac = renderer.autoClear;
     sc.traverse(o => { if (o.isLight) return; if (!o.visible) { vis.push(o); o.visible = true; } if (o.frustumCulled) { cul.push(o); o.frustumCulled = false; } });
-    dry = true; try { renderer.setRenderTarget(target === undefined ? post.rtScene : target); renderer.render(sc, cam || camera); } catch (e) { console.error(e); }
+    dry = true; try { renderer.setRenderTarget(target === undefined ? post.rtScene : target); renderer.render(sc, cam || camera); if (inner && sc === inner.scene) pass(post.mMask, post.rtScene); } catch (e) { console.error(e); }
     dry = d; renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = sh; renderer.autoClear = ac; for (const o of vis) o.visible = false; for (const o of cul) o.frustumCulled = true; shadowTick = 0; sun.shadow.needsUpdate = sunFar.shadow.needsUpdate = true;
   }
   /* Sahnedeki her şeyi, gizli duranları da, bir kez gerçekten çizer: sürücünün ilk çizimde hazırladıkları ve dokular yükleme ekranında hazır olur */
@@ -1043,7 +1049,7 @@ const Gfx = (() => {
   /* ---------------- Kare ---------------- */
   /* Hız bulanıklığı kameranın kendi hızından çıkar: uzaklar net kalır, yakındaki yol ve direkler akar. Kameranın önünde duran makine maskelenir.
      EXT: makinenin yarı eni, yarı boyu, yarı uzunluğu; burun kamerasında gövdenin bittiği uzaklık (m) */
-  const EXT = [[5.9, 2.2, 8.4, 4], [1.25, 0.85, 2.4, 2.7], [2, 1.6, 4.4, 7], [2, 2.1, 3.7, 5], [2.4, 2.8, 7.6, 9], [3, 2.6, 9, 10], [3.8, 5.6, 2.8, 5], [7.5, 3, 10, 8], [5.4, 2.2, 5.4, 4], [6.4, 2.4, 7, 5]];
+  const EXT = [[5.9, 2.2, 8.4, 4], [1.25, 0.85, 2.4, 2.7], [2, 1.6, 4.4, 7], [2, 2.1, 3.7, 5], [2.4, 2.8, 7.6, 9], [3, 2.6, 9, 10], [3.8, 5.6, 2.8, 5], [7.5, 3, 10, 8], [5.4, 2.2, 5.4, 4], [6.4, 2.4, 7, 5], [3.2, 6.3, 2.4, 5], [0.85, 1.1, 0.85, 0.6]];
   const mv = { p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), vel: new THREE.Vector4(), own: new THREE.Vector4(-9, -9, 1, 1), near: 0.1, warm: false }, _mv = new THREE.Vector3();
   function motion(dt) {
     const c = camera.position, P = typeof Player !== 'undefined' ? Player : null; _mv.copy(c).sub(mv.p); mv.p.copy(c); mv.vel.w = 0; if (mv.warm) { mv.vel.set(0.001, 0.001, 0.01, 1); return; }
@@ -1172,7 +1178,7 @@ const Gfx = (() => {
   }
 
   return {
-    settle, setDry, sweep, drop, firm, kick, prime, gpuName, get dry() { return dry; }, get soft() { return soft; }, set soft(v) { soft = v && canDry; }, get missed() { return missed; }, get canDry() { return canDry; }, bakeCloudShadow, redoAmbient, init, resize, render, tick, applySky, updateSun, flash, flood, headlight, setQuality, setScale, tune, bench, makeDots, Bolts, std, glowMaterial, pass, fsMat, puff: puffTexture,
+    settle, setDry, ready, sweep, drop, firm, kick, prime, gpuName, get dry() { return dry; }, get soft() { return soft; }, set soft(v) { soft = v && canDry; }, get missed() { return missed; }, get canDry() { return canDry; }, bakeCloudShadow, redoAmbient, init, resize, render, tick, applySky, updateSun, flash, flood, headlight, setQuality, setScale, tune, bench, makeDots, Bolts, std, glowMaterial, pass, fsMat, puff: puffTexture,
     nearOnly, proxies, depthMat, get lite() { return lite; }, get shops() { return !lite || mid; }, set plain(v) { plain = v; }, get head() { return head; }, setAmbient, refreshAmbient, captureCity, recaptureCity, syncSky, shared, fx, QUALITY, hideRefl,
     mir, mirrorMat, mirrorUV, get mirRT() { return mirRT; }, setRefl(on, y) { reflOn = on; if (y !== undefined) reflY = y; }, set inner(v) { inner = v; }, get inner() { return inner; }, get q() { return q; },
     get renderer() { return renderer; }, get scene() { return scene; }, get camera() { return camera; },
