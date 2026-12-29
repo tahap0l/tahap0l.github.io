@@ -46,6 +46,29 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
+html, body { overscroll-behavior: none; touch-action: pan-x pan-y; }
+body.playing, body.playing #touchUi { touch-action: none; }
+@media (pointer: coarse) {
+  body input:not([type=range]):not([type=checkbox]), body textarea, body select { font-size: max(16px, 1em); }
+}
+#frameRate {
+  position: absolute; z-index: 5; pointer-events: none; user-select: none;
+  right: calc(var(--sr) + 10px); top: calc(var(--st) + 4px);
+  padding: 2px 6px; border-radius: 5px; color: #ecfff4; background: rgba(9,16,22,.76);
+  font: 600 11px/14px monospace; font-variant-numeric: tabular-nums;
+}
+body:not(.playing) #frameRate { display: none; }
+body.playing .hud-tr { top: 25px; }
+@media (orientation: portrait) and (max-width: 430px) {
+  body.touch #tUp, body.touch[data-m="car"]:not(.ev-calm) #tUp { right: 98px; bottom: 150px; }
+  body.touch #tDown { right: 98px; bottom: 216px; }
+}
+@media (orientation: portrait) and (max-width: 370px), (orientation: landscape) and (max-height: 350px) {
+  body.touch #touchUi { zoom: .85; }
+}
+@media (orientation: landscape) and (max-height: 300px) {
+  body.touch #touchUi { zoom: .73; }
+}
 body {
   background: var(--asfalt); color: var(--cizgi);
   font: 500 15px/1.35 var(--f-body); letter-spacing: .01em;
@@ -651,7 +674,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   #tSiren { left: 84px; bottom: 178px; width: 54px; height: 54px; }
 }
 @media (max-width: 400px) and (orientation: portrait) {
-  body.touch #tUp, body.touch[data-m="car"] #tUp { right: 98px; bottom: 150px; } body.touch #tDown { right: 160px; bottom: 178px; }
+  body.touch #tUp, body.touch[data-m="car"] #tUp { right: 98px; bottom: 150px; }
   #tPause, #tCam, #tBase, #tFull { width: 38px; } #tPause { left: 12px; } #tCam { left: 54px; } #tBase { left: 96px; } #tForm { left: 138px; width: 58px; } #tFull { left: 200px; }
 }
 @media (max-width: 699px) and (orientation: portrait) {
@@ -730,6 +753,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     <div id="popups"></div>
   </div>
 
+  <span id="frameRate" aria-hidden="true">– FPS</span>
   <div id="touchUi">
     <div id="tJoy"><div id="tKnob"></div></div>
     <button id="tBoost" class="tbtn" type="button">HIZ</button>
@@ -1118,12 +1142,12 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/save.js?v=12261809"></script>
 <script src="js/audio.js?v=12261809"></script>
 <script src="js/sky.js?v=12261809"></script>
-<script src="js/gfx.js?v=12261809"></script>
+<script src="js/gfx.js?v=12292901"></script>
 <script src="js/clouds.js?v=12261809"></script>
-<script src="js/mats.js?v=12261809"></script>
+<script src="js/mats.js?v=12292901"></script>
 <script src="js/textures.js?v=12261809"></script>
 <script src="js/effects.js?v=12261809"></script>
-<script src="js/sea.js?v=12261809"></script>
+<script src="js/sea.js?v=12292901"></script>
 <script src="js/deep.js?v=12261809"></script>
 <script src="js/scatter.js?v=12261809"></script>
 <script src="js/wreck.js?v=12261809"></script>
@@ -1135,7 +1159,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/jet.js?v=12261809"></script>
 <script src="js/base.js?v=12261809"></script>
 <script src="js/world.js?v=12261809"></script>
-<script src="js/input.js?v=12261809"></script>
+<script src="js/input.js?v=12292901"></script>
 <script src="js/titre.js?v=12261809"></script>
 <script src="js/ffb.js?v=12261809"></script>
 <script src="js/pads.js?v=12261809"></script>
@@ -1163,7 +1187,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/kure.js?v=12261809"></script>
 <script src="js/ucus.js?v=12261809"></script>
 <script src="js/ikiyuz.js?v=12261809"></script>
-<script src="js/weather.js?v=12261809"></script>
+<script src="js/weather.js?v=12292901"></script>
 <script src="js/traffic.js?v=12261809"></script>
 <script src="js/chase.js?v=12261809"></script>
 <script src="js/polis.js?v=12261809"></script>
@@ -1192,6 +1216,6 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/hud.js?v=12261809"></script>
 <script src="js/ui.js?v=12261809"></script>
 <script src="js/prova.js?v=12261809"></script>
-<script src="js/main.js?v=12261809"></script>
+<script src="js/main.js?v=12292901"></script>
 </body>
 </html>

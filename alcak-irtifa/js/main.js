@@ -332,10 +332,23 @@ const Game = (() => {
     if (raw > 0.09) { sm = clamp(sm, 0.004, 0.05); debt = 0; return Math.min(0.05, raw); }
     sm += (raw - sm) * (Math.abs(raw - sm) > sm * 0.45 ? 0.06 : 0.2); debt = clamp(debt + raw - sm, -0.05, 0.05); const pay = debt * 0.12; debt -= pay; return clamp(sm + pay, 0.001, 0.05);
   }
+  const meter = document.getElementById('frameRate');
+  let meterStart = 0, frames = 0;
+  function countFrame(now) {
+    if (!meter || state !== 'play' || document.hidden) { meterStart = 0; return; }
+    if (!meterStart) { meterStart = now; frames = 0; meter.textContent = '– FPS'; return; }
+    frames++;
+    if (now - meterStart >= 500) {
+      meter.textContent = Math.round(frames * 1000 / (now - meterStart)) + ' FPS';
+      meterStart = now; frames = 0;
+    }
+  }
+  document.addEventListener('visibilitychange', () => { meterStart = 0; });
   function frame(now) {
     requestAnimationFrame(frame);
     if (state === 'dead' || state === 'boot') return;
     if (Gfx.small && now - last < 10.2) return;                      // 120 Hz ekranda bir atla: pil ve ısı için 60 kare yeter
+    countFrame(now);
     const t0 = performance.now(); step1(now); auto.busy += performance.now() - t0; autoQuality(rawT);
   }
   let rawT = 0;

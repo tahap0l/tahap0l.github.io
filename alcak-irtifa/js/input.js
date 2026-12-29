@@ -71,7 +71,10 @@ const Input = (() => {
     });
     window.addEventListener('mouseup', (e) => { if (e.button === 0) mLeft = false; });
     stage.addEventListener('contextmenu', (e) => { if (enabled) e.preventDefault(); });
-    stage.addEventListener('wheel', (e) => { if (enabled) wheelZ = clamp(wheelZ + Math.sign(e.deltaY) * 0.12, -0.5, 1.2); }, { passive: true });
+    // Safari can send pinch gestures independently of pointer events.
+    const stopGesture = (e) => { if (enabled && e.cancelable) e.preventDefault(); };
+    for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, stopGesture, { passive: false });
+    stage.addEventListener('wheel', (e) => { if (enabled && !e.ctrlKey) wheelZ = clamp(wheelZ + Math.sign(e.deltaY) * 0.12, -0.5, 1.2); }, { passive: true });
 
     /* dokunmatik kumanda */
     const joy = $('tJoy'), knob = $('tKnob');
