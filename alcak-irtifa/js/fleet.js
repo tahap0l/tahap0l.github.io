@@ -186,6 +186,55 @@ const Fleet = (() => {
   const profiles={};
   for(const i in stats)profiles[i]=[base,...stats[i].map(([speed,acc,turn,armor,power=1,reload=1])=>({speed,acc,turn,armor,power,reload}))];
   const spec=i=>profiles[i]?.[pick(i)]||base;
+  // Blender köşe verisi: 3 kısa konum, 3 normal bileşeni, 3 sRGB baytı.
+  const pending=new Set();
+  async function loadMesh(i,k,id){
+    if(typeof Airframes==='undefined'||typeof DecompressionStream==='undefined'||!Airframes[id])return;
+    if(pending.has(id))return;
+    pending.add(id);
+    const model=cache.get(id);
+    model.visible=false;
+    try{
+      const bytes=Uint8Array.from(atob(Airframes[id]),c=>c.charCodeAt(0));
+      const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+      const buffer=await new Response(stream).arrayBuffer(),view=new DataView(buffer);
+      const n=view.getUint32(0,true),g=new THREE.BufferGeometry(),col=new THREE.Color();
+      const p=new Float32Array(n*3),normal=new Float32Array(n*3),color=new Float32Array(n*3);
+      for(let a=0;a<n;a++){
+        const offset=4+a*12;
+        for(let j=0;j<3;j++){
+          p[a*3+j]=view.getInt16(offset+j*2,true)/1500;
+          normal[a*3+j]=view.getInt8(offset+j+6)/126;
+        }
+        col.setRGB(view.getUint8(offset+9)/255,view.getUint8(offset+10)/255,view.getUint8(offset+11)/255,THREE.SRGBColorSpace);
+        col.toArray(color,a*3);
+      }
+      g.setAttribute('position',new THREE.BufferAttribute(p,3));
+      g.setAttribute('color',new THREE.BufferAttribute(color,3));
+      g.setAttribute('normal',new THREE.BufferAttribute(normal,3));
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array(buffer,4+n*12),1));
+      g.computeBoundingSphere();
+      const m=model.material;
+      m.side=THREE.FrontSide;m.metalness=i===0 ? .32 : .21;m.roughness=i===0 ? .51 : .68;
+      m.onBeforeCompile=shader=>{
+        shader.vertexShader='varying vec3 hullPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhullPoint=position;');
+        shader.fragmentShader='varying vec3 hullPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+          #include <color_fragment>
+          vec3 qFleet = hullPoint*vec3(1.6,2.5,1.18);
+          vec3 wFleet = max(fwidth(qFleet),vec3(0.001));
+          vec3 edgeFleet = abs(fract(qFleet+0.5)-0.5);
+          vec3 seamsFleet = (1.0-smoothstep(vec3(0.),wFleet*1.2+0.004,edgeFleet))*(1.0-smoothstep(vec3(0.025),vec3(0.095),wFleet))*smoothstep(vec3(0.001),vec3(0.005),wFleet);
+          float seamFleet=max(max(seamsFleet.x,seamsFleet.y),seamsFleet.z);
+          float patinaFleet=sin(hullPoint.x*7.1+sin(hullPoint.z*3.7))*sin(hullPoint.y*9.1+hullPoint.z*4.1);
+          diffuseColor.rgb*=1.0-seamFleet*0.16+0.035*patinaFleet;
+        `);
+      };
+      m.needsUpdate=true;
+      model.geometry.dispose();model.geometry=g;
+      model.userData.blender=true;
+    }catch(err){console.warn('Filo modeli yüklenemedi',id,err);}
+    finally{model.visible=true;pending.delete(id);}
+  }
   const stock=new WeakMap();
   function attach(i,root){
     if(!root)return;
@@ -197,7 +246,7 @@ const Fleet = (() => {
       const u=root.userData;
       for(const obj of [u.body,u.nozzle,...Object.values(u.move).map(m=>m.o)])obj.visible=!k;
       const single=k===1||k===2;
-      u.flames.forEach((o,j)=>{o.position.x=single ? 0 : j ? .66 : -.66;o.visible=k!==5&&(!single||!j);});
+      u.flames.forEach((o,j)=>{o.position.x=single ? 0 : (j ? 1 : -1)*(k===4 ? .96 : k===3 ? .73 : .66);o.visible=k!==5&&(!single||!j);});
     }else if(i===2){
       if(!Tank.turMesh)return;
       parent=Tank.turMesh.parent;Tank.turMesh.visible=!k;
@@ -209,17 +258,29 @@ const Fleet = (() => {
     let model=null;
     if(k){
       const id=i+'-'+k;
-      if(!cache.has(id))cache.set(id,build(i,k));
+      if(!cache.has(id)){cache.set(id,build(i,k));loadMesh(i,k,id);}
       model=cache.get(id);parent.add(model);
     }
     active.set(i,{root,k,model});
   }
   const $=id=>document.getElementById(id), trigger=$('fleetOpen'),dialog=$('fleetPanel'),list=$('fleetList');
   let last='';
+  const preview=document.createElement('button');
+  preview.type='button';preview.textContent='Modeli incele';preview.hidden=true;
+  preview.style.cssText='position:fixed;bottom:max(16px,var(--sb));left:50%;transform:translateX(-50%);padding:12px 22px;border:0;border-radius:9px;background:#ffca24;color:#10161c;font:700 15px system-ui;z-index:1500;cursor:pointer;';
+  $('stage').appendChild(preview);
+  const inspect=document.createElement('button');
+  inspect.type='button';inspect.textContent='360°';inspect.title='Seçili modeli incele';
+  inspect.style.cssText='background:#243341;color:white;border:1px solid #8999a7;border-radius:6px;cursor:pointer;font:700 14px system-ui;padding:8px;';
+  trigger.after(inspect);
+  function closePreview(){preview.hidden=true;$('hangar').style.visibility='';}
+  inspect.onclick=()=>{preview.hidden=false;preview.textContent='← Hangara dön';$('hangar').style.visibility='hidden';preview.focus({preventScroll:true});};
+  preview.onclick=closePreview;
+  window.addEventListener('keydown',e=>{if(!preview.hidden&&e.key==='Escape'){e.stopImmediatePropagation();closePreview();}},true);
   function update(state){
     attach(0,Player.jetMesh);
     for(const i of [2,9])attach(i,Forms.impl[i]?.group);
-    if(state!=='menu'){if(dialog.open)dialog.close();return;}
+    if(state!=='menu'){if(!preview.hidden)closePreview();if(dialog.open)dialog.close();return;}
     const i=Garage.cur(),name=pick(i)?types[i][pick(i)]:'Modeller';
     if(last!==name){last=name;trigger.textContent=name+' ▾';}
   }
