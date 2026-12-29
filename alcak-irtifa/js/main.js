@@ -398,7 +398,7 @@ const Game = (() => {
     if (Tune.on) Tune.tick(raw); if (state === 'photo') { Photo.tick(raw); Weather.still(); } else if (state === 'tune') Weather.still(); else { Weather.update(dt, state === 'play' || state === 'evend'); Player.visuals(Gfx.time, dt); }
     Deep.update(dt); Online.draw(dt); World.draw(); Polis.draw(Gfx.time); Traffic.draw(); Race.draw(Gfx.time); Chase.draw(Gfx.time);
     sunFocus(); lens(); Clouds.update(dt, state, City.sectorIdx);
-    Club.update(state, raw);
+    Fleet.update(state); Club.update(state, raw);
     Gfx.render(raw); Club.restore(); if (state === 'play') Defter.snap(); else if (state !== 'evend') Defter.idle(raw);
     if (state === 'play') Hud.frame(dt); else if (state !== 'evend') Vitrin.tilt(raw);
     if (state === 'play' || state === 'paused' || state === 'pick') Hud3D.render(); else if (state === 'evend') Hud3D.ceremony(raw); else if (state === 'menu') Prova.warm();

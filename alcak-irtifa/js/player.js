@@ -96,7 +96,7 @@ const Player = (() => {
 
   function damage(dmg, sx, sy, sz) {
     if (!P.alive || P.inv > 0 || !(dmg > 0) || Events.noDamage() || World.gentle) return; dmg *= Events.soft(); if (P.safeDeep && sy > WATER_Y - 1) return; if (P.form) dmg *= Forms.impl[P.form].armor || 1; if (P.auto) dmg *= 0.35;                    // otomatik inişte uçak düz ve yavaş uçar: haksız ölüm olmasın
-    P.hp -= dmg; sinceHit = 0; P.hurtFlash = 1;
+    P.hp -= dmg / Fleet.spec(P.form).armor; sinceHit = 0; P.hurtFlash = 1;
     shake(0.45);
     const dx = sx - pos.x, dz = sz - pos.z;
     P.dmgAng = Math.atan2(dx * right.x + dz * right.z, dx * fwd.x + dz * fwd.z); P.dmgT = 1.3;
@@ -591,7 +591,7 @@ const Player = (() => {
     P.safe = P.inv > 0 || P.zone;
     if (!leftBase && (Math.abs(pos.z - (BASE.z0 + BASE.z1) / 2) > 760 || Math.abs(pos.x - BASE.x) > 420)) leftBase = true;
     sinceHit += dt;
-    const eng = Save.stat('engine'), ag = Save.stat('agility').k, arm = Save.stat('armor');
+    const eng = Save.stat('engine'), model = Fleet.spec(0), ag = Save.stat('agility').k * model.turn, arm = Save.stat('armor');
     if (sinceHit > 4 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + arm.regen * dt);
 
     /* kumanda */
@@ -623,8 +623,8 @@ const Player = (() => {
     if (P.boosting) P.fuel = Math.max(0, P.fuel - dt); else P.fuel = Math.min(P.tank, P.fuel + dt * 0.42);
     const slow = P.approach || (P.auto && ap.stage === 1);
     const target = P.boosting ? eng.boost : (P.braking ? eng.cruise * 0.55 : (slow ? APP_V : eng.cruise * (P.auto ? 1.35 : 1)));
-    P.speed = damp(P.speed, target, P.boosting ? 1.3 : (P.braking ? 1.5 : 0.7), dt);
-    P.speed = clamp(P.speed - fwd.y * 16 * dt, 22, eng.boost * 1.25);
+    P.speed = damp(P.speed, slow || P.auto ? target : Math.max(40, target * model.speed), (P.boosting ? 1.3 : (P.braking ? 1.5 : 0.7)) * (slow || P.auto ? 1 : model.acc), dt);
+    P.speed = clamp(P.speed - fwd.y * 16 * dt, 22, eng.boost * 1.25 * model.speed);
     boostK = damp(boostK, P.boosting ? 1 : 0, 6, dt);
 
     /* konum ve çarpışma */
@@ -703,7 +703,8 @@ const Player = (() => {
         camF.lerp(fwd, 1 - Math.exp(-7 * dt)).normalize();
         camU.lerp(_v, 1 - Math.exp(-5 * dt)).normalize();
         const mouse = Input.mouse;
-        cam.position.copy(pos).addScaledVector(camF, -23 + groundK * 4).addScaledVector(camU, (mouse ? 5.1 : 5.6) - groundK * 1.2);
+        const wide = Fleet.pick(0) === 5 ? Math.min(2.8, Math.max(1.38, 2.1 / cam.aspect)) : 1;
+        cam.position.copy(pos).addScaledVector(camF, (-23 + groundK * 4) * wide).addScaledVector(camU, (mouse ? 5.1 : 5.6) * Math.sqrt(wide) - groundK * 1.2);
         const fl = City.groundY(cam.position.x, cam.position.z) + 1.6;
         if (cam.position.y < fl) cam.position.y = fl;
         /* fareyle uçarken burnun gösterdiği yer tam ekranın ortasındadır: imleç ortadaysa uçak düz gider */

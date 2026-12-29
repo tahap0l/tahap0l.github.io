@@ -32,8 +32,8 @@ const Tracked = (() => {
 
     function step(dt) {
       const P = Player, d = Input.drive(), wet = 1 - 0.25 * Gfx.shared.uWet.value; let gas = d.gas - d.brake; const boost = Input.held('boost') && P.fuel > 0.05 && Math.abs(gas) > 0.1; P.boosting = boost; P.fuel = boost ? Math.max(0, P.fuel - dt * 0.6) : Math.min(P.tank, P.fuel + dt * 0.3);
-      const vm = o.vmax * (boost ? 1.45 : 1), tgt = gas > 0 ? gas * vm : gas * o.vmax * 0.5, a = (Math.abs(tgt) > Math.abs(S.v) && Math.sign(tgt) === Math.sign(S.v || tgt) ? o.acc * (boost ? 1.8 : 1) : o.acc * 2.2) * wet; if (!S.air) S.v += clamp(tgt - S.v, -a * dt, a * dt); if (Input.held('hand') && !S.air) S.v = damp(S.v, 0, 4.5, dt); S.thr = damp(S.thr, Math.abs(gas) * 0.8 + Math.abs(d.steer) * 0.4, 6, dt);
-      const rev = S.v < -0.3 && gas < 0 ? -1 : 1, wt = -d.steer * rev * o.turn * (1 - 0.35 * clamp(Math.abs(S.v) / o.vmax, 0, 1)); if (!S.air) S.w = damp(S.w, wt, 5, dt); S.yaw = Forms.wrap(S.yaw + S.w * dt);
+      const model = Fleet.spec(o.id === 'tank' ? 2 : 3), vm = model.speed * o.vmax * (boost ? 1.45 : 1), tgt = gas > 0 ? gas * vm : gas * model.speed * o.vmax * 0.5, a = (Math.abs(tgt) > Math.abs(S.v) && Math.sign(tgt) === Math.sign(S.v || tgt) ? o.acc * (boost ? 1.8 : 1) : o.acc * 2.2) * wet * model.acc; if (!S.air) S.v += clamp(tgt - S.v, -a * dt, a * dt); if (Input.held('hand') && !S.air) S.v = damp(S.v, 0, 4.5, dt); S.thr = damp(S.thr, Math.abs(gas) * 0.8 + Math.abs(d.steer) * 0.4, 6, dt);
+      const rev = S.v < -0.3 && gas < 0 ? -1 : 1, wt = -d.steer * rev * model.turn * o.turn * (1 - 0.35 * clamp(Math.abs(S.v) / o.vmax, 0, 1)); if (!S.air) S.w = damp(S.w, wt, 5 * model.acc, dt); S.yaw = Forms.wrap(S.yaw + S.w * dt);
       const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); S.kx = damp(S.kx || 0, 0, 3, dt); S.kz = damp(S.kz || 0, 0, 3, dt); if (!S.air) { S.vx = damp(S.vx, fx * S.v, 7 * wet, dt); S.vz = damp(S.vz, fz * S.v, 7 * wet, dt); }
       pos.x += (S.vx + S.kx) * dt; pos.z += (S.vz + S.kz) * dt;
       /* zemin: dört köşe + orta */
@@ -49,7 +49,7 @@ const Tracked = (() => {
       Sfx.motor(o.snd, clamp(0.2 + Math.abs(S.v) / o.vmax * 0.55 + S.thr * 0.35, 0, 1.1), S.thr); Sfx.tyres(0, Math.abs(S.v) * 0.7); { const k = clamp(Math.abs(S.v) / o.vmax, 0, 1); Ffb.force(-d.steer * (0.16 + 0.2 * k), 0.2 + S.thr * 0.6, { road: S.air ? 0 : clamp(k * 0.75 + Math.abs(S.w) * 0.25, 0, 1), rf: 9 + Math.abs(S.v) * 0.7, spring: 0.5, damp: 1, eng: 0.7, tel: 0.4 }); } if (Math.abs(S.v) > 3) Pads.rumble(0.04 + Math.abs(S.v) * 0.004, 0.02, 60);
       /* taret nişana döner */
       Forms.rig.steer(dt, 2.6, 1.2, -0.3, 0.75); _v.set(0, o.tur.y + 0.6, o.tur.z).applyQuaternion(q).add(pos); Forms.aim(_v.x, _v.y, _v.z, 1600); let dx = P.ax, dy = P.ay, dz = P.az; if (o.lead) { const L = o.lead(P, _v); dx = L.x; dy = L.y; dz = L.z; }
-      _n.set(dx, dy, dz).applyQuaternion(_q.copy(q).invert()); const ty = Math.atan2(-_n.x, -_n.z), te = clamp(Math.asin(clamp(_n.y, -1, 1)), o.dep, o.elv); S.tur = Forms.turnTo(S.tur, ty, o.trv * dt); S.el += clamp(te - S.el, -o.trv * 0.8 * dt, o.trv * 0.8 * dt); S.lay = Math.abs(Forms.wrap(ty - S.tur)) + Math.abs(te - S.el); S.rec = damp(S.rec, 0, 5.5, dt);
+      _n.set(dx, dy, dz).applyQuaternion(_q.copy(q).invert()); const ty = Math.atan2(-_n.x, -_n.z), te = clamp(Math.asin(clamp(_n.y, -1, 1)), o.dep, o.elv); S.tur = Forms.turnTo(S.tur, ty, o.trv * model.turn * dt); S.el += clamp(te - S.el, -o.trv * 0.8 * dt, o.trv * 0.8 * dt); S.lay = Math.abs(Forms.wrap(ty - S.tur)) + Math.abs(te - S.el); S.rec = damp(S.rec, 0, 5.5, dt);
       P.acquire(dt); out(); o.fire(dt, api); if (Input.take('horn')) Sfx.horn(); if (Input.take('lights')) S.lit = !lit(); if (Input.take('flip')) { S.pit = S.rol = 0; }
     }
     function land(v) { Player.shake(clamp(v / 16, 0.3, 1.8)); Sfx.thud(1); Pads.rumble(1, 0.8, 260); Fx.trail(pos.x, pos.y + 0.6, pos.z, 6, 1.8, 0.6, 0.4); if (v > 18) World.explode(pos.x, pos.y + 1, pos.z, 13 + v * 0.35, 90 + v * 4, 2, false); }
@@ -91,7 +91,7 @@ const Tracked = (() => {
 /* ---------------- Tank ---------------- */
 const Tank = (() => {
   const { C, mt, W1 } = Veh, { beam, bx, ball, tube, disc } = Prim, RX = Math.PI / 2; const A = { t: 0, load: 1, kind: 0, coax: 0, smoke: 0 }; const _m = new THREE.Vector3(), _d = new THREE.Vector3();
-  const relT = () => 1.9 / Math.sqrt(Save.stat('gun').rate / 8.5);
+  const relT = () => 1.9 * Fleet.spec(2).reload / Math.sqrt(Save.stat('gun').rate / 8.5);
   function body() {
     const h = new GeoBuilder(true), t = new GeoBuilder(true), g = new GeoBuilder(true), PT = [0.62, 0.25], L = 3.75, W = 1.28;
     mt(h, PT[0], PT[1], () => {
@@ -135,7 +135,7 @@ const Tank = (() => {
     A.t -= dt; const P = Player, S = T.S; if (A.load < 1) { A.load = Math.min(1, A.load + dt / relT()); if (A.load >= 1) Sfx.reload(); }
     if (Input.held('fire') && A.load >= 1) {
       A.load = 0; S.rec = 1; P.muzzle('main', 1, _m); const gd = Save.stat('gun').dmg; _d.set(0, 0, -1).transformDirection(T.gunObj.matrixWorld); if (S.lay < 0.12) { _d.set(P.aimPx, P.aimPy, P.aimPz); const t = P.aimTarget; if (t && t.alive) { const tt = _d.distanceTo(_m) / 480; _d.set(t.x + t.vx * tt, World.aimY(t) + t.vy * tt, t.z + t.vz * tt); } _d.sub(_m).normalize(); }
-      World.fireShell(_m.x, _m.y, _m.z, _d.x, _d.y, _d.z, 480, 90 + gd * 11, 11, S.lay < 0.12 ? World.far(_m.x, _m.y, _m.z) : 0); Sfx.cannon(); P.gunFlash = 1; P.shake(0.75); Pads.rumble(1, 0.7, 260); Ffb.gun(1.3); Gfx.flash(_m.x, _m.y, _m.z, 160, 0.22, 0xffb060); S.pv += Math.cos(S.tur) * 0.5; S.rv -= Math.sin(S.tur) * 0.5; S.kx -= _d.x * 1.6; S.kz -= _d.z * 1.6;
+      World.fireShell(_m.x, _m.y, _m.z, _d.x, _d.y, _d.z, 480, (90 + gd * 11) * Fleet.spec(2).power, 11, S.lay < 0.12 ? World.far(_m.x, _m.y, _m.z) : 0); Sfx.cannon(); P.gunFlash = 1; P.shake(0.75); Pads.rumble(1, 0.7, 260); Ffb.gun(1.3); Gfx.flash(_m.x, _m.y, _m.z, 160, 0.22, 0xffb060); S.pv += Math.cos(S.tur) * 0.5; S.rv -= Math.sin(S.tur) * 0.5; S.kx -= _d.x * 1.6; S.kz -= _d.z * 1.6;
       for (let i = 0; i < 12; i++) { const k = 6 + Math.random() * 26; Gfx.smoke.emit(_m.x + _d.x, _m.y + _d.y, _m.z + _d.z, _d.x * k + (Math.random() - 0.5) * 8, _d.y * k + Math.random() * 3, _d.z * k + (Math.random() - 0.5) * 8, 0.9 + Math.random() * 0.8, 0.8, 4.5, 0.7, 0.66, 0.6, 0.34, 3.2, 0.7); } Fx.muzzle(_m.x + _d.x * 0.6, _m.y + _d.y * 0.6, _m.z + _d.z * 0.6, _d.x, _d.y, _d.z, 4.4); Fx.glow(_m.x + _d.x * 1.6, _m.y + _d.y * 1.6, _m.z + _d.z * 1.6, 3.6, 0.07, 9, 5, 1.6); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; Gfx.smoke.emit(P.x + Math.cos(a) * 3.4, P.y - 1.1, P.z + Math.sin(a) * 3.4, Math.cos(a) * 9, 0.6, Math.sin(a) * 9, 0.8, 0.8, 3.4, 0.6, 0.57, 0.52, 0.2, 2.6, 0.2); }
     }
     P.arms(dt, { gun: false }); if (Input.held('bomb') || Input.held('mg')) { A.coax -= dt; if (A.coax <= 0) { A.coax = 0.075; P.muzzle('coax', 1, _m); _d.set(P.aimPx, P.aimPy, P.aimPz).sub(_m).normalize(); World.fireBullet(_m.x, _m.y, _m.z, _d.x + (Math.random() - 0.5) * 0.01, _d.y + (Math.random() - 0.5) * 0.01, _d.z + (Math.random() - 0.5) * 0.01, 640, Save.stat('gun').dmg * 0.8); Sfx.gun(); Ffb.gun(0.16); Fx.muzzle(_m.x, _m.y, _m.z, _d.x, _d.y, _d.z, 0.8); } }

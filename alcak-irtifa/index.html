@@ -812,7 +812,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
     </section>
     <div class="hg-mid" id="hangarMid">
       <div id="garage" class="garage">
-        <div class="gr-top"><h2 class="hd">MAKİNE</h2><span id="mkDesc" class="gr-desc"></span></div>
+        <div class="gr-top"><h2 class="hd">MAKİNE</h2><button type="button" id="fleetOpen" aria-haspopup="dialog">Modeller ▾</button><span id="mkDesc" class="gr-desc"></span></div>
         <div id="mkList" class="mk-list"></div>
         <div class="gr-cond">
           <button id="btnTime" class="cond" type="button"><span class="lbl">Saat</span><b id="condTime"></b></button>
@@ -1178,13 +1178,13 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/forms.js?v=12261809"></script>
 <script src="js/cockpit.js?v=12261809"></script>
 <script src="js/car.js?v=12261809"></script>
-<script src="js/tank.js?v=12261809"></script>
+<script src="js/tank.js?v=123001"></script>
 <script src="js/boat.js?v=12261809"></script>
 <script src="js/mech.js?v=12261809"></script>
 <script src="js/archer.js?v=12261809"></script>
 <script src="js/dragon.js?v=12261809"></script>
 <script src="js/ufo.js?v=12261809"></script>
-<script src="js/heli.js?v=12261809"></script>
+<script src="js/heli.js?v=123001"></script>
 <script src="js/agoren.js?v=12261809"></script>
 <script src="js/salinim.js?v=12261809"></script>
 <script src="js/safak.js?v=12261809"></script>
@@ -1203,7 +1203,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/music.js?v=12261809"></script>
 <script src="js/photo.js?v=12261809"></script>
 <script src="js/map.js?v=12261809"></script>
-<script src="js/player.js?v=12261809"></script>
+<script src="js/player.js?v=123001"></script>
 <script src="js/vitrin.js?v=12261809"></script>
 <script src="js/net.js?v=12261809"></script>
 <script src="js/twin.js?v=12261809"></script>
@@ -1220,7 +1220,33 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/hud.js?v=12261809"></script>
 <script src="js/ui.js?v=12261809"></script>
 <script src="js/prova.js?v=12261809"></script>
+<style>
+#fleetOpen {flex:none;background:#ffca24;color:#13181d;font:bold 14px system-ui;padding:8px 12px;border:1px solid #171c21;border-radius:6px;cursor:pointer}
+.gr-top {align-items:center;gap:8px}.gr-desc{min-width:0}
+#fleetPanel{width:min(510px,94vw);max-height:90dvh;overflow:auto;padding:16px;border:1px solid #56616d;border-radius:14px;color:#f5f7f9;background:#121b24;font:14px system-ui;overscroll-behavior:contain;touch-action:pan-y}
+#fleetPanel::backdrop{background:#060a10ba}
+#fleetPanel h2{margin:6px 0 16px;font:900 23px system-ui}
+#fleetPanel button{font:bold 14px system-ui;cursor:pointer;min-height:40px;padding:9px 11px;border-radius:7px;background:#243341;border:1px solid #435361;color:#eef3f5}
+#fleetPanel button[aria-pressed=true]{background:#ffca24;color:#10161c;border-color:#ffca24}
+#fleetPanel button:hover{border-color:white}
+#fleetClose{float:right}
+#fleetList{display:grid;gap:6px;margin:12px 0}
+#fleetList button{text-align:left}
+#fleetList strong{display:block;font-size:17px}
+#fleetList small{display:block;font:500 12px/1.55 system-ui}
+@media(max-width:600px){.gr-desc{display:none}.gr-top{justify-content:space-between}}
+</style>
+<dialog id="fleetPanel" aria-labelledby="fleetTitle">
+<button type="button" id="fleetClose">Kapat</button>
+<h2 id="fleetTitle">FİLO SEÇİMİ</h2>
+<button type="button" data-kind="0">Jet</button>
+<button type="button" data-kind="2">Tank</button>
+<button type="button" data-kind="9">Helikopter</button>
+<div id="fleetList"></div>
+Standart model 100 puan. Değerler oyun içi karşılaştırma içindir.
+</dialog>
+<script src="js/fleet.js?v=123001"></script>
 <script src="js/club.js?v=12293001"></script>
-<script src="js/main.js?v=12293001"></script>
+<script src="js/main.js?v=123001"></script>
 </body>
 </html>
