@@ -15,6 +15,12 @@ const Lobby = (() => {
     { const f = on ? s.free : O.pick, lock = on ? !N.host || N.open : busy || !!shut; for (const [id, v] of [['onDuel', !f], ['onFree', f]]) { $(id).classList.toggle('sel', v); $(id).setAttribute('aria-pressed', v); $(id).disabled = lock; } }
     if (!on) return; $('onRoomT').textContent = N.open ? 'Herkese açık oda' : 'Oda kodu'; $('onRoomCode').textContent = N.open ? 'AÇIK' : N.code; $('onCopy').hidden = N.open; $('onShare').hidden = N.open || !navigator.share; $('onCopy').textContent = copyT ? 'Kopyalandı' : 'Bağlantıyı kopyala';
     const c = Sprint.S.call, run = Sprint.running(), mine = c && c.in.has(N.slot); $('onRaceCar').hidden = $('onRaceBoat').hidden = !!c || run; $('onRaceCar').disabled = $('onRaceBoat').disabled = !O.crew; $('onRaceIn').hidden = !c || mine; $('onRaceOut').hidden = !Sprint.on && !mine; $('onRaceOut').textContent = Sprint.on ? 'Yarıştan çık' : 'Vazgeç';
+    const chase = $('onPursuit');
+    chase.hidden = N.open || !N.host;
+    chase.disabled = !Pursuit.active && (!O.crew || !!c || run);
+    chase.textContent = Pursuit.active ? 'Takibi bitir' : 'Polis-kaçak başlat';
+    $('onPursuitNote').hidden = N.open;
+    if (Pursuit.active) { $('onRaceCar').disabled = $('onRaceBoat').disabled = $('onDuel').disabled = true; }
     $('onRaceN').textContent = Sprint.on ? 'Yarıştasın.' : run ? 'Yarış sürüyor. Bitince yenisine çağırabilirsin.' : c ? Sprint.KIND[c.k].place + ' · ' + c.in.size + ' sürücü hazır · ' + Sprint.secs() + ' saniye' : O.crew ? 'Çağrıya 20 saniye içinde katılanlar yarışır, boş yerlere yapay sürücüler girer.' : 'Odaya ikinci oyuncu gelince yarışa çağırabilirsin.';
     let h = '<div class="oda-h"><span>OYUNCULAR</span><i>' + (s.free ? N.list.length + '/' + N.max : 'VURUŞ / DÜŞÜŞ') + '</i></div>'; for (const q of O.order()) h += '<div class="oda-r' + (q.s === N.slot ? ' ben' : '') + '"><u style="background:' + O.COLORS[q.c] + '"></u><span>' + O.nameOf(q) + (q.s === N.slot ? '<em>sen</em>' : '') + (q.o === Math.min(...N.list.map(x => x.o)) ? '<em>oda sahibi</em>' : '') + (q.r ? '<em>' + q.r + ' ms</em>' : '') + '</span>' + (q.w ? '<s>★ ' + q.w + '</s>' : '') + (s.free ? '' : '<b>' + q.k + ' / ' + q.d + '</b>') + '</div>'; $('onList').innerHTML = h;
   }
@@ -25,6 +31,7 @@ const Lobby = (() => {
   const go = (f) => { Sfx.init(); Sfx.ui(); f(); sync(); };
 
   function init(panel, closePanel) {
+    $('onPursuit').addEventListener('click', () => { Pursuit.toggle(); sync(); });
     open = () => panel('panelOnline'); close = closePanel; O.onPanel(() => { if (!$('panelOnline').hidden) sync(); });
     if (window.claude) shut = 'Bu önizlemede çevrimiçi oyun kapalı. Oyunun kendi sayfasında açabilirsin: ' + page(); else if (!O.able) shut = 'Bu tarayıcı çevrimiçi oyunu desteklemiyor.';
     $('btnOnline').addEventListener('click', () => { Sfx.init(); Sfx.ui(); open(); }); $('btnPauseOnline').addEventListener('click', () => { Sfx.ui(); open(); }); $('btnOnlineClose').addEventListener('click', () => { if (O.wait && !O.on) O.cancel(); close(); });

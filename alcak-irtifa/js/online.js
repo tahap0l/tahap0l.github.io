@@ -178,7 +178,8 @@ const Online = (() => {
       case 'k': if (from !== N.slot) { const r = them.get(from); if (r) { if (T() - (r.kT || -1e9) < 2500) break; r.kT = T(); } if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
       case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17].includes(k) && (k !== 9 || calm(r, 'sy', 0.5, 2)) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, k === 14 || k === 17 ? 320 : 90), g: num(m.g, -1) }); break; }
       case 'l': { const p = Net.at(from), r = them.get(from); if (p && r && from !== N.slot && typeof m.v === 'string' && calm(r, 'lk', 0.5, 4)) { p.l = m.v.replace(/[^0-9a-z]/g, '').slice(0, 40); roster(); } break; }
-      case 'b': case 'f': case 'm': built(from, m); break; case 'r': Sprint.msg(from, m); break;
+      case 'pursuit': Pursuit.receive(from, m); break;
+      case 'b': case 'f': case 'm': built(from, m); break; case 'r': if (!Pursuit.active) Sprint.msg(from, m); break;
       case 'a': { const r = them.get(from); if (r) { r.away = !!m.v; rowT = 0; } break; }
       case 'sky': if (from === Net.hostSlot) { tune({ sky: m.v }); Hud.banner(Weather.label('time').toLocaleUpperCase('tr') + ' · ' + Weather.label('weather').toLocaleUpperCase('tr'), 'Odanın sahibi seçti', 'info'); } break;
       case 'mode': if (from === Net.hostSlot && !N.open) mode(!!m.v); break;
@@ -198,7 +199,7 @@ const Online = (() => {
     S.form = clamp(Save.opt.start || 0, 0, Forms.LIST.length - 1); field(S.form); show(true); rowT = 0; Net.say({ t: 'a', v: 0 });
     Hud.banner(N.open ? 'AÇIK ODA' : 'ODA ' + N.code, S.free ? 'Serbest dolaşma: düşman yok, kimse hasar almaz' : them.size ? them.size + 1 + ' oyuncu · ilk ' + WIN + ' vuruş kazanır' : 'Arkadaşın gelene kadar şehir senin', 'info');
   }
-  function clean() { Sprint.reset(); for (const r of them.values()) forget(r); them.clear(); inc.length = 0; zaps.length = 0; shots.length = 0; S.hold = 0; S.by = S.last = null; me.alive = false; show(false); if (sndOn) { sndOn = false; Sfx.rival(0); } }
+  function clean() { Pursuit.reset(); Sprint.reset(); for (const r of them.values()) forget(r); them.clear(); inc.length = 0; zaps.length = 0; shots.length = 0; S.hold = 0; S.by = S.last = null; me.alive = false; show(false); if (sndOn) { sndOn = false; Sfx.rival(0); } }
   /* Odadan çıkış: oyun tek başına sürer (dur: hangara dönülüyor) */
   function quit(stay) {
     want = null; S.net = 0; const was = live; live = false; if (N.on || N.busy) Net.leave(); S.note = ''; Save.net = null; Weather.follow(null); clean(); if (was && !stay) { Player.loadout(); if (World.free !== !!Save.opt.free) World.roam(Save.opt.free); else if (duel) World.wake(); Weather.change(); } duel = false; panel();
@@ -210,7 +211,7 @@ const Online = (() => {
 
   /* ---------------- her kare ---------------- */
   /* Oyunun durumundan bağımsız: paketleri yolla, oda hazırsa sortiyi başlat */
-  function frame() { if (N.on) Net.flush(); if (want && N.on && !['busy', 'boot', 'dead'].includes(Game.state)) { const w = want; want = null; Save.net = LEVELS; if (!Game.online(S.sec, w.back ? () => { begin(); setTimeout(() => { if (Game.state === 'play') Game.pause(); }, 0); } : begin, w.text)) want = w; } }
+  function frame() { if (N.on) Net.flush(); Pursuit.frame(); if (want && N.on && !['busy', 'boot', 'dead'].includes(Game.state)) { const w = want; want = null; Save.net = LEVELS; if (!Game.online(S.sec, w.back ? () => { begin(); setTimeout(() => { if (Game.state === 'play') Game.pause(); }, 0); } : begin, w.text)) want = w; } }
   /* Dünya güncellenmeden önce: öteki oyuncuların yeri ve vekil hedefleri */
   function tick(dt) {
     if (!live) return; beat(dt); const P = Player, now = T(), b = Twin.BOX[P.form], dom = P.form ? Forms.LIST[P.form].dom : 'air'; me.alive = P.alive; me.x = P.x; me.y = P.y + b[2]; me.z = P.z; me.vx = P.vx; me.vy = P.vy; me.vz = P.vz; me.r = b[0]; me.K.h = b[1]; me.K.sea = dom === 'sea'; me.K.air = dom === 'air'; if (P.alive && !Sprint.on) S.form = P.form; P.safe = false;
@@ -276,4 +277,78 @@ const Online = (() => {
     get clk() { return clk; }, get on() { return live; }, get duel() { return live && duel; }, get wait() { return N.busy || !!want; }, get able() { return Net.able(); }, get inc() { return inc.length; }
   };
   return API;
+})();
+
+/* Özel odada dönüşümlü takip. Yakalama kararını yalnız oda sahibi verir. */
+const Pursuit = (() => {
+  const N = Net.N, O = Online;
+  const label = ['', 'POLİSLER KAZANDI', 'KAÇAK KURTULDU', 'TUR İPTAL'];
+  let round = null, turn = 0, last = 0, next = 0, display = 0;
+  const hud = () => document.getElementById('pursuitHud');
+  function reset() {
+    round = null; last = next = display = 0;
+    if (hud()) hud().hidden = true;
+  }
+  function send() {
+    Net.say({ t: 'pursuit', runner: round.runner, end: round.end, lock: round.lock, result: round.result });
+  }
+  function receive(from, m) {
+    if (N.host || N.open || from !== Net.hostSlot || !Number.isInteger(m.runner) ||
+        !Number.isFinite(m.end) || !Number.isFinite(m.lock) || ![0,1,2,3].includes(m.result)) return;
+    round = { runner: m.runner, end: m.end, lock: m.lock, result: m.result, host: from };
+    display = 0;
+  }
+  function finish(result) {
+    round.result = result; round.end = Net.now() + 5500; send(); display = 0;
+  }
+  function toggle() {
+    if (!N.host || N.open) return;
+    if (round && !round.result) { finish(3); return; }
+    if (!O.crew || Sprint.S.call || Sprint.running() || N.list.length < 2) return;
+    O.choose(true);
+    const players = N.list.slice().sort((a,b) => a.o - b.o);
+    round = { runner: players[turn++ % players.length].s, end: Net.now() + 100000, lock: 0, result: 0, host: N.slot };
+    last = Net.now(); next = last + 250; display = 0; send();
+  }
+  function actor(slot) {
+    const a = slot === N.slot ? O.me : O.them.get(slot);
+    return a && a.alive && !a.stale ? a : null;
+  }
+  function distance(a,b) { return a && b ? Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z) : Infinity; }
+  function frame() {
+    if (!round) return;
+    const now = Net.now(), left = round.end - now;
+    if (!N.on || round.host !== Net.hostSlot || (round.result && left <= 0)) { reset(); return; }
+    const runner = actor(round.runner), mine = round.runner === N.slot;
+    let near = Infinity, target = null;
+    for (const p of N.list) if (p.s !== round.runner) {
+      const cop = actor(p.s), d = distance(cop, runner);
+      if (d < near) { near = d; target = cop; }
+    }
+    if (N.host && !round.result) {
+      const dt = Math.max(0, now - last); last = now;
+      if (N.list.length < 2 || !N.list.some(p => p.s === round.runner) || !O.S.free || Sprint.running()) finish(3);
+      else if (left <= 0) finish(2);
+      else {
+        round.lock = left <= 90000 && near <= 25 && dt < 500 ? round.lock + Math.min(dt, 90000-left) : 0;
+        if (round.lock >= 3000) finish(1);
+        else if (now >= next) { send(); next = now + 250; }
+      }
+    }
+    if (now < display) return;
+    display = now + 100;
+    const el = hud(); if (!el) return;
+    el.hidden = false;
+    const goal = mine ? target : runner, d = distance(O.me, goal);
+    let hint = 'Hedef aranıyor';
+    if (Number.isFinite(d)) {
+      const v = new THREE.Vector3(goal.x,goal.y,goal.z).applyMatrix4(Gfx.camera.matrixWorldInverse);
+      const arrow = '↑↗→↘↓↙←↖'[(Math.round(Math.atan2(v.x,-v.z)*4/Math.PI)+8)%8];
+      hint = arrow + ' ' + Math.round(d) + ' m';
+    }
+    const time = left > 90000 ? 'Hazır ' + Math.ceil((left-90000)/1000) : Math.max(0, Math.ceil(left/1000)) + ' sn';
+    el.textContent = label[round.result] || (mine ? 'KAÇAK' : 'POLİS') + ' · ' + time + ' · ' + hint + ' · %' + Math.min(100,Math.floor(round.lock/30));
+    el.style.borderColor = mine ? '#ff975c' : '#68d6ff';
+  }
+  return { toggle, receive, frame, reset, get active() { return !!round && !round.result; } };
 })();

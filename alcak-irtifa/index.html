@@ -754,6 +754,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
   </div>
 
   <span id="frameRate" aria-hidden="true">– FPS</span>
+  <div id="pursuitHud" hidden style="position:absolute;z-index:4;pointer-events:none;left:50%;transform:translateX(-50%);top:calc(var(--st) + 58px);white-space:nowrap;background:#101720ed;color:white;border:1px solid #68d6ff;border-radius:8px;padding:6px 9px;font:700 12px/1.2 monospace"></div>
   <div id="touchUi">
     <div id="tJoy"><div id="tKnob"></div></div>
     <button id="tBoost" class="tbtn" type="button">HIZ</button>
@@ -992,6 +993,8 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
       </div>
       <div id="onRoom" class="on-room" hidden>
         <div><div class="lbl" id="onRoomT">Oda kodu</div><div id="onRoomCode" class="on-code"></div><div class="row"><button id="onCopy" class="btn-dir" type="button">Bağlantıyı kopyala</button><button id="onShare" class="btn" type="button" hidden>Paylaş</button><button id="onLeave" class="btn" type="button">Odadan ayrıl</button></div>
+          <button id="onPursuit" type="button" class="btn-dir on-race" hidden>Polis-kaçak başlat</button>
+          <p id="onPursuitNote" class="dim">Özel odada ev sahibi başlatır. 10 sn hazırlık, 90 sn takip. Polis 25 m içinde 3 sn kalırsa kazanır. Dönüşüm serbest. Her tur kaçak değişir. Tur sonrası serbest dolaşma sürer.</p>
           <div class="lbl on-race">Yarış</div><div class="row"><button id="onRaceCar" class="btn-dir" type="button">Araba yarışı</button><button id="onRaceBoat" class="btn-dir" type="button">Tekne yarışı</button><button id="onRaceIn" class="btn-dir" type="button" hidden>Yarışa katıl</button><button id="onRaceOut" class="btn" type="button" hidden>Vazgeç</button></div><p id="onRaceN" class="dim"></p></div>
         <div id="onList" class="oda-l"></div>
       </div>
@@ -1203,9 +1206,9 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/vitrin.js?v=12261809"></script>
 <script src="js/net.js?v=12261809"></script>
 <script src="js/twin.js?v=12261809"></script>
-<script src="js/online.js?v=12261809"></script>
+<script src="js/online.js?v=12292902"></script>
 <script src="js/sprint.js?v=12261809"></script>
-<script src="js/lobby.js?v=12261809"></script>
+<script src="js/lobby.js?v=12292902"></script>
 <script src="js/hud3d.js?v=12261809"></script>
 <script src="js/garage.js?v=12261809"></script>
 <script src="js/ekran.js?v=12261809"></script>
