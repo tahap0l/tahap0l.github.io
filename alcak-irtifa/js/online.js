@@ -178,6 +178,7 @@ const Online = (() => {
       case 'k': if (from !== N.slot) { const r = them.get(from); if (r) { if (T() - (r.kT || -1e9) < 2500) break; r.kT = T(); } if (r && r.alive && r.seen && !r.dead) r.dead = true; killed(from, num(m.b, -1), num(m.f, -1)); } break;
       case 's': { const r = them.get(from), k = num(m.k, -1); if (r && live && [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17].includes(k) && (k !== 9 || calm(r, 'sy', 0.5, 2)) && calm(r, 'sq', 30, 45) && Array.isArray(m.p) && Array.isArray(m.d) && r.shots.length < 60 && Math.abs(num(m.p[0])) < 9000 && Math.abs(num(m.p[1])) < 3000 && Math.abs(num(m.p[2])) < 9000) r.shots.push({ k, t: num(m.a, 0), x: num(m.p[0]), y: num(m.p[1]), z: num(m.p[2]), dx: clamp(num(m.d[0]), -900, 900), dy: clamp(num(m.d[1]), -900, 900), dz: clamp(num(m.d[2]), -900, 900), v: clamp(num(m.v), 0, 900), r: clamp(num(m.r), 0, k === 14 || k === 17 ? 320 : 90), g: num(m.g, -1) }); break; }
       case 'l': { const p = Net.at(from), r = them.get(from); if (p && r && from !== N.slot && typeof m.v === 'string' && calm(r, 'lk', 0.5, 4)) { p.l = m.v.replace(/[^0-9a-z]/g, '').slice(0, 40); roster(); } break; }
+      case 'club': Club.receive(from, m); break;
       case 'pursuit': Pursuit.receive(from, m); break;
       case 'b': case 'f': case 'm': built(from, m); break; case 'r': if (!Pursuit.active) Sprint.msg(from, m); break;
       case 'a': { const r = them.get(from); if (r) { r.away = !!m.v; rowT = 0; } break; }
