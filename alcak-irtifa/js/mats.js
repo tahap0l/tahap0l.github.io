@@ -37,14 +37,14 @@ const Mats = (() => {
       float big = fbm(uv, 3.0, 5), fine = fbm(uv, 90.0, 3), mid = fbm(uv + 0.31, 14.0, 4);
       if (uL == 0) {                                            // asfalt
         vec4 v = vor(uv * 210.0, 210.0), k = vor(uv * 4.0 + (vec2(fbm(uv, 9.0, 4), fbm(uv + 0.5, 9.0, 4)) - 0.5) * 1.5, 4.0);
-        float st = smoothstep(0.62, 0.15, v.x), crack = (1.0 - smoothstep(0.004, 0.03, k.w)) * smoothstep(0.50, 0.60, fbm(uv + 0.17, 3.0, 3));
+        float st = (1.0 - smoothstep(0.15, 0.62, v.x)), crack = (1.0 - smoothstep(0.004, 0.03, k.w)) * smoothstep(0.50, 0.60, fbm(uv + 0.17, 3.0, 3));
         c = vec3(0.098, 0.097, 0.096) * (0.62 + 0.75 * v.z * st + 0.35 * big) * (0.85 + 0.3 * fine); c *= 1.0 - 0.72 * crack; h = 0.35 + 0.4 * st * v.z + 0.1 * fine - 0.35 * crack;
       } else if (uL == 1) {                                     // kaldırım karosu 50 cm
         vec2 p = uv * 6.0, id = floor(p), f = fract(p), e2 = min(f, 1.0 - f); float e = min(e2.x, e2.y), j = smoothstep(0.010, 0.030, e), r = h1(id + 2.0);
         c = mix(vec3(0.36, 0.35, 0.33), vec3(0.46, 0.44, 0.40), r) * (0.82 + 0.25 * mid + 0.18 * fine); c = mix(c * 0.33, c, j); c *= 1.0 - 0.25 * smoothstep(0.62, 0.8, big);
         h = 0.25 + j * (0.45 + 0.08 * r) + 0.10 * fine;
       } else if (uL == 2) {                                     // beton
-        vec4 v = vor(uv * 46.0, 46.0); float pore = smoothstep(0.16, 0.05, v.x) * step(0.72, v.z);
+        vec4 v = vor(uv * 46.0, 46.0); float pore = (1.0 - smoothstep(0.05, 0.16, v.x)) * step(0.72, v.z);
         c = vec3(0.47, 0.455, 0.43) * (0.72 + 0.42 * big + 0.14 * fine) * (1.0 - 0.45 * pore); c *= 1.0 - 0.16 * smoothstep(0.5, 0.75, fbm(uv * vec2(1.0, 1.0) + 0.4, 5.0, 4)); h = clamp(big * 0.7 + 0.15 + 0.1 * fine - 0.3 * pore, 0.0, 1.0);
       } else if (uL == 3) {                                     // çim
         float s = 0.0, m = 0.0; for (int i = 0; i < 7; i++) { float k = float(i) - 3.0; vec2 q = (mod(float(i), 2.0) < 0.5 ? uv : uv.yx) + float(i) * 0.137; float w = vn2(vec2(q.y * 24.0, (q.x + k * q.y) * 150.0), vec2(24.0, 150.0)); s = max(s, w * (0.72 + 0.28 * h1(vec2(float(i), 2.0)))); }
@@ -66,14 +66,14 @@ const Mats = (() => {
       } else if (uL == 9) {                                     // oluklu sac
         float w = 0.5 + 0.5 * cos(uv.x * 6.2831853 * 12.0); w = smoothstep(0.15, 0.85, w); c = vec3(0.60, 0.61, 0.60) * (0.72 + 0.28 * w) * (0.88 + 0.2 * big); float ru = smoothstep(0.62, 0.8, fbm(uv + 0.2, 6.0, 4)); c = mix(c, vec3(0.28, 0.14, 0.07), ru * 0.5); h = w;
       } else if (uL == 10) {                                    // çakıllı teras
-        vec4 v = vor(uv * 95.0, 95.0); c = mix(vec3(0.27, 0.265, 0.25), vec3(0.46, 0.445, 0.41), v.z) * (0.55 + 0.6 * smoothstep(0.6, 0.1, v.x)) * (0.8 + 0.4 * big); float pd = smoothstep(0.60, 0.68, fbm(uv + 0.8, 3.0, 4)); c *= 1.0 - 0.42 * pd; h = smoothstep(0.7, 0.1, v.x) * (1.0 - 0.6 * pd);
+        vec4 v = vor(uv * 95.0, 95.0); c = mix(vec3(0.27, 0.265, 0.25), vec3(0.46, 0.445, 0.41), v.z) * (0.55 + 0.6 * (1.0 - smoothstep(0.1, 0.6, v.x))) * (0.8 + 0.4 * big); float pd = smoothstep(0.60, 0.68, fbm(uv + 0.8, 3.0, 4)); c *= 1.0 - 0.42 * pd; h = (1.0 - smoothstep(0.1, 0.7, v.x)) * (1.0 - 0.6 * pd);
       } else if (uL == 11) {                                    // alaturka kiremit
         vec2 p = uv * vec2(12.0, 7.0); float rw = floor(p.y), cl = floor(p.x); vec2 f = fract(p); float arc = sqrt(max(0.0, 1.0 - pow(abs(f.x - 0.5) * 2.15, 2.0))), lap = f.y, r = h1(vec2(cl, rw) + 4.0), r2 = h1(vec2(cl, rw) + 31.0);
         c = mix(vec3(0.42, 0.155, 0.075), vec3(0.60, 0.27, 0.145), r); c = mix(c, vec3(0.24, 0.13, 0.09), step(0.84, r2) * 0.8); c *= (0.40 + 0.6 * arc) * (0.72 + 0.28 * smoothstep(0.0, 0.14, lap)) * (0.8 + 0.35 * mid); h = 0.15 + 0.6 * arc + 0.22 * (1.0 - lap);
       } else if (uL == 12) {                                    // kaya
         float r = abs(fbm(uv, 4.0, 7) - 0.5) * 2.0, q = fbm(uv + 0.33, 7.0, 6); vec4 v = vor(uv * 7.0 + (q - 0.5) * 1.4, 7.0); float cr = smoothstep(0.0, 0.12, v.w); c = mix(vec3(0.235, 0.215, 0.185), vec3(0.40, 0.37, 0.32), q) * (0.55 + 0.45 * cr) * (0.75 + 0.4 * fine); h = 0.5 * (1.0 - r) + 0.3 * q + 0.2 * cr;
       } else if (uL == 13) {                                    // toprak
-        vec4 v = vor(uv * 70.0, 70.0); c = mix(vec3(0.20, 0.145, 0.09), vec3(0.33, 0.255, 0.17), big) * (0.75 + 0.4 * fine); c = mix(c, vec3(0.36, 0.33, 0.28), smoothstep(0.34, 0.1, v.x) * step(0.7, v.z)); h = 0.4 * big + 0.3 * fine + 0.3 * smoothstep(0.4, 0.1, v.x) * v.z;
+        vec4 v = vor(uv * 70.0, 70.0); c = mix(vec3(0.20, 0.145, 0.09), vec3(0.33, 0.255, 0.17), big) * (0.75 + 0.4 * fine); c = mix(c, vec3(0.36, 0.33, 0.28), (1.0 - smoothstep(0.1, 0.34, v.x)) * step(0.7, v.z)); h = 0.4 * big + 0.3 * fine + 0.3 * (1.0 - smoothstep(0.1, 0.4, v.x)) * v.z;
       } else if (uL == 14) {                                    // mozaik karo 10 cm
         vec2 p = uv * 32.0, id = floor(p), f = fract(p), e2 = min(f, 1.0 - f); float j = smoothstep(0.03, 0.08, min(e2.x, e2.y)), r = h1(id + 6.0); c = vec3(0.68, 0.67, 0.65) * (0.72 + 0.4 * r); c = mix(vec3(0.33), c, j); h = 0.3 + 0.5 * j + 0.1 * r;
       } else {                                                  // ahşap kalas
@@ -285,7 +285,7 @@ const Mats = (() => {
       vec2 wu = vec2(vFu.x, Lp.y); vec4 ma = texture(uMatA, vec3(wu * sC.y, sC.x));
       vec3 wall = ma.rgb * ma.rgb * diffuseColor.rgb * 1.3; float wr = sF.y, wo = 1.0; vec2 wn = vec2(0.0);
       #ifndef AI_LITE
-      { vec4 mn = texture(uMatN, vec3(wu * sC.y, sC.x)); wn = (mn.xy * 2.0 - 1.0) * smoothstep(260.0, 40.0, dist); wr = mn.z; wo = mn.w; }
+      { vec4 mn = texture(uMatN, vec3(wu * sC.y, sC.x)); wn = (mn.xy * 2.0 - 1.0) * (1.0 - smoothstep(40.0, 260.0, dist)); wr = mn.z; wo = mn.w; }
       #endif
       float gr = texture(uMatA, vec3(vec2(vFu.x + Nw.x * 31.0, Lp.y * 0.4) * 0.017, 2.0)).a;
       #ifdef AI_LITE
@@ -346,7 +346,7 @@ const Mats = (() => {
             }
             vec3 lv = r3 - vec3(R.x * 0.5, R.y * 0.86, min(R.z * 0.5, 2.4)); float lk = 1.7 / (1.0 + dot(lv, lv) * 0.30), corner = 0.65 + 0.35 * smoothstep(0.0, 0.7, min(min(r3.x, R.x - r3.x), min(r3.y, R.y - r3.y)));
             inC = ic * (dl * exp(-r3.z * 0.24) * vec3(0.92, 1.0, 1.08) + lamp * lk * lit * (uWinK * 0.62 + (shop * 0.42 + lob * 0.25) * day)) * corner;
-            if (shop > 0.5) { float gk = lit * (uWinK * 0.55 + 0.30 * day), zf = sty < 1.5 ? 0.62 : sty < 3.5 ? 1.35 : 0.7; vec2 qf = p.xy + v.xy * (zf / v.z); inC += sem * lamp * gk; if (zf < R.z && qf.x > 0.0 && qf.x < R.x && qf.y < 3.4) { vec4 sl = textureGrad(uSrB, vec3(qf.x / 6.4, qf.y / 3.2, sty * 2.0 + mod(vr, 2.0)), vec2(pw / 6.4, 0.0), vec2(0.0, pw / 3.2)); sl.rgb *= sl.rgb; vec3 fe = sl.rgb * max(sl.a * 2.0 - 1.0, 0.0) * 5.0; sl.a = min(sl.a * 2.0, 1.0); float ps = smoothstep(0.30, 0.10, pw); inC = mix(inC * (1.0 - 0.35 * exp(-max(0.0, R.z - zf)) * 0.0), sl.rgb * (dl * 1.5 * vec3(0.96, 1.0, 1.04) + lamp * lit * (uWinK * 0.52 + 0.46 * day) * (0.55 + 0.45 * smoothstep(0.2, 2.6, qf.y))), sl.a * ps) + fe * lamp * gk * ps; } }
+            if (shop > 0.5) { float gk = lit * (uWinK * 0.55 + 0.30 * day), zf = sty < 1.5 ? 0.62 : sty < 3.5 ? 1.35 : 0.7; vec2 qf = p.xy + v.xy * (zf / v.z); inC += sem * lamp * gk; if (zf < R.z && qf.x > 0.0 && qf.x < R.x && qf.y < 3.4) { vec4 sl = textureGrad(uSrB, vec3(qf.x / 6.4, qf.y / 3.2, sty * 2.0 + mod(vr, 2.0)), vec2(pw / 6.4, 0.0), vec2(0.0, pw / 3.2)); sl.rgb *= sl.rgb; vec3 fe = sl.rgb * max(sl.a * 2.0 - 1.0, 0.0) * 5.0; sl.a = min(sl.a * 2.0, 1.0); float ps = (1.0 - smoothstep(0.10, 0.30, pw)); inC = mix(inC * (1.0 - 0.35 * exp(-max(0.0, R.z - zf)) * 0.0), sl.rgb * (dl * 1.5 * vec3(0.96, 1.0, 1.04) + lamp * lit * (uWinK * 0.52 + 0.46 * day) * (0.55 + 0.45 * smoothstep(0.2, 2.6, qf.y))), sl.a * ps) + fe * lamp * gk * ps; } }
             #ifdef AI_LITE
             inC = mix(inC, inF, smoothstep(0.06, 0.11, pw));
             #endif
@@ -366,12 +366,12 @@ const Mats = (() => {
           #ifndef AI_LITE
           vec3 ph = h33(vec3(pid, 1.0)); vec2 wob = (ph.xy - 0.5) * 0.030 + (vec2(sin(vFu.x * 1.9 + ph.z * 6.0), sin(Lp.y * 2.3 + ph.x * 6.0))) * 0.0032; nt = mix(nt, wob * (1.0 - fr) * (1.0 - smoothstep(0.5, 3.0, pw) * 0.6), open * gin); nt = mix(nt, wn, open * (1.0 - gin));
           #endif
-          wo = mix(wo, mix(0.62, mix(1.0, 0.8, smoothstep(0.12, 0.0, 1.0 - w.y)), gin), open);
+          wo = mix(wo, mix(0.62, mix(1.0, 0.8, (1.0 - smoothstep(0.0, 0.12, 1.0 - w.y))), gin), open);
           aiSun = mix(1.0, mix(0.35, sunIn, gin), open);
         } else if (kind < 3.5) {                               // panjur
           float s = fract(Lp.y / 0.17), sh = smoothstep(0.0, 0.75, s); vec3 lc = vec3(0.24, 0.25, 0.26) * mix(0.25 + 0.75 * sh, 0.6, smoothstep(0.03, 0.12, pw)); alb = mix(alb, mix(lc, vec3(0.3), fr), open); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, 0.45 * (1.0 - smoothstep(0.03, 0.12, pw))), open); aiSun = mix(1.0, sunIn, open);
         } else {                                               // kepenk
-          float s = fract(Lp.y / 0.11), rb = 0.72 + 0.28 * smoothstep(0.0, 0.3, s) * smoothstep(1.0, 0.7, s); vec3 lc = mix(vec3(0.34, 0.36, 0.38), mix(vec3(0.22), h33(vec3(id, 2.0)) * 0.5, 0.4), step(0.6, h.y)) * mix(rb, 0.86, smoothstep(0.03, 0.12, pw)); alb = mix(alb, lc * (0.7 + 0.5 * gr), open * gin); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, (s - 0.5) * 0.5 * (1.0 - smoothstep(0.02, 0.1, pw))), open); aiSun = mix(1.0, sunIn, open);
+          float s = fract(Lp.y / 0.11), rb = 0.72 + 0.28 * smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.7, 1.0, s)); vec3 lc = mix(vec3(0.34, 0.36, 0.38), mix(vec3(0.22), h33(vec3(id, 2.0)) * 0.5, 0.4), step(0.6, h.y)) * mix(rb, 0.86, smoothstep(0.03, 0.12, pw)); alb = mix(alb, lc * (0.7 + 0.5 * gr), open * gin); rgh = mix(rgh, 0.5, open); nt = mix(nt, vec2(0.0, (s - 0.5) * 0.5 * (1.0 - smoothstep(0.02, 0.1, pw))), open); aiSun = mix(1.0, sunIn, open);
         }
       }
       diffuseColor.rgb = alb; roughnessFactor = clamp(rgh - uWet * 0.18, 0.03, 1.0); metalnessFactor = met; aiOcc = wo; totalEmissiveRadiance += emi;
@@ -393,7 +393,7 @@ const Mats = (() => {
       if (lp.z > 0.5) { vec4 mb = texture(uMatA, vec3(wu.yx * lp.x * 0.23 + 0.37, L)); al = mix(al, mb.rgb * mb.rgb, 0.45); }
       float mac = texture(uMatA, vec3(wu * 0.011, 2.0)).a, mc2 = texture(uMatA, vec3(wu.yx * 0.047 + 0.2, 2.0)).a; al *= 0.62 + 0.5 * mac + 0.26 * mc2;
       vec2 nt = vec2(0.0); float rg = lp.y, ao = 1.0;
-      if (dist < 240.0) { vec4 mn = texture(uMatN, vec3(wu * lp.x, L)); nt = (mn.xy * 2.0 - 1.0) * smoothstep(240.0, 30.0, dist); rg = mn.z; ao = mn.w; }
+      if (dist < 240.0) { vec4 mn = texture(uMatN, vec3(wu * lp.x, L)); nt = (mn.xy * 2.0 - 1.0) * (1.0 - smoothstep(30.0, 240.0, dist)); rg = mn.z; ao = mn.w; }
       #endif
       float gut = 0.0;
       if (road) {
@@ -403,7 +403,7 @@ const Mats = (() => {
         vec3 ph = vec3(0.0);
         #ifndef AI_LITE
         /* eski yamalar */
-        vec2 pc = vec2(wu.x * 0.18 + floor(wu.y * 0.31) * 0.37, wu.y * 0.31); ph = h33(vec3(floor(pc), 7.0)); if (ph.x > 0.93) { vec2 pf = fract(pc); vec2 pe = min(pf, 1.0 - pf) * vec2(5.5, 3.2); float pm = smoothstep(0.25, 0.32, min(pe.x, pe.y)); al *= mix(1.0, 0.62 + 0.5 * ph.y, pm); al *= 1.0 - 0.5 * smoothstep(0.12, 0.0, abs(min(pe.x, pe.y) - 0.28)); }
+        vec2 pc = vec2(wu.x * 0.18 + floor(wu.y * 0.31) * 0.37, wu.y * 0.31); ph = h33(vec3(floor(pc), 7.0)); if (ph.x > 0.93) { vec2 pf = fract(pc); vec2 pe = min(pf, 1.0 - pf) * vec2(5.5, 3.2); float pm = smoothstep(0.25, 0.32, min(pe.x, pe.y)); al *= mix(1.0, 0.62 + 0.5 * ph.y, pm); al *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.12, abs(min(pe.x, pe.y) - 0.28))); }
         #endif
         if (ns != ew) {
           float a = ns ? d.x : d.y, l = ns ? d.y : d.x, aa = abs(a), al2 = abs(l), ap = a * sign(l) * (ns ? 1.0 : -1.0);
@@ -420,7 +420,7 @@ const Mats = (() => {
           float tr = exp(-pow((abs(abs(aa - 3.5) - 1.75) - 0.82) * 2.6, 2.0)), oil = exp(-pow((abs(aa - 3.5) - 1.75) * 2.8, 2.0)); al *= 1.0 - 0.16 * tr - 0.22 * oil * smoothstep(0.35, 0.8, mc2) * step(aa, 7.0); rg -= 0.10 * tr;   // lastik izi, yağ
           gut = smoothstep(9.2, 9.95, aa);
           #ifndef AI_LITE
-          vec2 mh = vec2(aa - 1.75, abs(fract(l / 40.0 + ph.z * 0.0 + 0.23) - 0.5) * 40.0); float mr = length(mh); if (mr < 0.35) { float ring = smoothstep(0.025, 0.0, abs(mr - 0.305)); al = vec3(0.030, 0.028, 0.027) * (0.75 + 0.5 * step(0.5, fract(mh.x * 11.0)) * step(0.5, fract(mh.y * 11.0))) * (1.0 - 0.6 * ring); rg = 0.62; ao = 1.0; }
+          vec2 mh = vec2(aa - 1.75, abs(fract(l / 40.0 + ph.z * 0.0 + 0.23) - 0.5) * 40.0); float mr = length(mh); if (mr < 0.35) { float ring = (1.0 - smoothstep(0.0, 0.025, abs(mr - 0.305))); al = vec3(0.030, 0.028, 0.027) * (0.75 + 0.5 * step(0.5, fract(mh.x * 11.0)) * step(0.5, fract(mh.y * 11.0))) * (1.0 - 0.6 * ring); rg = 0.62; ao = 1.0; }
           #endif
         }
         #ifdef AI_LITE
@@ -432,12 +432,12 @@ const Mats = (() => {
         al = mix(al, vec3(0.62, 0.61, 0.58) * (0.78 + 0.3 * ma.a), pt * 0.93); rg = mix(rg, 0.62, pt);
         al *= 1.0 - 0.45 * gut * (0.5 + 0.5 * mc2);
       } else al *= diffuseColor.rgb;
-      if (walk) { vec2 c = vWPos.xz + 1440.0, d = c - floor(c / 120.0 + 0.5) * 120.0, ad = abs(d); float e = min(ad.x, ad.y); al *= mix(0.72, 1.0, smoothstep(10.2, 11.4, e)); float o = max(ad.x, ad.y); if (e > 10.55 && e < 11.15 && o > 11.0 && o < 15.0) { vec2 q = fract(wu * 5.0) - 0.5; float dt = smoothstep(0.32, 0.26, length(q)); al = vec3(0.60, 0.40, 0.04) * (0.7 + 0.4 * dt) * (0.7 + 0.5 * mc2); } }
+      if (walk) { vec2 c = vWPos.xz + 1440.0, d = c - floor(c / 120.0 + 0.5) * 120.0, ad = abs(d); float e = min(ad.x, ad.y); al *= mix(0.72, 1.0, smoothstep(10.2, 11.4, e)); float o = max(ad.x, ad.y); if (e > 10.55 && e < 11.15 && o > 11.0 && o < 15.0) { vec2 q = fract(wu * 5.0) - 0.5; float dt = (1.0 - smoothstep(0.26, 0.32, length(q))); al = vec3(0.60, 0.40, 0.04) * (0.7 + 0.4 * dt) * (0.7 + 0.5 * mc2); } }
       /* ıslaklık ve su birikintileri */
       float wet = uWet * up, pud = 0.0;
-      if (wet > 0.01) { pud = smoothstep(0.50, 0.40, mc2 * 0.55 + mac * 0.45 - gut * 0.30 - (road ? 0.02 : -0.10)) * smoothstep(0.15, 0.7, uWet); al *= 1.0 - 0.52 * wet; rg = mix(mix(rg, rg * 0.42, wet), 0.025, pud); nt *= 1.0 - pud; ao = mix(ao, 1.0, pud); al *= 1.0 - 0.45 * pud;
+      if (wet > 0.01) { pud = (1.0 - smoothstep(0.40, 0.50, mc2 * 0.55 + mac * 0.45 - gut * 0.30 - (road ? 0.02 : -0.10))) * smoothstep(0.15, 0.7, uWet); al *= 1.0 - 0.52 * wet; rg = mix(mix(rg, rg * 0.42, wet), 0.025, pud); nt *= 1.0 - pud; ao = mix(ao, 1.0, pud); al *= 1.0 - 0.45 * pud;
         #ifndef AI_LITE
-        if (uRain > 0.0 && dist < 60.0) { vec2 rs = vec2(0.0); for (int i = 0; i < 2; i++) { vec2 rp = wu * (2.9 + float(i) * 1.7) + float(i) * 3.7, ri = floor(rp), rf = fract(rp) - 0.5; vec3 rh = h33(vec3(ri, float(i))); float rt = fract(uTimeG * (0.9 + rh.z * 0.5) + rh.x), rr = length(rf - (rh.xy - 0.5) * 0.4), w = sin((rr - rt * 0.5) * 46.0) * smoothstep(0.10, 0.0, abs(rr - rt * 0.5)) * (1.0 - rt); rs += normalize(rf + 1e-4) * w; } nt += rs * 0.11 * uRain * mix(0.25, 1.0, pud) * smoothstep(38.0, 5.0, dist); }
+        if (uRain > 0.0 && dist < 60.0) { vec2 rs = vec2(0.0); for (int i = 0; i < 2; i++) { vec2 rp = wu * (2.9 + float(i) * 1.7) + float(i) * 3.7, ri = floor(rp), rf = fract(rp) - 0.5; vec3 rh = h33(vec3(ri, float(i))); float rt = fract(uTimeG * (0.9 + rh.z * 0.5) + rh.x), rr = length(rf - (rh.xy - 0.5) * 0.4), w = sin((rr - rt * 0.5) * 46.0) * (1.0 - smoothstep(0.0, 0.10, abs(rr - rt * 0.5))) * (1.0 - rt); rs += normalize(rf + 1e-4) * w; } nt += rs * 0.11 * uRain * mix(0.25, 1.0, pud) * (1.0 - smoothstep(5.0, 38.0, dist)); }
         #endif
       }
       diffuseColor.rgb = al; roughnessFactor = clamp(rg, 0.02, 1.0); metalnessFactor = 0.0; aiOcc = ao; aiPud = max(pud, wet * 0.35 * (road ? 1.0 : 0.6)); aiNt = nt;

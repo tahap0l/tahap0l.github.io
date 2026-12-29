@@ -76,16 +76,18 @@ const Input = (() => {
     /* dokunmatik kumanda */
     const joy = $('tJoy'), knob = $('tKnob');
     if (joy) {
-      let id = -1, ox = 0, oy = 0;
+      let id = -1, ox = 0, oy = 0, radius = 46;
       const end = (e) => { if (e.pointerId !== id) return; id = -1; tch.jx = 0; tch.jy = 0; if (knob) knob.style.transform = 'translate(-50%,-50%)'; };
       joy.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        if (id !== -1) return;
         id = e.pointerId; ox = e.clientX; oy = e.clientY;
+        radius = Math.max(28, (joy.clientWidth - (knob ? knob.offsetWidth : 58)) / 2);
         try { joy.setPointerCapture(id); } catch (err) { /* yok say */ }
       });
       joy.addEventListener('pointermove', (e) => {
         if (e.pointerId !== id) return;
-        const R = 52;
+        const R = radius;
         let dx = (e.clientX - ox) / R, dy = (e.clientY - oy) / R;
         const l = Math.hypot(dx, dy);
         if (l > 1) { dx /= l; dy /= l; }
@@ -93,6 +95,11 @@ const Input = (() => {
         if (knob) knob.style.transform = 'translate(calc(-50% + ' + (dx * R).toFixed(0) + 'px), calc(-50% + ' + (dy * R).toFixed(0) + 'px))';
       });
       joy.addEventListener('pointerup', end); joy.addEventListener('pointercancel', end);
+      joy.addEventListener('lostpointercapture', end);
+      const resetJoy = () => end({ pointerId: id });
+      window.addEventListener('blur', resetJoy);
+      window.addEventListener('resize', resetJoy);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) resetJoy; });
     }
     hold('tFire', 'fire', 'fire'); hold('tBoost', 'boost', 'boost'); hold('tRocket', 'rocket', 'rocket');
     hold('tMissile', null, 'missile'); hold('tBomb', null, 'bomb'); hold('tPause', null, 'pause'); hold('tCam', null, 'cam'); hold('tBase', null, 'base'); hold('tUp', null, 'hand'); hold('tDown', null, 'brake'); hold('tEvent', null, 'event'); hold('tSiren', null, 'horn');

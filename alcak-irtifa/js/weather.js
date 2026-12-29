@@ -59,7 +59,7 @@ const Weather = (() => {
         gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
       }`, fragmentShader: `
       uniform vec3 uCol; uniform float uA; varying vec2 vQ; varying float vA, vL;
-      void main() { float k = (1.0 - vQ.x * vQ.x) * smoothstep(0.0, 0.25, vQ.y) * smoothstep(1.0, 0.45, vQ.y); gl_FragColor = vec4(uCol * (1.0 + vL * vec3(1.0, 0.92, 0.78)), k * vA * uA);
+      void main() { float k = (1.0 - vQ.x * vQ.x) * smoothstep(0.0, 0.25, vQ.y) * (1.0 - smoothstep(0.45, 1.0, vQ.y)); gl_FragColor = vec4(uCol * (1.0 + vL * vec3(1.0, 0.92, 0.78)), k * vA * uA);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });

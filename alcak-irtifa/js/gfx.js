@@ -28,14 +28,14 @@ const Gfx = (() => {
   /* pr: en yüksek piksel oranı · px: en çok piksel (milyon) · msaa: çoklu örnekleme · fxaa: son geçişte kenar yumuşatma · shadow/near: uzak ve yakın gölge haritası
      every: uzak gölge kaç karede bir · levels: parlama kademesi · ao: ortam kapanması örneği · refl: su/ıslak yol yansımasının çözünürlük oranı · taps: yumuşak gölge örneği */
   const QUALITY = {
-    ultra:  { pr: 2,    px: 4.6, msaa: 4, fxaa: false, shadow: 4096, near: 4096, every: 2, levels: 6, ao: 20, refl: 0.6, taps: 16, pcss: 1, rays: 40, local: true, blur: true, aniso: 12, mir: 2 },
-    high:   { pr: 1.5,  px: 3.2, msaa: 4, fxaa: false, shadow: 2048, near: 2048, every: 2, levels: 6, ao: 12, refl: 0.4, taps: 10, pcss: 1, rays: 28, local: true, blur: false, aniso: 8, mir: 3 },
-    medium: { pr: 1.25, px: 2.4, msaa: 0, fxaa: true,  shadow: 2048, near: 1024, every: 6, levels: 5, ao: 0,  refl: 0,   taps: 0,  pcss: 0, rays: 0,  local: false, blur: false, aniso: 4, f11: true, shop: true },
+    ultra:  { pr: 2,    px: 4.6, msaa: 4, fxaa: false, shadow: 4096, near: 4096, every: 2, levels: 6, ao: 20, refl: 0.67, taps: 16, pcss: 1, rays: 40, local: true, blur: true, aniso: 12, mir: 2 },
+    high:   { pr: 1.5,  px: 3.2, msaa: 4, fxaa: false, shadow: 2048, near: 2048, every: 2, levels: 6, ao: 12, refl: 0.45, taps: 10, pcss: 1, rays: 28, local: true, blur: false, aniso: 8, mir: 3 },
+    medium: { pr: 1.25, px: 2.4, msaa: 0, fxaa: true,  shadow: 2048, near: 1024, every: 6, levels: 5, ao: 0,  refl: 0,   taps: 0,  pcss: 0, rays: 0,  local: false, blur: false, aniso: 6, f11: true, shop: true },
     low:    { pr: 0.85, px: 1.3, msaa: 0, fxaa: true,  shadow: 1024, near: 1024, every: 9, levels: 4, ao: 0,  refl: 0,   taps: 0,  pcss: 0, rays: 0,  local: false, blur: false, aniso: 2, f11: true }
   };
 
   /* Telefon: ekran küçük, işlemci zayıf. Görüntü keskin tutulur, gölge haritaları ve parlama kademeleri kısılır */
-  const SMALL = { medium: { pr: 1.5, px: 1.1, shadow: 1024, near: 1024, every: 10, levels: 4 }, low: { pr: 1.15, px: 0.8, shadow: 1024, near: 768, every: 14, levels: 4 } };
+  const SMALL = { medium: { pr: 1.65, px: 1.1, shadow: 1024, near: 1024, every: 10, levels: 4 }, low: { pr: 1.15, px: 0.8, shadow: 1024, near: 768, every: 14, levels: 4 } };
 
   /* Bütün malzemelerin paylaştığı değerler */
   const v4 = () => new THREE.Vector4(0, 0, 0, 1);
@@ -232,9 +232,9 @@ const Gfx = (() => {
       vec3 ln = inverseTransformDirection( geometryNormal, viewMatrix ); float lh = 9.05 - vWPos.y, le = 0.0;
       for ( int li = 0; li < 4; li ++ ) {
         float sd = li == 0 || li == 2 ? -8.8 : 8.8; vec2 lq = li < 2 ? vec2( sd - ld.x, - la.y ) : vec2( - la.x, sd - ld.y ); float hz = dot( lq, lq );
-        if ( hz < 400.0 ) { float l2 = hz + lh * lh, il = inversesqrt( l2 ); le += ( max( dot( ln, vec3( lq.x, lh, lq.y ) ) * il, 0.0 ) * 0.92 + 0.08 ) * ( 0.25 + 0.75 * lh * il ) * smoothstep( 400.0, 60.0, hz ) / ( l2 + 14.0 ); }
+        if ( hz < 400.0 ) { float l2 = hz + lh * lh, il = inversesqrt( l2 ); le += ( max( dot( ln, vec3( lq.x, lh, lq.y ) ) * il, 0.0 ) * 0.92 + 0.08 ) * ( 0.25 + 0.75 * lh * il ) * (1.0 - smoothstep(60.0, 400.0, hz)) / ( l2 + 14.0 ); }
       }
-      { vec2 jd = max( abs( ld ) - 7.0, 0.0 ); le += ( max( ln.y, 0.0 ) * 0.8 + 0.2 ) * 0.0044 * ( 0.4 + 0.6 * smoothstep( 0.0, 6.0, lh ) ) * smoothstep( 330.0, 0.0, dot( jd, jd ) ); }      // kavşak: direk başlarındaki dört lamba
+      { vec2 jd = max( abs( ld ) - 7.0, 0.0 ); le += ( max( ln.y, 0.0 ) * 0.8 + 0.2 ) * 0.0044 * ( 0.4 + 0.6 * smoothstep( 0.0, 6.0, lh ) ) * (1.0 - smoothstep(0.0, 330.0, dot( jd, jd ))); }      // kavşak: direk başlarındaki dört lamba
       reflectedLight.directDiffuse += material.diffuseColor * vec3( 1.0, 0.77, 0.52 ) * ( uLampG * 66.0 * le );
     }
     if ( uFlashOn > 0.5 ) {
@@ -250,7 +250,7 @@ const Gfx = (() => {
       float hc = dot( hl, uHeadD ), hk = smoothstep( 0.80, 0.985, hc ) * 0.55 + smoothstep( 0.955, 0.998, hc ) * 1.6;
       float hg = dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), - hl ), hf = smoothstep( -0.02, 0.05, hg );          // yüzeyin gerçek eğimi: sığ açıda pürüzlerin ortalaması alınır
       float hn = hf * ( 0.13 + 0.8 * mix( max( hg, 0.0 ) + 0.07, max( dot( geometryNormal, - hl ), 0.0 ), 0.18 + 0.82 * smoothstep( 0.03, 0.28, hg ) ) );
-      float he = uHeadP.w * hk * hn * smoothstep( 210.0, 40.0, hd ) / ( 1.0 + hd * hd * 0.0007 ); vec3 hv = uHeadC * ( he * 1.25 / ( 1.0 + he * 0.5 ) );
+      float he = uHeadP.w * hk * hn * (1.0 - smoothstep(40.0, 210.0, hd)) / ( 1.0 + hd * hd * 0.0007 ); vec3 hv = uHeadC * ( he * 1.25 / ( 1.0 + he * 0.5 ) );
       reflectedLight.directDiffuse += material.diffuseColor * hv;
       #if defined( RE_IndirectSpecular )
         vec3 hh = normalize( geometryViewDir - hl ); reflectedLight.directSpecular += hv * hf * material.specularColor * pow( max( dot( geometryNormal, hh ), 0.0 ), mix( 260.0, 8.0, material.roughness ) ) * mix( 9.0, 0.6, material.roughness );
@@ -260,7 +260,7 @@ const Gfx = (() => {
   const allMats = new Set(), nearOnly = new Set(), proxies = new Set(), depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 0.6, polygonOffsetUnits: 2 }); let farMode = false, lite = false, mid = false, plain = false, aniso = 12;
   /* opt: { env: gök yansıması, city: yakın çevre (şehir) yansıması, glow: köşe ışıması katsayısı, lambert: mat yüzeyler için ucuz ışıklandırma, local: araç gövdesi, şehrin çekilmiş görüntüsünü yansıtır, key, hook(sh) } */
   const SEE_CODE = `
-    if (uSee.w > 0.5) { vec3 sa = uSee.xyz - cameraPosition, sb = vWPos - cameraPosition; float st = clamp(dot(sb, sa) / dot(sa, sa), 0.0, 1.0), sd = length(sb - sa * st); if (st < 0.9 && smoothstep(1.15, 0.6, sd) > 0.02 + 0.98 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; }
+    if (uSee.w > 0.5) { vec3 sa = uSee.xyz - cameraPosition, sb = vWPos - cameraPosition; float st = clamp(dot(sb, sa) / dot(sa, sa), 0.0, 1.0), sd = length(sb - sa * st); if (st < 0.9 && (1.0 - smoothstep(0.6, 1.15, sd)) > 0.02 + 0.98 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; }
   `;
   function std(params, opt) {
     const o = opt || {}, lambert = !!o.lambert; if (lambert) { delete params.roughness; delete params.metalness; }
@@ -472,7 +472,7 @@ const Gfx = (() => {
           vF = instanceMatrix[0].w > 0.5 ? clamp(1.4 / max(length(d), 0.1), 0.0004, 0.1) : 0.1; vC = instanceColor; vP = vec2(position.x * 2.0, position.z * 2.0); gl_Position = projectionMatrix * viewMatrix * vec4(c + s * position.x * 2.0 * w, 1.0);
         }`, fragmentShader: `
         varying vec3 vC; varying vec2 vP; varying float vF;
-        void main() { float x = abs(vP.x), k = smoothstep(0.62, 0.08, x) + pow(max(0.0, 1.0 - x), 2.4) * 0.45; gl_FragColor = vec4(vC * k * smoothstep(1.0, 1.0 - vF, abs(vP.y)), 1.0);
+        void main() { float x = abs(vP.x), k = (1.0 - smoothstep(0.08, 0.62, x)) + pow(max(0.0, 1.0 - x), 2.4) * 0.45; gl_FragColor = vec4(vC * k * smoothstep(1.0, 1.0 - vF, abs(vP.y)), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }` });

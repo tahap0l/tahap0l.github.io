@@ -35,7 +35,7 @@ const Sea = (() => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GL).replace('#include <begin_vertex>', `
         vec3 transformed = position; vec2 sw = (modelMatrix * vec4(position, 1.0)).xz; float sr = length(position.xz), sh2 = 0.0;
         for (int i = 0; i < 5; i++) sh2 += uWave[i].w * sin(dot(uWave[i].xy, sw) - uWave[i].z * uSeaT + uWavP[i]);
-        transformed.y += sh2 * seaShelter(sw) * smoothstep(1500.0, 500.0, sr);`);
+        transformed.y += sh2 * seaShelter(sw) * (1.0 - smoothstep(500.0, 1500.0, sr));`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GL + `
         uniform sampler2D uSeaN, uRefl; uniform mat4 uReflM; uniform float uReflOn, uReflY; uniform vec3 uSeaC; uniform vec4 uLand[8]; uniform sampler2D uIsl; uniform vec4 uIslR; vec2 seaSl = vec2(0.0);`)
         .replace('#include <emissivemap_fragment>', `
@@ -44,24 +44,24 @@ const Sea = (() => {
           /* uzakta dalga dizileri bükülür ve öbeklenir: düzenli kafes görüntüsü oluşmaz */
           float wf = smoothstep(50.0, 420.0, wd); vec2 wq = ((texture2D(uSeaN, p * 0.0016 + 0.3).xy * 2.0 - 1.0) + (texture2D(uSeaN, p.yx * 0.0043 + 0.1).xy * 2.0 - 1.0) * 0.45) * 58.0 * wf; float wa = mix(1.0, 0.25 + 1.5 * smoothstep(0.25, 0.75, texture2D(uSeaN, p * 0.0011 + 0.7).x * 0.6 + texture2D(uSeaN, p.yx * 0.0029 + 0.2).y * 0.4), wf);
           for (int i = 0; i < 5; i++) { float a = dot(uWave[i].xy, p + wq) - uWave[i].z * t + uWavP[i]; sl += uWave[i].xy * uWave[i].w * cos(a) * wa; hh += uWave[i].w * sin(a) * wa; }
-          sl *= sk * smoothstep(2600.0, 300.0, wd);
+          sl *= sk * (1.0 - smoothstep(300.0, 2600.0, wd));
           vec2 n1 = texture2D(uSeaN, p * 0.115 + t * vec2(0.024, 0.017)).xy * 2.0 - 1.0, n2 = texture2D(uSeaN, vec2(p.y, -p.x) * 0.041 + t * vec2(-0.012, 0.010)).xy * 2.0 - 1.0, n3 = texture2D(uSeaN, (p + p.yx * vec2(0.4, -0.4)) * 0.0117 + t * vec2(0.0035, -0.0028)).xy * 2.0 - 1.0, n4 = texture2D(uSeaN, p.yx * 0.0031 - t * 0.0009).xy * 2.0 - 1.0;
           float rgk = 0.55 + 0.45 * sk;
-          sl += (n1 * 0.16 * smoothstep(260.0, 20.0, wd) + n2 * 0.17 * smoothstep(1100.0, 80.0, wd) + n3 * 0.12 * smoothstep(5000.0, 400.0, wd) + n4 * 0.05) * rgk;
+          sl += (n1 * 0.16 * (1.0 - smoothstep(20.0, 260.0, wd)) + n2 * 0.17 * (1.0 - smoothstep(80.0, 1100.0, wd)) + n3 * 0.12 * (1.0 - smoothstep(400.0, 5000.0, wd)) + n4 * 0.05) * rgk;
           seaSl = sl; normal = normalize((viewMatrix * vec4(normalize(vec3(-sl.x, 1.0, -sl.y)), 0.0)).xyz);
           /* kıyıya uzaklık: sığ su rengi ve köpük */
           float ed = 1e5; for (int i = 0; i < 8; i++) { vec4 r = uLand[i]; if (r.z > r.x) { vec2 q = max(vec2(r.x, r.y) - p, p - vec2(r.z, r.w)); float o = length(max(q, 0.0)); ed = min(ed, o); } } float shl = 0.0;
           if (uIslR.z > 0.0) { vec2 iu = (p - uIslR.xy) * uIslR.zw; if (iu.x > 0.004 && iu.y > 0.004 && iu.x < 0.996 && iu.y < 0.996) { float ih = textureLod(uIsl, iu, 0.0).r; ed = min(ed, max(0.0, -ih) * 5.5); shl = smoothstep(-17.0, -0.4, ih); } }
           float sh3 = exp(-ed * 0.16), nz = texture2D(uSeaN, p * 0.055 + t * 0.012).x * 0.6 + texture2D(uSeaN, p * 0.21 - t * 0.02).y * 0.4;
-          float fo = smoothstep(0.62, 0.42, nz + ed * 0.09 - 0.10 * sin(t * 0.8 + p.x * 0.05 + p.y * 0.04)) * smoothstep(4.5, 0.0, ed) * 0.75;
-          float cr = smoothstep(0.52, 0.95, hh * sk) * smoothstep(0.50, 0.68, nz) * smoothstep(1400.0, 200.0, wd); fo = clamp(fo + cr * 0.55, 0.0, 1.0);
+          float fo = (1.0 - smoothstep(0.42, 0.62, nz + ed * 0.09 - 0.10 * sin(t * 0.8 + p.x * 0.05 + p.y * 0.04))) * (1.0 - smoothstep(0.0, 4.5, ed)) * 0.75;
+          float cr = smoothstep(0.52, 0.95, hh * sk) * smoothstep(0.50, 0.68, nz) * (1.0 - smoothstep(200.0, 1400.0, wd)); fo = clamp(fo + cr * 0.55, 0.0, 1.0);
           vec3 body = uSeaC * (0.55 + 0.45 * smoothstep(-0.6, 0.8, hh * sk)) + vec3(0.010, 0.055, 0.050) * sh3 + vec3(0.004, 0.062, 0.058) * shl * shl * (0.7 + 0.6 * nz);
           diffuseColor.rgb = mix(body, vec3(0.75), fo); roughnessFactor = mix(0.075 + 0.16 * smoothstep(200.0, 4000.0, wd), 0.7, fo); metalnessFactor = 0.0;
         }`)
         .replace('#include <lights_fragment_end>', `
         if (uReflOn > 0.5 && abs(uReflY - (${WATER_Y}.0)) < 0.5) {
-          vec4 rc = uReflM * vec4(vWPos.x, ${WATER_Y}.0, vWPos.z, 1.0); float wd = length(vViewPosition); vec2 ru = rc.xy / rc.w - seaSl * vec2(0.22, 0.34) * smoothstep(0.0, 60.0, wd) * smoothstep(3500.0, 200.0, wd);
-          vec3 rf = clamp(textureLod(uRefl, clamp(ru, 0.002, 0.998), 1.0 + 2.0 * smoothstep(100.0, 1500.0, wd)).rgb, 0.0, 400.0); radiance = mix(radiance, rf, smoothstep(5200.0, 3000.0, wd));
+          vec4 rc = uReflM * vec4(vWPos.x, ${WATER_Y}.0, vWPos.z, 1.0); float wd = length(vViewPosition); vec2 ru = rc.xy / rc.w - seaSl * vec2(0.22, 0.34) * smoothstep(0.0, 60.0, wd) * (1.0 - smoothstep(200.0, 3500.0, wd));
+          vec3 rf = clamp(textureLod(uRefl, clamp(ru, 0.002, 0.998), 1.0 + 2.0 * smoothstep(100.0, 1500.0, wd)).rgb, 0.0, 400.0); radiance = mix(radiance, rf, (1.0 - smoothstep(3000.0, 5200.0, wd)));
         }
         #include <lights_fragment_end>`)
         /* yüzeyin alttan görünüşü: tepede parlak gökyüzü penceresi, kenarlarda ayna gibi koyu su */
@@ -101,9 +101,9 @@ const Sea = (() => {
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vWk; uniform sampler2D uFoam; uniform float uSeaT;').replace('#include <normal_fragment_maps>', UP).replace('#include <color_fragment>', `
           { vec2 p = vWPos.xz; float e = abs(vWk.x), a = vWk.y, k = vWk.w;
             vec3 f1 = texture2D(uFoam, p * 0.075 + vec2(sin(uSeaT * 0.7 + p.y * 0.3), cos(uSeaT * 0.6 + p.x * 0.3)) * 0.006).rgb, f2 = texture2D(uFoam, p.yx * 0.21 + 0.37).rgb, f3 = texture2D(uFoam, vec2(vWk.z * 0.021, vWk.x * 0.34)).rgb;
-            float core = smoothstep(0.66, 0.12, e), rim = smoothstep(0.60, 0.84, e) * smoothstep(1.0, 0.93, e), F = f1.r * 0.38 + f2.r * 0.20 + f2.g * 0.14 + f3.b * 0.42;
-            float cov = k * max(core * (0.40 * exp(-a * 22.0) + 0.38 * exp(-a * 3.0)), max(rim * 0.60 * exp(-a * 4.4), 0.36 * exp(-a * 9.0) * smoothstep(1.0, 0.8, e)));
-            float fo = smoothstep(1.0 - cov * 1.25, 1.22 - cov * 1.05, F + 0.28), ti = k * (0.62 * exp(-a * 4.2)) * smoothstep(1.0, 0.55, e) * (0.55 + 0.6 * f3.b), al = fo + ti * (1.0 - fo);
+            float core = (1.0 - smoothstep(0.12, 0.66, e)), rim = smoothstep(0.60, 0.84, e) * (1.0 - smoothstep(0.93, 1.0, e)), F = f1.r * 0.38 + f2.r * 0.20 + f2.g * 0.14 + f3.b * 0.42;
+            float cov = k * max(core * (0.40 * exp(-a * 22.0) + 0.38 * exp(-a * 3.0)), max(rim * 0.60 * exp(-a * 4.4), 0.36 * exp(-a * 9.0) * (1.0 - smoothstep(0.8, 1.0, e))));
+            float fo = smoothstep(1.0 - cov * 1.25, 1.22 - cov * 1.05, F + 0.28), ti = k * (0.62 * exp(-a * 4.2)) * (1.0 - smoothstep(0.55, 1.0, e)) * (0.55 + 0.6 * f3.b), al = fo + ti * (1.0 - fo);
             diffuseColor.rgb = (vec3(0.88, 0.93, 0.95) * (0.56 + 0.44 * smoothstep(0.10, 0.80, f2.r * 0.8 + f1.r * 0.3 + f3.b * 0.25)) * fo + vec3(0.13, 0.36, 0.38) * ti * (1.0 - fo)) / max(al, 0.001); diffuseColor.a = al * 0.97; }`);
       } }); mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.receiveShadow = true; Gfx.scene.add(mesh); Gfx.hideRefl.push(mesh);
     }
@@ -138,11 +138,11 @@ const Sea = (() => {
           if (pt != 0.0) { float g = mix(1.0, 0.42, v) * jt; transformed = vec3(pt * (mix(1.05, 1.86, smoothstep(0.0, 0.45, v)) + (1.0 + V * 0.105) * g * ta), (0.9 + V * 0.066) * g * ta - 4.9 * ta * ta, -uSp.y + v * (uSp.y + 6.0) + V * 0.36 * ta); }
           else { float x = v * 2.0 - 1.0; transformed = vec3(x * (1.45 + 1.1 * ta), (0.7 + V * 0.050) * jt * (0.72 + 0.28 * cos(x * 9.4)) * ta - 4.9 * ta * ta, 5.7 + V * 0.36 * ta); }
           { vec2 sw = (modelMatrix * vec4(transformed, 1.0)).xz; float h2 = 0.0; for (int i = 0; i < 5; i++) h2 += uWave[i].w * sin(dot(uWave[i].xy, sw) - uWave[i].z * uSeaT + uWavP[i]); transformed.y = max(transformed.y, -0.2) + h2 * seaShelter(sw) + 0.05; }
-          vSp = vec4(te, v * 1.6 + pt * 0.31, u, pt == 0.0 ? 1.0 - pow(abs(v * 2.0 - 1.0), 4.0) : smoothstep(0.0, 0.10, v) * smoothstep(1.0, 0.70, v));`);
+          vSp = vec4(te, v * 1.6 + pt * 0.31, u, pt == 0.0 ? 1.0 - pow(abs(v * 2.0 - 1.0), 4.0) : smoothstep(0.0, 0.10, v) * (1.0 - smoothstep(0.70, 1.0, v)));`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFoam; uniform vec4 uSp; varying vec4 vSp;').replace('#include <normal_fragment_maps>', UP).replace('#include <color_fragment>', `
           { float u = vSp.z; vec3 f1 = texture2D(uFoam, vec2(vSp.x * 0.9, vSp.y * 0.50 + u * 0.10)).rgb, f2 = texture2D(uFoam, vec2(vSp.x * 2.6 + u * 0.3, vSp.y * 1.30 + 0.4)).rgb, f3 = texture2D(uFoam, vec2(vSp.x * 5.2, vSp.y * 3.1 - u * 0.4)).rgb;
             float F = f1.b * 0.34 + f1.r * 0.16 + f2.r * 0.26 + f3.r * 0.24, cov = uSp.z * vSp.w * mix(0.92, 0.10, pow(u, 0.62)), a = smoothstep(0.98 - cov, 1.38 - cov, F + 0.20);
-            a = mix(a, a * smoothstep(0.35, 0.80, f3.r + f3.g * 0.5), smoothstep(0.15, 0.75, u)) * smoothstep(1.0, 0.6, u) * smoothstep(-0.02, 0.08, u);
+            a = mix(a, a * smoothstep(0.35, 0.80, f3.r + f3.g * 0.5), smoothstep(0.15, 0.75, u)) * (1.0 - smoothstep(0.6, 1.0, u)) * smoothstep(-0.02, 0.08, u);
             diffuseColor = vec4(vec3(0.90, 0.945, 0.965) * (0.70 + 0.30 * f2.r), a * mix(0.80, 0.55, u)); }`);
       } }); const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.visible = false; Gfx.scene.add(mesh); Gfx.hideRefl.push(mesh); return { mesh, sp, k: 0, seen: 0 };
     }
