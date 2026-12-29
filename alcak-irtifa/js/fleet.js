@@ -1,7 +1,7 @@
 'use strict';
 /* Yerel dış model seçimi. Her gövdeyi tek renkli-köşe ağına toplar. */
 const Fleet = (() => {
-  const types = {0:['Jet','F-16','F-35','KAAN','Su-57','B-2'],2:['Tank','Altay','Leopard 2','T-90','Tiger','Kale 90'],9:['Helikopter','ATAK','Apache','Black Hawk']};
+  const types = {"0":["Jet","F-16","F-35","KAAN","Su-57","B-2","Delta 6"],"1":["Araba","Apex GT","Toros Raid"],"2":["Tank","Altay","Leopard 2","T-90","Tiger","Kale 90","Bozkır"],"3":["Uçaksavar","Kalkan","Gözcü"],"4":["Hücumbot","İkiz Akıntı","Zırhlı Devriye"],"5":["Denizaltı","Vatoz","Derin İz"],"6":["Dev Robot","Atlas","Burç"],"7":["Ejder","Ayaz","Kor"],"8":["UFO","Halka","Kuzgun"],"9":["Helikopter","ATAK","Apache","Black Hawk","Sahil 04"],"10":["Okçu Meka","Anka","Avcı"]};
   const key='alcak.filo.v1', cache=new Map(), active=new Map();
   let picks={};
   try{picks=JSON.parse(localStorage.getItem(key))||{};}catch(_){}
@@ -179,9 +179,9 @@ const Fleet = (() => {
   // Hız, ivme, dönüş, dayanıklılık, atış gücü, doldurma süresi.
   const base={speed:1,acc:1,turn:1,armor:1,power:1,reload:1};
   const stats={
-    0:[[1.08,1.22,1.24,.9],[.97,1.06,1.08,1.15],[1.23,1.13,1.04,1.12],[1.12,1.34,1.55,.95],[.74,.48,.46,1.55]],
-    2:[[1.04,1.12,.96,1.32,1.12,1.08],[1.18,1.15,1.09,1.08,1.06,.93],[1.07,1.29,1.28,.96,.95,.79],[1.28,1.18,.91,1.16,1.35,1.22],[.57,.47,.51,2.15,1.55,1.6]],
-    9:[[1.19,1.35,1.29,.91],[1.03,.94,1.08,1.27],[.91,.78,.82,1.43]]
+    0:[[1.08,1.22,1.24,.9],[.97,1.06,1.08,1.15],[1.23,1.13,1.04,1.12],[1.12,1.34,1.55,.95],[.74,.48,.46,1.55],[1.16,1.19,1.31,.94]],
+    2:[[1.04,1.12,.96,1.32,1.12,1.08],[1.18,1.15,1.09,1.08,1.06,.93],[1.07,1.29,1.28,.96,.95,.79],[1.28,1.18,.91,1.16,1.35,1.22],[.57,.47,.51,2.15,1.55,1.6],[.89,.92,.84,1.58,1.19,1.12]],
+    9:[[1.19,1.35,1.29,.91],[1.03,.94,1.08,1.27],[.91,.78,.82,1.43],[1.08,1.09,.95,1.18]]
   };
   const profiles={};
   for(const i in stats)profiles[i]=[base,...stats[i].map(([speed,acc,turn,armor,power=1,reload=1])=>({speed,acc,turn,armor,power,reload}))];
@@ -231,7 +231,7 @@ const Fleet = (() => {
       };
       m.needsUpdate=true;
       model.geometry.dispose();model.geometry=g;
-      model.userData.blender=true;
+      model.userData.blender=true;model.userData.loose=false;
     }catch(err){console.warn('Filo modeli yüklenemedi',id,err);}
     finally{model.visible=true;pending.delete(id);}
   }
@@ -245,20 +245,30 @@ const Fleet = (() => {
     if(i===0){
       const u=root.userData;
       for(const obj of [u.body,u.nozzle,...Object.values(u.move).map(m=>m.o)])obj.visible=!k;
-      const single=k===1||k===2;
+      const single=k===1||k===2||k===6;
       u.flames.forEach((o,j)=>{o.position.x=single ? 0 : (j ? 1 : -1)*(k===4 ? .96 : k===3 ? .73 : .66);o.visible=k!==5&&(!single||!j);});
     }else if(i===2){
       if(!Tank.turMesh)return;
       parent=Tank.turMesh.parent;Tank.turMesh.visible=!k;
       Tank.barrel.scale.set(k===5?1.45:k===4?1.18:1,k===5?1.45:k===4?1.18:1,1);
     }else{
-      if(!stock.has(root))stock.set(root,root.children[0]);
-      stock.get(root).visible=!k;
+      if(i===3)parent=Flak.turMesh?.parent||root;
+      if(i===6||i===10)parent=root.children.find(o=>o.isGroup&&o.children.some(q=>q.isGroup&&q.position.y>4.3&&q.position.y<4.6))||root;
+      if(i===9){
+        if(!stock.has(root))stock.set(root,root.children[0]);
+        stock.get(root).visible=!k;
+      }
     }
     let model=null;
     if(k){
       const id=i+'-'+k;
-      if(!cache.has(id)){cache.set(id,build(i,k));loadMesh(i,k,id);}
+      if(!cache.has(id)){
+        const legacy=(i===0||i===2)&&k<6||i===9&&k<4;
+        const mesh=legacy?build(i,k):new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true}));
+        mesh.userData.loose=true;
+        mesh.name=types[i][k];mesh.castShadow=mesh.receiveShadow=true;
+        cache.set(id,mesh);loadMesh(i,k,id);
+      }
       model=cache.get(id);parent.add(model);
     }
     active.set(i,{root,k,model});
@@ -279,20 +289,28 @@ const Fleet = (() => {
   window.addEventListener('keydown',e=>{if(!preview.hidden&&e.key==='Escape'){e.stopImmediatePropagation();closePreview();}},true);
   function update(state){
     attach(0,Player.jetMesh);
-    for(const i of [2,9])attach(i,Forms.impl[i]?.group);
+    JetDetail.tick(pick(0),state);
+    const jet=active.get(0);
+    if(jet?.model?.userData.blender){
+      const inside=Player.cam===1&&Player.phase!=='parked'&&state!=='menu'&&Player.form===0;
+      jet.model.visible=!inside;
+      jet.root.userData.body.visible=inside;
+    }
+    for(let i=1;i<=10;i++)if(pick(i)||active.has(i))attach(i,Forms.impl[i]?.group);
     if(state!=='menu'){if(!preview.hidden)closePreview();if(dialog.open)dialog.close();return;}
     const i=Garage.cur(),name=pick(i)?types[i][pick(i)]:'Modeller';
     if(last!==name){last=name;trigger.textContent=name+' ▾';}
   }
+  const descriptions={1:['Pist kanadı, difüzör ve geniş marşpiyeller','Yedek teker, tavan sepeti ve sis farları'],3:['İkiz yan modüller','Çift radar paneli'],4:['Çift gövde ve kıç kanadı','Zırhlı güverte ve yan şamandıralar'],5:['Geniş dalış kanatları','İkiz yan itici ve yükseltilmiş sırt'],6:['Kanatlı sırt zırhı','Çift omuz kulesi'],7:['Buz dikenleri ve yan boynuzlar','Kızıl motorlar ve zırhlı sırt'],8:['Çevresel ışık halkası','Altı süpürülmüş kanat'],10:['Kristal kanatlar','Omuz kapsülleri ve antenler']};
   function render(i){
     list.replaceChildren();
     for(const b of dialog.querySelectorAll('[data-kind]'))b.setAttribute('aria-pressed',+b.dataset.kind===i);
     types[i].forEach((name,k)=>{
-      const b=document.createElement('button'),p=profiles[i][k];b.type='button';b.dataset.model=k;
+      const b=document.createElement('button'),p=profiles[i]?.[k];b.type='button';b.dataset.model=k;
       b.setAttribute('aria-pressed',pick(i)===k);
       const h=document.createElement('strong');h.textContent=k?name:'Standart '+name;b.appendChild(h);
       const d=document.createElement('small');
-      d.textContent=(k===5&&i===2?'90 ton · ':'')+['Hız','İvme','Dönüş','Zırh',...(i===2?['Güç','Yükleme süresi']:[])].map((n,j)=>n+' '+Math.round(100*[p.speed,p.acc,p.turn,p.armor,p.power,p.reload][j])).join('  ·  ');
+      d.textContent=!p?(k?descriptions[i][k-1]:'Özgün gövde'):(k===5&&i===2?'90 ton · ':'')+['Hız','İvme','Dönüş','Zırh',...(i===2?['Güç','Yükleme süresi']:[])].map((n,j)=>n+' '+Math.round(100*[p.speed,p.acc,p.turn,p.armor,p.power,p.reload][j])).join('  ·  ');
       b.appendChild(d);
       b.onclick=()=>{
         picks[i]=k;try{localStorage.setItem(key,JSON.stringify(picks));}catch(_){}
@@ -305,5 +323,5 @@ const Fleet = (() => {
   for(const b of dialog.querySelectorAll('[data-kind]'))b.onclick=()=>render(+b.dataset.kind);
   $('fleetClose').onclick=()=>dialog.close();
   dialog.addEventListener('keydown',e=>e.stopPropagation());
-  return {update,spec,pick};
+  return {update,spec,pick,name:i=>types[i]?.[pick(i)]};
 })();

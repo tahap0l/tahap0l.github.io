@@ -84,13 +84,18 @@ const Cockpit = (() => {
     const pm = new THREE.Mesh(p.build(false), mat); pm.receiveShadow = true; pn.add(pm);
     /* ekranlar */
     const put = (d, x, y, w, h, z, uv) => { const ge = new THREE.PlaneGeometry(w, h); if (uv) { const a = ge.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, lerp(uv[0], uv[2], a.getX(i)), lerp(uv[1], uv[3], a.getY(i))); } const o = new THREE.Mesh(ge, d.mat); o.position.set(x, y, z); pn.add(o); return o; };
-    scr = { rad: new Dash(256, 256), adi: new Dash(256, 256), sys: new Dash(256, 256), ded: new Dash(256, 64), dial: new Dash(512, 512), warn: new Dash(512, 96) };
+    scr = { rad: new Dash(256, 256), adi: new Dash(256, 256), sys: new Dash(256, 256), ded: new Dash(512, 128), dial: new Dash(512, 512), warn: new Dash(512, 96) };
     put(scr.rad, -0.25, 0, 0.225, 0.225, 0.004); put(scr.sys, 0.25, 0, 0.225, 0.225, 0.004); put(scr.adi, 0, -0.085, 0.158, 0.158, 0.002); put(scr.ded, 0, 0.1235, 0.166, 0.034, 0.0268);
     put(scr.dial, -0.325, -0.233, 0.094, 0.094, 0.002, [0, 0.5, 0.5, 1]); put(scr.dial, -0.205, -0.233, 0.094, 0.094, 0.002, [0.5, 0.5, 1, 1]); put(scr.dial, 0.205, -0.233, 0.094, 0.094, 0.002, [0, 0, 0.5, 0.5]); put(scr.dial, 0.325, -0.233, 0.094, 0.094, 0.002, [0.5, 0, 1, 0.5]);
     put(scr.warn, -0.25, 0.1515, 0.262, 0.0215, 0.015, [0, 0.5, 1, 1]); put(scr.warn, 0.25, 0.1515, 0.262, 0.0215, 0.015, [0, 0, 1, 0.5]);
     const kt = new THREE.Mesh(new THREE.PlaneGeometry(0.166, 0.083), scr.keys = new THREE.MeshBasicMaterial({ map: keysArt(), transparent: true, toneMapped: false, depthWrite: false })); kt.position.set(0, 0.0592, 0.0334); kt.renderOrder = 2; pn.add(kt);
     /* cam: yeşilimsi, neredeyse görünmez; kenarı ışığı tutar */
     const gm = new THREE.MeshBasicMaterial({ color: 0x5fd6a6, transparent: true, opacity: 0.055, depthWrite: false, side: THREE.DoubleSide, fog: false }), gl = new THREE.Mesh(new THREE.PlaneGeometry(GX * 2, 0.326), scr.gm = gm); gl.position.set(0, 1.0425, -4.781); gl.rotation.x = 0.516; gl.renderOrder = 9; grp.add(gl);
+    const tape=document.createElement('canvas');tape.width=512;tape.height=128;
+    scr.flight=tape.getContext('2d');scr.flightMap=new THREE.CanvasTexture(tape);
+    scr.flightMap.colorSpace=THREE.SRGBColorSpace;scr.flightMap.generateMipmaps=false;scr.flightMap.minFilter=THREE.LinearFilter;
+    const strip=new THREE.Mesh(new THREE.PlaneGeometry(.315,.079),new THREE.MeshBasicMaterial({map:scr.flightMap,transparent:true,depthWrite:false,toneMapped:false}));
+    strip.position.set(0,.117,.004);strip.renderOrder=11;gl.add(strip);
     /* lövye, gaz kolu, iniş takımı kolu */
     const part = (fn, x, y, z, to) => { const b = new GeoBuilder(true); fn(b); const o = new THREE.Mesh(b.build(false), mat), q = new THREE.Group(); o.receiveShadow = true; q.add(o); q.position.set(x, y, z); (to || grp).add(q); return q; };
     stick = part((b) => mt(b, 0.55, 0.1, () => { b.add(new THREE.CylinderGeometry(0.015, 0.028, 0.3, 14), mat4(0, 0.15, 0), D); b.add(new THREE.CylinderGeometry(0.021, 0.024, 0.13, 14), mat4(0, 0.35, 0, -0.12, 0, 0), K); ball(b, 0, 0.425, -0.008, 0.03, K, 0, 1, 0.9, 1.15, 14, 10); bx(b, -0.009, 0.44, -0.03, 0.009, 0.456, -0.012, C.red, 0.4, true); bx(b, -0.007, 0.36, -0.032, 0.007, 0.395, -0.022, C.red, 0, true); b.add(new THREE.CylinderGeometry(0.05, 0.075, 0.05, 18), mat4(0, 0.02, 0), K); }), 0, 0.04, -4.30);
@@ -118,10 +123,32 @@ const Cockpit = (() => {
     d.clear('#0a0b0c'); const g = d.g, bl = Math.floor(time * 5) % 2 === 0, cell = (i, r, t, on, c) => { const x = i * 128 + 3, y = r * 48 + 3; g.fillStyle = on ? c : '#17191b'; g.fillRect(x, y, 122, 42); d.txt(t, x + 61, y + 23, 26, on ? '#0b0c0d' : '#666c70'); }, st = Save.stat('engine');
     cell(0, 0, 'UYARI', !!P.warn && bl, '#ff4a36'); cell(1, 0, 'GÖVDE', P.hp < P.maxHp * 0.35 && bl, '#ff4a36'); cell(2, 0, 'YAKIT', P.fuel < P.tank * 0.2, '#ffb01f'); cell(3, 0, 'SÜRAT', P.speed < st.cruise * 0.6, '#ffb01f'); cell(0, 1, 'İRTİFA', !!P.lowAlt, '#ffb01f'); cell(1, 1, 'KİLİT', !!P.locked && bl, '#ff4a36'); cell(2, 1, 'TAKIM', P.gear > 0.9, '#46e08a'); cell(3, 1, 'FREN', !!P.braking, '#46e08a'); d.done();
   }
-  function ded(d, P) { d.clear('#031208'); const m = World.S && World.S.mission, t = m && m.marks && m.marks.find(e => e.alive), c = '#7dffb0'; d.txt('YÖN ' + String(Math.round(P.heading) % 360).padStart(3, '0'), 8, 18, 25, c, 'left'); d.txt('G ' + gk.toFixed(1), 248, 18, 25, c, 'right'); d.txt(t ? 'HEDEF ' + Math.round(Math.hypot(t.x - P.x, t.z - P.z)) + ' m' : 'SERBEST AV', 8, 47, 25, c, 'left'); d.done(); }
+  function ded(d,P) {
+    d.clear('#031208');
+    const m=World.S&&World.S.mission,t=m&&m.marks&&m.marks.find(e=>e.alive);
+    const c=['#80ffba','#a1ff85','#75e3ff','#75ffe3','#8ecaff','#ffcf71','#ffe3a6'][Fleet.pick(0)];
+    d.txt(Fleet.name(0).toUpperCase(),12,33,40,c,'left');
+    d.txt('YÖN '+String(Math.round(P.heading)%360).padStart(3,'0'),238,33,31,c,'center');
+    d.txt('G '+gk.toFixed(1),500,33,34,c,'right');
+    d.txt(t?'HEDEF '+Math.round(Math.hypot(t.x-P.x,t.z-P.z))+' m':'SERBEST AV',12,92,33,c,'left');
+    d.txt('R '+P.rk+' / F '+P.ms,500,92,30,c,'right');
+    d.done();
+  }
 
   function pose(time, P) {
-    if (!J || !grp.visible) return; J.proxy.position.copy(P.pos); J.proxy.quaternion.copy(P.quat); const c = P.ctl, nt = Sky.st.night;
+    if (!J || !grp.visible) return;
+    if(!scr.nextTape||time>=scr.nextTape||time<scr.nextTape-1){
+      scr.nextTape=time+.095;
+      const g=scr.flight;g.clearRect(0,0,512,128);g.fillStyle='#a1ffdd';g.strokeStyle='#8effcc';g.lineWidth=3;
+      g.shadowColor='#082b28';g.shadowBlur=5;g.font='bold 36px monospace';g.textAlign='center';
+      g.fillText(Fleet.name(0).toUpperCase(),113,44);g.fillText('RK '+P.rk+'  F '+P.ms,380,44);
+      g.save();g.translate(256,116);g.rotate(-P.rollDeg*Math.PI/180);
+      g.beginPath();for(let j=-6;j<=6;j++){
+        g.moveTo(j*32,-26);g.lineTo(j*32,j%3===0?-5:-16);
+      }
+      g.stroke();g.restore();g.fillRect(251,64,10,18);scr.flightMap.needsUpdate=true;
+    }
+    J.proxy.position.copy(P.pos); J.proxy.quaternion.copy(P.quat); const c = P.ctl, nt = Sky.st.night;
     stick.rotation.x = damp(stick.rotation.x, clamp(c.p + c.my * 0.8, -1, 1) * 0.24, 12, 0.016); stick.rotation.z = damp(stick.rotation.z, -clamp(c.r + c.mx * 0.8, -1, 1) * 0.28, 12, 0.016); tk = damp(tk, P.boosting ? 1 : P.braking ? -0.6 : 0.2, 7, 0.016); thr.position.z = -4.14 - tk * 0.13; thr.rotation.x = -tk * 0.3; lever.rotation.x = lerp(-0.55, 0.55, P.gear || 0);
     { const M = Gfx.mir; _v.set(0, 1.55, -2.2).applyQuaternion(P.quat).add(P.pos); M.on = true; M.x = _v.x; M.y = _v.y; M.z = _v.z; M.q.copy(P.quat).multiply(BACK); M.hide.length = 0; M.hide.push(grp); }
     art.emissiveIntensity = 0.55 * nt; const k = 0.42 + 0.5 * (1 - nt); scr.keys.color.setRGB(k, k, k * 0.96); scr.gm.opacity = lerp(0.055, 0.018, nt);

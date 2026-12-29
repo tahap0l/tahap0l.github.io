@@ -1176,7 +1176,7 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <script src="js/dash.js?v=12261809"></script>
 <script src="js/trim.js?v=12261809"></script>
 <script src="js/forms.js?v=12261809"></script>
-<script src="js/cockpit.js?v=12261809"></script>
+<script src="js/cockpit.js?v=123012"></script>
 <script src="js/car.js?v=12261809"></script>
 <script src="js/tank.js?v=123001"></script>
 <script src="js/boat.js?v=12261809"></script>
@@ -1239,14 +1239,16 @@ body.prova.yari #flightUi * { opacity: .6 !important; }   /* yarı saydam boyama
 <dialog id="fleetPanel" aria-labelledby="fleetTitle">
 <button type="button" id="fleetClose">Kapat</button>
 <h2 id="fleetTitle">FİLO SEÇİMİ</h2>
-<button type="button" data-kind="0">Jet</button>
+<div class="fleetKinds" style="display:flex;flex-wrap:wrap;gap:4px"><button type="button" data-kind="0">Jet</button><button type="button" data-kind="1">Araba</button><button type="button" data-kind="3">Uçaksavar</button><button type="button" data-kind="4">Hücumbot</button><button type="button" data-kind="5">Denizaltı</button><button type="button" data-kind="6">Dev Robot</button><button type="button" data-kind="7">Ejder</button><button type="button" data-kind="8">UFO</button><button type="button" data-kind="10">Okçu Meka</button>
 <button type="button" data-kind="2">Tank</button>
-<button type="button" data-kind="9">Helikopter</button>
+<button type="button" data-kind="9">Helikopter</button></div>
 <div id="fleetList"></div>
-Standart model 100 puan. Değerler oyun içi karşılaştırma içindir.
+Teknik puanlarda standart model 100. Gövde paketleri mevcut aracın sürüşünü korur.
 </dialog>
 <script src="js/airframes.js?v=123002"></script>
-<script src="js/fleet.js?v=123002"></script>
+<script src="js/series.js?v=123012"></script>
+<script src="js/jet-detail.js?v=123012"></script>
+<script src="js/fleet.js?v=123012"></script>
 <script src="js/club.js?v=12293001"></script>
 <script src="js/main.js?v=123001"></script>
 </body>
