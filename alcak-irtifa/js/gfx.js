@@ -634,7 +634,15 @@ const Gfx = (() => {
     vec3 tm(vec2 uv) { vec3 c = src(uv); return c / (1.0 + max(c.r, max(c.g, c.b))); }
     float lum(vec3 c) { return sqrt(dot(c, vec3(0.299, 0.587, 0.114))); }
     vec3 pick(vec2 uv) {
-      #ifdef FXAA
+      #ifdef FAST_HD
+        vec3 center=src(uv);
+        vec3 contrast=fwidth(center);
+        if (max(contrast.r,max(contrast.g,contrast.b))>0.18) {
+          vec2 d=uTexel*0.42;
+          center=mix(center,0.5*(src(uv+d)+src(uv-d)),0.33);
+        }
+        return center;
+      #elif defined(FXAA)
         vec3 c = tm(uv), cNW = tm(uv - uTexel), cNE = tm(uv + vec2(1.0, -1.0) * uTexel), cSW = tm(uv + vec2(-1.0, 1.0) * uTexel), cSE = tm(uv + uTexel);
         float lM = lum(c), lNW = lum(cNW), lNE = lum(cNE), lSW = lum(cSW), lSE = lum(cSE), lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
         if (lMax - lMin > max(0.03, lMax * 0.1)) {
@@ -708,7 +716,7 @@ const Gfx = (() => {
     const rtScene = rt(w, h, { samples: Math.min(q.msaa, maxS), depthBuffer: true });
     if (needZ) { rtScene.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); rtScene.depthTexture.minFilter = rtScene.depthTexture.magFilter = THREE.NearestFilter; }
     const downs = [], ups = [];
-    let dw = w >> 1, dh = h >> 1; if (!needZ) { dw >>= 1; dh >>= 1; }
+    let dw = w >> 1, dh = h >> 1; if (!needZ) { dw >>= 1; dh >>= 1; } if (fullHD() && qName==='low') { dw >>= 1; dh >>= 1; }
     for (let i = 0; i < q.levels; i++) { downs.push(rt(dw, dh)); if (i < q.levels - 1) ups.push(rt(dw, dh)); dw >>= 1; dh >>= 1; }
     const T2 = () => new THREE.Vector2();
     const p = {
@@ -718,7 +726,8 @@ const Gfx = (() => {
       mLum: pooled('lum', FS_LUM, tx({ tSrc: null, tPrev: null, uDt: 0.016, uFirst: 1 }))
     };
     const nf = () => new THREE.Vector4(1, 1000, 0, 0), def = {};
-    if (q.fxaa) def.FXAA = 1;
+    if(fullHD() && qName==='low') def.FAST_HD=1;
+    else if (q.fxaa) def.FXAA=1;
     if (q.blur && needZ) def.BLUR = 1;
     if (q.ao > 0) {
       def.AO = 1;
@@ -920,12 +929,23 @@ const Gfx = (() => {
   function setScale(s) { scale = clamp(s, 0.4, 1); resize(true); }
   function tune(o) { Object.assign(QUALITY[qName], o); setQuality(qName); }
 
+  const resolution = document.getElementById('resolutionMode');
+  try { if (localStorage.getItem('alcak.res') === 'auto') resolution.value='auto'; } catch (_) {}
+  resolution.addEventListener('change',()=>{
+    try { localStorage.setItem('alcak.res',resolution.value); } catch (_) {}
+    if(renderer) Game.applyQuality();
+  });
+  const fullHD = () => resolution.value==='full';
   function resize(force) {
     const c = renderer.domElement, w = Math.max(2, c.clientWidth | 0), h = Math.max(2, c.clientHeight | 0), dpr = window.devicePixelRatio || 1;
     let pr = Math.min(dpr, q.pr) * scale; pr = Math.min(pr, Math.sqrt(q.px * 1e6 / (w * h))); pr = Math.round(pr * 100) / 100;
+    if(fullHD()){
+      // Kısa kenar 1080. Aşırı geniş pencerelerde bellek kullanımını sınırla.
+      pr = Math.min(1080/Math.min(w,h),2560/Math.max(w,h),renderer.capabilities.maxTextureSize/Math.max(w,h))+1e-9;
+    }
     const cur = renderer.getSize(_sz);
     if (!force && cur.x === w && cur.y === h && renderer.getPixelRatio() === pr) return;
-    renderer.setPixelRatio(pr); renderer.setSize(w, h, false); renderer.getDrawingBufferSize(bufSize);
+    renderer.setDrawingBufferSize(w,h,pr); renderer.getDrawingBufferSize(bufSize);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     if (reflRT) { reflRT.dispose(); reflRT = null; }
     buildPost();
@@ -976,7 +996,9 @@ const Gfx = (() => {
     }
     const range = sc.far - sc.near;                          // yarı gölge: engel–yüzey uzaklığı × güneşin açısal çapı
     shared.uShQ.value.x = range * 0.0105 / (2 * half); shared.uShP.value.y = Math.max(0.8 / sun.shadow.mapSize.x, 0.018 / half); shared.uShP.value.w = Math.min(0.03, 1.5 / half);
-    aimSun(sun, o && o.nx !== undefined ? o.nx : fx, (o && o.ny) || 0, o && o.nz !== undefined ? o.nz : fz, half);
+    // Hareketli yakın gölgeleri düşük kademede iki karede bir güncelle.
+    if (!fullHD() || qName!=='low' || !Gfx.eco || shadowTick%2===0 || !sun.shadow.map)
+      aimSun(sun, o && o.nx !== undefined ? o.nx : fx, (o && o.ny) || 0, o && o.nz !== undefined ? o.nz : fz, half);
     /* geniş harita yalnızca bakılan yer belirgin değişince ya da içinde hareketli dev bir şey varken yenilenir */
     const n = ++shadowTick, mv = (fx - farX) * (fx - farX) + (fz - farZ) * (fz - farZ), big = (typeof Wreck !== 'undefined' && !!Wreck.busy) || (typeof Colossus !== 'undefined' && Colossus.S.on) || (typeof World !== 'undefined' && !!World.boss);
     if (n === 1 || mv > 2300 || n - farT >= (big ? q.every : 120)) { farX = fx; farZ = fz; farT = n; aimSun(sunFar, fx, 0, fz, SHADOW_FAR); }
@@ -1189,6 +1211,7 @@ const Gfx = (() => {
     mir, mirrorMat, mirrorUV, get mirRT() { return mirRT; }, setRefl(on, y) { reflOn = on; if (y !== undefined) reflY = y; }, set inner(v) { inner = v; }, get inner() { return inner; }, get q() { return q; },
     get renderer() { return renderer; }, get scene() { return scene; }, get camera() { return camera; },
     get fire() { return fire; }, get smoke() { return smoke; }, get time() { return time; }, get wall() { return wall; },
+    get fullHD() { return fullHD(); },
     get sun() { return sun; }, get preset() { return preset; }, get sunDir() { return sunDir; }, get quality() { return qName; }, get scale() { return scale; }, get depth() { return post && post.rtScene.depthTexture; },
     depthAt, get hasPost() { return !!post; }, get pixels() { return bufSize.x * bufSize.y; },
     maxAniso() { return aniso; }

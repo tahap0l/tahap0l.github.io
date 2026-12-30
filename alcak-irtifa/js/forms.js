@@ -68,20 +68,21 @@ const Forms = (() => {
   function samples(group) {
     if (group.userData.pts) return group.userData.pts;
     group.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(group.matrixWorld).invert(), tri = []; let sum = 0;
-    group.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.loose || (o.material && o.material.transparent)) return; const pt = o.material.userData.L ? o.material.userData.L.uPaint.value : null, g = o.geometry, p = g.attributes.position, c = g.attributes.color, ix = g.index, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = ix ? ix.count : p.count, step = 3 * Math.max(1, Math.floor(n / 3 / 5000)); for (let i = 0; i < n - 2; i += step) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, d = ix ? ix.getX(i + 2) : i + 2; const A = new THREE.Vector3().fromBufferAttribute(p, a).applyMatrix4(M), B = new THREE.Vector3().fromBufferAttribute(p, b).applyMatrix4(M), D = new THREE.Vector3().fromBufferAttribute(p, d).applyMatrix4(M); const ar = _v.subVectors(B, A).cross(_v2.subVectors(D, A)).length() * step / 3; if (!(ar > 0)) continue; sum += ar; tri.push([sum, A, B, D, c ? (pt && c.getX(a) > 0.995 && c.getY(a) > 0.995 && c.getZ(a) > 0.995 ? [pt.r, pt.g, pt.b] : [c.getX(a), c.getY(a), c.getZ(a)]) : [o.material.color.r, o.material.color.g, o.material.color.b]]); } });
+    group.traverse(o => { if (!o.isMesh || !o.visible || !o.geometry?.attributes?.position?.count || o.isInstancedMesh || o.userData.loose || (o.material && o.material.transparent)) return; for(let par=o.parent;par&&par!==group;par=par.parent)if(!par.visible)return; const pt = o.material.userData.L ? o.material.userData.L.uPaint.value : null, g = o.geometry, p = g.attributes.position, c = g.attributes.color, ix = g.index, M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), n = ix ? ix.count : p.count, step = 3 * Math.max(1, Math.floor(n / 3 / (Gfx.small ? 850 : 1800))); for (let i = 0; i < n - 2; i += step) { const a = ix ? ix.getX(i) : i, b = ix ? ix.getX(i + 1) : i + 1, d = ix ? ix.getX(i + 2) : i + 2; const A = new THREE.Vector3().fromBufferAttribute(p, a).applyMatrix4(M), B = new THREE.Vector3().fromBufferAttribute(p, b).applyMatrix4(M), D = new THREE.Vector3().fromBufferAttribute(p, d).applyMatrix4(M); const ar = _v.subVectors(B, A).cross(_v2.subVectors(D, A)).length() * step / 3; if (!(ar > 0)) continue; sum += ar; tri.push([sum, A, B, D, c ? (pt && c.getX(a) > 0.995 && c.getY(a) > 0.995 && c.getZ(a) > 0.995 ? [pt.r, pt.g, pt.b] : [c.getX(a), c.getY(a), c.getZ(a)]) : [o.material.color.r, o.material.color.g, o.material.color.b]]); } });
     const out = new Float32Array(NC * 6), r = new RNG(5);
+    if (!tri.length) return out;
     for (let i = 0; i < NC; i++) { const s = (i + r.next()) / NC * sum; let lo = 0, hi = tri.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (tri[m][0] < s) lo = m + 1; else hi = m; } const t = tri[lo]; if (!t) break; let u = r.next(), v = r.next(); if (u + v > 1) { u = 1 - u; v = 1 - v; } for (let k = 0; k < 3; k++) { const q = 'xyz'[k]; out[i * 6 + k] = t[1][q] + (t[2][q] - t[1][q]) * u + (t[3][q] - t[1][q]) * v; out[i * 6 + 3 + k] = t[4][k]; } }
     return (group.userData.pts = out);
   }
   function groupOf(i) { return i ? get(i).group : Player.jetMesh; }
   function startMorph(oldG, dur) {
-    init(); const s = samples(oldG); oldG.updateMatrixWorld(true);
+    init(); if(cubes)cubes.visible=false; const s = samples(oldG); oldG.updateMatrixWorld(true);
     for (let i = 0; i < NC; i++) { _v.set(s[i * 6], s[i * 6 + 1], s[i * 6 + 2]).applyMatrix4(oldG.matrixWorld); from[i * 6] = _v.x; from[i * 6 + 1] = _v.y; from[i * 6 + 2] = _v.z; for (let k = 3; k < 6; k++) from[i * 6 + k] = s[i * 6 + k]; }
-    morph.t = 0; morph.dur = dur; morph.vx = Player.vx; morph.vy = Player.vy; morph.vz = Player.vz;
+    morph.t = 0; morph.dur = Math.max(0.01,dur||0.62); morph.vx = Player.vx; morph.vy = Player.vy; morph.vz = Player.vz;
   }
   function drawMorph(dt) {
     if (morph.t >= morph.dur) { if (cubes && cubes.visible) { cubes.visible = false; groupOf(Player.form).visible = true; } return false; }
-    morph.t += dt; const T = morph.t / morph.dur, G = groupOf(Player.form), to = samples(G), ma = cubes.instanceMatrix.array, ca = cubes.instanceColor.array; G.updateMatrixWorld(true);
+    morph.t = Math.min(morph.dur,morph.t + dt); const T = morph.t / morph.dur, G = groupOf(Player.form), to = samples(G), ma = cubes.instanceMatrix.array, ca = cubes.instanceColor.array; G.updateMatrixWorld(true);
     const e = G.matrixWorld.elements, mt = morph.t, mass = Player.form ? impl[Player.form].cube || 0.3 : 0.34;
     cubeMat.userData.glowK.value = 0.35 + 3.2 * Math.sin(Math.min(1, T) * Math.PI);
     for (let i = 0; i < NC; i++) {

@@ -31,6 +31,7 @@ const Game = (() => {
   function guess() {
     if (Save.opt.quality !== 'auto') return [Save.opt.quality, 1];
     const g = Gfx.gpuName(), m = Save.opt.perf, px = area(), cap = (t) => TIERS[Math.min(TIERS.indexOf(t), TIERS.indexOf(maxTier))];
+    if(Gfx.fullHD && (Gfx.small || /Intel|Mali|Adreno|PowerVR|SwiftShader/i.test(g))) return ['low',1];
     if (m && m.g === g && px > m.p * 0.75 && px < m.p * 1.33) { if (m.e) { auto.eco = m.e; Gfx.eco = m.e; } return [cap(m.t), Gfx.small ? Math.max(FLOOR, m.s) : m.s]; }
     if (/Arc\b|RTX|GTX (?:9[78]|1[06])|RX \d{4}|Quadro|Titan/i.test(g)) return [cap('ultra'), 1];
     return [cap(/SwiftShader|llvmpipe|Basic Render|Intel|Mali|Adreno|PowerVR|Radeon\(TM\) (?:Graphics|R\d|Vega)|Vega \d\b/i.test(g) ? 'medium' : 'high'), 1];
@@ -46,7 +47,14 @@ const Game = (() => {
   function* trial() {
     const at = function* (n, s) { Gfx.setQuality(n, s); yield; const t = Gfx.small ? Gfx.bench(4, true) : Gfx.bench(6); if (Gfx.renderer.getContext().isContextLost()) throw new Error('ekran kartı bağlantısı koptu'); return t; }, top = TIERS.indexOf(maxTier);
     let [tier, scale] = guess();
-    Player.benchView(); if (Gfx.small) return yield* trialSmall(at, tier, scale);
+    Player.benchView();
+    if(Gfx.fullHD){
+      const ms=yield* at(tier,1);
+      if(ms>17 && tier!=='low') tier=ms>24?'low':'medium';
+      setEco(ms>22?2:ms>13?1:0);
+      return [tier,1];
+    }
+    if (Gfx.small) return yield* trialSmall(at,tier,scale);
     let t = yield* at(tier, scale);
     if (scale < 1) {
       if (t > 5 && t < 13) { auto.noRaise = true; return [tier, scale]; }      // son ölçüm hâlâ geçerli: oyun sürerken yeniden yükseltip indirmeye gerek yok
@@ -263,7 +271,17 @@ const Game = (() => {
     fpsT += raw; fpsN++;
     if (fpsT < 2) return;
     fps = fpsN / fpsT; const cpu = auto.busy / 1000 / fpsT; fpsT = 0; fpsN = 0; auto.busy = 0;
-    if (Save.opt.quality !== 'auto') return; if (Gfx.small) { autoSmall(cpu); return; }
+    if (Save.opt.quality !== 'auto') return;
+    if (Gfx.fullHD) {
+      auto.low=fps<49?auto.low+1:0;auto.good=fps>57?auto.good+1:0;
+      if(auto.low>=2){
+        auto.low=0;
+        if(auto.tier!=='low') lower();
+        else setEco(auto.eco+1);
+      }else if(auto.good>=8){auto.good=0;setEco(auto.eco-1);}
+      return;
+    }
+    if (Gfx.small) { autoSmall(cpu); return; }
     if (fps < 50) { auto.low++; auto.good = 0; }
     else { auto.low = 0; auto.good = fps >= 57 ? auto.good + 1 : 0; }
     if (state === 'play') { auto.calm = auto.low ? 0 : auto.calm + 1; if (auto.calm >= 8) auto.pend = false; } if (auto.dirty && auto.calm >= 4) { auto.dirty = false; remember(); }      // tutan ayar saklanır: bir sonraki açılış buradan başlar
@@ -340,6 +358,8 @@ const Game = (() => {
     frames++;
     if (now - meterStart >= 500) {
       meter.textContent = Math.round(frames * 1000 / (now - meterStart)) + ' FPS';
+      const canvas=Gfx.renderer.domElement;
+      meter.title=canvas.width+' × '+canvas.height;
       meterStart = now; frames = 0;
     }
   }
@@ -347,7 +367,7 @@ const Game = (() => {
   function frame(now) {
     requestAnimationFrame(frame);
     if (state === 'dead' || state === 'boot') return;
-    if (Gfx.small && now - last < 10.2) return;                      // 120 Hz ekranda bir atla: pil ve ısı için 60 kare yeter
+    // Her tarayıcı karesini kullan. Düşük hızda ek kare atlama yok.
     countFrame(now);
     const t0 = performance.now(); step1(now); auto.busy += performance.now() - t0; autoQuality(rawT);
   }

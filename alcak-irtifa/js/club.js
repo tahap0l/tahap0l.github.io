@@ -323,7 +323,7 @@ const Club = (() => {
       obj3.position.set(x,y,z);obj3.scale.set(w,h,d);obj3.rotation.set(angle,0,0);obj3.updateMatrix();
       crowd.setMatrixAt(count,obj3.matrix);crowd.setColorAt(count++,tint.setHex(color));
     }
-    const side=Gfx.small?1:2;
+    const side=Gfx.small||Gfx.eco>0?1:2;
     for(let i=-side;i<=side;i++)for(let j=-side;j<=side;j++){
       const x=(Math.round(P.x/120)+i)*120,z=(Math.round(P.z/120)+j)*120;
       if(Math.abs(x)>1320||Math.abs(z)>1320)continue;
@@ -453,8 +453,8 @@ const Club = (() => {
     if(state==='paused'){info.hidden=true;if(cinema)filmFrame(dt);current=state;return;}
     if(current!==state){layout();if(!box.hidden)exit();prev=null;current=state;}
     clock+=dt;record(dt);climate(dt);dents();
-    if(P.y<160&&(data.people!==false||data.props!==false)){
-      if(clock>=streetTime){streets();streetTime=clock+(Gfx.small ? .08 : .04);}
+    if(P.y<(Gfx.eco>=2?75:160)&&Math.abs(P.x)<1650&&Math.abs(P.z)<1650&&(data.people!==false||data.props!==false)){
+      if(clock>=streetTime){streets();streetTime=clock+(Gfx.eco>=2 ? .15 : Gfx.small ? .09 : .05);}
     }else if(crowd)crowd.visible=false;
     if(P.alive){
       if(prev){

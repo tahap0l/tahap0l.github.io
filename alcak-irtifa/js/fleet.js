@@ -240,7 +240,21 @@ const Fleet = (() => {
     if(!root)return;
     const k=pick(i),prev=active.get(i);
     if(prev?.root===root&&prev.k===k)return;
+    if(k){
+      const id=i+'-'+k;
+      if(!cache.has(id)){
+        const legacy=(i===0||i===2)&&k<6||i===9&&k<4;
+        const mesh=legacy&&typeof DecompressionStream==='undefined'?build(i,k):new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true}));
+        mesh.userData.loose=true;
+        mesh.name=types[i][k];mesh.castShadow=mesh.receiveShadow=true;
+        cache.set(id,mesh);loadMesh(i,k,id);
+      }
+      // Önceki gövde, yeni model tam olarak hazır olana kadar görünür kalır.
+      if(pending.has(id))return;
+    }
+    if(k&&!cache.get(i+'-'+k).geometry.attributes.position)return;
     if(prev?.model)prev.model.removeFromParent();
+    delete root.userData.pts;
     let parent=root;
     if(i===0){
       const u=root.userData;
@@ -262,13 +276,6 @@ const Fleet = (() => {
     let model=null;
     if(k){
       const id=i+'-'+k;
-      if(!cache.has(id)){
-        const legacy=(i===0||i===2)&&k<6||i===9&&k<4;
-        const mesh=legacy?build(i,k):new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({vertexColors:true}));
-        mesh.userData.loose=true;
-        mesh.name=types[i][k];mesh.castShadow=mesh.receiveShadow=true;
-        cache.set(id,mesh);loadMesh(i,k,id);
-      }
       model=cache.get(id);parent.add(model);
     }
     active.set(i,{root,k,model});
@@ -289,7 +296,7 @@ const Fleet = (() => {
   window.addEventListener('keydown',e=>{if(!preview.hidden&&e.key==='Escape'){e.stopImmediatePropagation();closePreview();}},true);
   function update(state){
     attach(0,Player.jetMesh);
-    JetDetail.tick(pick(0),state);
+    JetDetail.tick(active.get(0)?.k||0,state);
     const jet=active.get(0);
     if(jet?.model?.userData.blender){
       const inside=Player.cam===1&&Player.phase!=='parked'&&state!=='menu'&&Player.form===0;
