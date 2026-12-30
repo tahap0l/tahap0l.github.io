@@ -286,12 +286,26 @@ const Fleet = (() => {
   preview.type='button';preview.textContent='Modeli incele';preview.hidden=true;
   preview.style.cssText='position:fixed;bottom:max(16px,var(--sb));left:50%;transform:translateX(-50%);padding:12px 22px;border:0;border-radius:9px;background:#ffca24;color:#10161c;font:700 15px system-ui;z-index:1500;cursor:pointer;';
   $('stage').appendChild(preview);
+  const orbit=document.createElement('div'),target=new THREE.Vector3(),eye=new THREE.Vector3();
+  orbit.style.cssText='position:fixed;inset:0;z-index:1499;touch-action:none;cursor:grab';
+  orbit.hidden=true;$('stage').appendChild(orbit);
+  let yaw,pitch,drag;
+  orbit.onpointerdown=e=>{
+    drag=e.pointerId;orbit.setPointerCapture(drag);e.stopPropagation();
+  };
+  orbit.onpointermove=e=>{
+    if(e.pointerId!==drag)return;
+    yaw-=e.movementX*.009;
+    pitch=Math.max(.05,Math.min(1.48,pitch+e.movementY*.009));
+    e.stopPropagation();
+  };
+  orbit.onlostpointercapture=()=>{drag=null;};
   const inspect=document.createElement('button');
   inspect.type='button';inspect.textContent='360°';inspect.title='Seçili modeli incele';
   inspect.style.cssText='background:#243341;color:white;border:1px solid #8999a7;border-radius:6px;cursor:pointer;font:700 14px system-ui;padding:8px;';
   trigger.after(inspect);
-  function closePreview(){preview.hidden=true;$('hangar').style.visibility='';}
-  inspect.onclick=()=>{preview.hidden=false;preview.textContent='← Hangara dön';$('hangar').style.visibility='hidden';preview.focus({preventScroll:true});};
+  function closePreview(){orbit.hidden=preview.hidden=true;$('hangar').style.visibility='';}
+  inspect.onclick=()=>{yaw=-.79;pitch=.36;orbit.hidden=Garage.cur()!==0;preview.hidden=false;preview.textContent='← Hangara dön';$('hangar').style.visibility='hidden';preview.focus({preventScroll:true});};
   preview.onclick=closePreview;
   window.addEventListener('keydown',e=>{if(!preview.hidden&&e.key==='Escape'){e.stopImmediatePropagation();closePreview();}},true);
   function update(state){
@@ -306,6 +320,15 @@ const Fleet = (() => {
     for(let i=1;i<=10;i++)if(pick(i)||active.has(i))attach(i,Forms.impl[i]?.group);
     if(state!=='menu'){if(!preview.hidden)closePreview();if(dialog.open)dialog.close();return;}
     const i=Garage.cur(),name=pick(i)?types[i][pick(i)]:'Modeller';
+    if(!orbit.hidden&&i===0&&jet){
+      const camera=Gfx.camera,root=jet.root;
+      const angle=Math.tan(camera.fov*Math.PI/360);
+      const radius=(jet.k===5?17.8:8.8)/(angle*Math.min(1,camera.aspect));
+      root.localToWorld(target.set(0,.38,0));
+      root.localToWorld(eye.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch)+.38,Math.cos(yaw)*Math.cos(pitch)));
+      camera.position.copy(eye.sub(target).normalize().multiplyScalar(radius).add(target));
+      camera.lookAt(target);Gfx.fx.dof=0;
+    }
     if(last!==name){last=name;trigger.textContent=name+' ▾';}
   }
   const descriptions={1:['Pist kanadı, difüzör ve geniş marşpiyeller','Yedek teker, tavan sepeti ve sis farları'],3:['İkiz yan modüller','Çift radar paneli'],4:['Çift gövde ve kıç kanadı','Zırhlı güverte ve yan şamandıralar'],5:['Geniş dalış kanatları','İkiz yan itici ve yükseltilmiş sırt'],6:['Kanatlı sırt zırhı','Çift omuz kulesi'],7:['Buz dikenleri ve yan boynuzlar','Kızıl motorlar ve zırhlı sırt'],8:['Çevresel ışık halkası','Altı süpürülmüş kanat'],10:['Kristal kanatlar','Omuz kapsülleri ve antenler']};
